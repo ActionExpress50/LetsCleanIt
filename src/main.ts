@@ -1,0 +1,39 @@
+import Phaser from 'phaser';
+import { registerSW } from 'virtual:pwa-register';
+import { BootScene } from './scenes/BootScene';
+import { TitleScene } from './scenes/TitleScene';
+import { MapScene } from './scenes/MapScene';
+import { RoomScene } from './scenes/RoomScene';
+import { DESIGN_H, DESIGN_W } from './core/validate';
+import { config } from './core/config';
+import { mountDebugPanel } from './core/debugPanel';
+import { state } from './core/state';
+import { voiceLog } from './core/audio';
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  backgroundColor: '#fff4dc',
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: DESIGN_W,
+    height: DESIGN_H,
+  },
+  input: { activePointers: 2 },
+  render: { antialias: true },
+  scene: [BootScene, TitleScene, MapScene, RoomScene],
+});
+
+if (config.debug) mountDebugPanel(game);
+
+// Háček pro e2e testy a ladění z konzole prohlížeče.
+declare global {
+  interface Window {
+    __pomocnicek?: { game: Phaser.Game; state: typeof state; voiceLog: string[] };
+  }
+}
+window.__pomocnicek = { game, state, voiceLog };
+
+// Offline režim: service worker se zaregistruje a sám se aktualizuje.
+if (import.meta.env.PROD) registerSW({ immediate: true });

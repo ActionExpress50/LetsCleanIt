@@ -1,0 +1,59 @@
+{
+  "id": "kitchen",
+  "name": "Kuchyň",
+  "background": "#fbe3b8",
+  "floor": "#d9a86c",
+  "intro": { "text": "Jejda, kuchyň je vzhůru nohama! Pomůžeš mi uklidit?" },
+  "done": { "text": "Hurá! Kuchyň je krásně uklizená. Tady máš samolepku!" },
+  "decor": [
+    { "sprite": "counter", "x": 560, "y": 535 },
+    { "sprite": "sink",    "x": 600, "y": 300 },
+    { "sprite": "shelf",   "x": 1040, "y": 470 }
+  ],
+  "tasks": [
+    {
+      "id": "dishwasher",
+      "type": "drag",
+      "icon": "dishwasher",
+      "voice": { "text": "Dej nádobí do myčky!" },
+      "targets": [
+        { "id": "dishwasher", "sprite": "dishwasher", "x": 190, "y": 590, "w": 250, "h": 260 }
+      ],
+      "items": [
+        { "id": "plate1", "sprite": "plate", "x": 430, "y": 470, "target": "dishwasher" },
+        { "id": "plate2", "sprite": "plate", "x": 560, "y": 700, "target": "dishwasher" },
+        { "id": "cup1",   "sprite": "cup",   "x": 560, "y": 465, "target": "dishwasher" },
+        { "id": "bowl1",  "sprite": "bowl",  "x": 680, "y": 475, "target": "dishwasher" },
+        { "id": "fork1",  "sprite": "fork",  "x": 420, "y": 700, "target": "dishwasher" }
+      ]
+    },
+    {
+      "id": "pan",
+      "type": "scrub",
+      "icon": "pan",
+      "voice": { "text": "Pánev do myčky nesmí. Umyj ji houbičkou!" },
+      "object": { "sprite": "pan", "x": 600, "y": 280, "w": 300, "h": 170 },
+      "threshold": 0.9,
+      "brushRadius": 34,
+      "dirtSpots": 14
+    },
+    {
+      "id": "trash",
+      "type": "sort",
+      "icon": "bins",
+      "voice": { "text": "Roztřiď odpadky! Plast do žlutého koše, papír do modrého." },
+      "targets": [
+        { "id": "plastic", "sprite": "bin_plastic", "x": 950,  "y": 660, "w": 180, "h": 200 },
+        { "id": "paper",   "sprite": "bin_paper",   "x": 1150, "y": 660, "w": 180, "h": 200 }
+      ],
+      "items": [
+        { "id": "bottle",    "sprite": "bottle",    "x": 870,  "y": 400, "target": "plastic" },
+        { "id": "yogurt",    "sprite": "yogurt",    "x": 975,  "y": 415, "target": "plastic" },
+        { "id": "newspaper", "sprite": "newspaper", "x": 1085, "y": 410, "target": "paper" },
+        { "id": "box",       "sprite": "box",       "x": 1200, "y": 400, "target": "paper" },
+        { "id": "bag",       "sprite": "bag",       "x": 780,  "y": 700, "target": "plastic" }
+      ]
+    }
+  ],
+  "reward": "sticker_kitchen"
+}

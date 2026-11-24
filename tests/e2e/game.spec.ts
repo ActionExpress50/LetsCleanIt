@@ -1,0 +1,125 @@
+import { expect, test } from '@playwright/test';
+import { activeScenes, collectErrors, drag, roomInfo, scrub, tap } from './helpers';
+
+// ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
+const KITCHEN = '/?mute&seed=1&room=kitchen';
+
+test('úvod → mapa → kuchyň, bez chyb v konzoli', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?mute');
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+
+  // zamčený obývák nikam nevede
+  await tap(page, { x: 490, y: 290 });
+  await page.waitForTimeout(400);
+  expect(await activeScenes(page)).toEqual(['Map']);
+
+  await tap(page, { x: 210, y: 290 }); // kuchyň
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  expect(errors).toEqual([]);
+});
+
+test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  let info = await roomInfo(page);
+
+  // 1) drag: nádobí do myčky
+  const dw = info.tasks.dishwasher;
+  for (const item of dw.items) await drag(page, item, dw.targets[0]);
+
+  // 2) sort: odpadky do správných košů
+  const trash = info.tasks.trash;
+  for (const item of trash.items) {
+    const target = trash.targets.find((t: { id: string }) => t.id === item.target);
+    await drag(page, item, target);
+  }
+
+  // 3) scrub: umýt pánev
+  const pan = info.tasks.pan;
+  for (let i = 0; i < 4 && !(await roomInfo(page)).tasks.pan.done; i++) {
+    await scrub(page, { x: pan.x - 40, y: pan.y }, 220, 160);
+  }
+
+  info = await roomInfo(page);
+  expect(info.tasks.dishwasher.done).toBe(true);
+  expect(info.tasks.trash.done).toBe(true);
+  expect(info.tasks.pan.done).toBe(true);
+  await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
+
+  // samolepka je uložená a přežije reload
+  await page.reload();
+  const progress = await page.evaluate(() => window.__pomocnicek!.state.progress);
+  expect(progress.completedRooms).toContain('kitchen');
+  expect(progress.stickers).toContain('sticker_kitchen');
+  // a obývák se odemkl
+  expect(await page.evaluate(() => window.__pomocnicek!.state.isUnlocked('livingroom'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('špatně položený předmět se vrátí zpět (bez trestu)', async ({ page }) => {
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const info = await roomInfo(page);
+  const plate = info.tasks.dishwasher.items[0];
+  const paperBin = info.tasks.trash.targets.find((t: { id: string }) => t.id === 'paper');
+
+  await drag(page, plate, paperBin);
+  const after = (await roomInfo(page)).tasks.dishwasher.items[0];
+  expect(after.placed).toBe(false);
+  expect(Math.abs(after.x - plate.x)).toBeLessThan(2);
+  expect(Math.abs(after.y - plate.y)).toBeLessThan(2);
+
+  // láhev do modrého (papír) → zpět; do žlutého (plast) → zůstane
+  const bottle = info.tasks.trash.items.find((i: { id: string }) => i.id === 'bottle');
+  await drag(page, bottle, paperBin);
+  expect((await roomInfo(page)).tasks.trash.items.find((i: { id: string }) => i.id === 'bottle').placed).toBe(false);
+  const plasticBin = info.tasks.trash.targets.find((t: { id: string }) => t.id === 'plastic');
+  await drag(page, bottle, plasticBin);
+  expect((await roomInfo(page)).tasks.trash.items.find((i: { id: string }) => i.id === 'bottle').placed).toBe(true);
+});
+
+test('po nečinnosti se ukáže nápověda, dotyk ji schová', async ({ page }) => {
+  await page.goto(`${KITCHEN}&hint=1`);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 5000 }).toBe(true);
+  // s delší prodlevou: po dotyku nápověda zmizí
+  await page.goto(`${KITCHEN}&hint=3`);
+  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 8000 }).toBe(true);
+  await tap(page, { x: 640, y: 560 });
+  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 1000 }).toBe(false);
+});
+
+test('ikona úkolu přehraje instrukci znovu', async ({ page }) => {
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(300);
+  await tap(page, { x: 640, y: 66 }); // prostřední ikona = pánev
+  const last = await page.evaluate(() => window.__pomocnicek!.voiceLog.at(-1));
+  expect(last).toContain('Pánev');
+});
+
+test('funguje offline po prvním načtení (PWA)', async ({ page, context }) => {
+  await page.goto('/?mute');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  // počkej, až service worker převezme stránku
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await context.setOffline(false);
+});
+
+test('manifest umožní přidat na plochu', async ({ page, request }) => {
+  await page.goto('/?mute');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(href).toBeTruthy();
+  const manifest = await (await request.get(href!)).json();
+  expect(manifest.display).toBe('fullscreen');
+  expect(manifest.icons.length).toBeGreaterThan(0);
+});

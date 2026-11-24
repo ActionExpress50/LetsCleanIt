@@ -1,0 +1,114 @@
+# Osnova projektu a plán
+
+Navazuje na [KONCEPT.md](KONCEPT.md). Stav: ✅ hotovo · 🟡 rozpracováno · ⬜ čeká.
+
+## Technické rozhodnutí
+
+| Oblast | Volba | Proč |
+|---|---|---|
+| Engine | **Phaser 3** + TypeScript | podle konceptu; dotyk, tweeny, částice, render textury pro drhnutí |
+| Build | **Vite** | rychlý dev server, `--host` pro tablet ve Wi-Fi |
+| PWA | **vite-plugin-pwa** (Workbox) | manifest + service worker = „Přidat na plochu“ a offline |
+| Data | JSON v `src/data/` | obsah bez změn kódu, přenositelné do Godotu |
+| Uložení | `localStorage`, verzované (`pomocnicek.progress.v1`) | bez backendu; poškozená data hru neshodí |
+| Hlas | Web Speech API (cs-CZ) → později MP3 od rodiče | prototyp bez nahrávání |
+| Grafika | generovaná kódem (placeholdery) → později PNG | žádné licence, stejné klíče textur |
+| Testy | Vitest (logika) + Playwright (hraní „prstem“) | akceptační kritéria jsou automatické testy |
+| Hosting | GitHub Pages přes Actions | zdarma, statické, HTTPS (nutné pro PWA) |
+
+Návrhové rozlišení **1280×800** (tablet na šířku), škálování `FIT`. Všechny dotykové plochy ≥ 80 px
+v návrhových jednotkách. Na telefonu se úměrně zmenší, viz bod „Telefon“ níže.
+
+## Architektura
+
+```
+Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roomId)
+                                                  ▲          │
+                                                  └─ oslava ◀┘
+```
+
+- **RoomScene** je jedna obecná scéna. Z JSONu vytvoří lištu úkolů a pro každý úkol komponentu podle `type`.
+- **Task** (abstraktní): `create()`, `getHint()`, `forceComplete()`, `describe()`; hlásí `onActivity` a `onComplete`.
+- **Mechaniky** jsou samostatné třídy: `DragTask` (drag i sort), `ScrubTask`. Další typy přibydou jako nové třídy.
+- **core/** neobsahuje Phaser, proto se dá testovat v Node: `progress`, `coverage` (měření umytí/vysátí),
+  `idle` (nápověda), `validate` (kontrola dat), `random` (nepořádek s „semínkem“).
+
+## Fáze 0: Základ projektu ✅
+
+- ✅ Vite + TS + Phaser 3, struktura složek, datový model
+- ✅ PWA manifest, ikony, service worker (offline po prvním načtení)
+- ✅ Testovací prostředí: dev server pro tablet ve Wi-Fi, ladicí URL přepínače a `?debug` panel
+- ✅ Unit testy + e2e testy, CI na každý push, nasazení na GitHub Pages
+
+## Fáze 1: MVP Kuchyň 🟡
+
+- ✅ Mapa domu: kuchyň odemčená, ostatní místnosti zamčené (zámek, zatřesení)
+- ✅ Lišta úkolů s ikonami, tap = zopakuj instrukci, splněno = hvězdička
+- ✅ `drag`: nádobí do myčky (5 předmětů)
+- ✅ `scrub`: umýt pánev (práh 90 %)
+- ✅ `sort`: odpadky plast / papír (žlutý / modrý koš)
+- ✅ Špatné místo = předmět se jemně vrátí, neutrální zvuk
+- ✅ Nápověda po 10 s nečinnosti (ručička + pulzování + zopakování věty)
+- ✅ Oslava (záblesk, konfety, fanfára) + samolepka, uložení postupu
+- ✅ Nepořádek se při každé hře mírně posune
+- ⬜ **Otestovat na skutečném tabletu** (výkon, TTS hlas, fullscreen, Přidat na plochu na Androidu i iPadu)
+- ⬜ Otestovat s dcerou (viz checklist níže)
+
+### Akceptační kritéria MVP → automatický test
+
+| Kritérium | Ověřeno |
+|---|---|
+| Spustí se v prohlížeči, jde přidat na plochu | e2e `manifest umožní přidat na plochu` + ručně na tabletu |
+| Funguje bez internetu po prvním načtení | e2e `funguje offline po prvním načtení` |
+| Všechny tři úkoly jdou dokončit jen dotykem | e2e `celá kuchyň jde dohrát jen dotykem…` |
+| Špatný předmět se vrátí bez negativní odezvy | e2e `špatně položený předmět se vrátí zpět` |
+| Nápověda po ~10 s nečinnosti | e2e `po nečinnosti se ukáže nápověda…` + unit `IdleTracker` |
+| Oslava + samolepka | e2e (stav `celebrated`, samolepka v postupu) |
+| Postup přežije zavření a znovuotevření | e2e (reload) + unit `progress` |
+| Dotykové prvky ≥ 80 px | unit `data.test.ts` (validátor) + konstanty v UI |
+
+### Checklist pro test s dítětem
+
+- Pozná bez vysvětlení, že se má na kuchyň na mapě ťuknout?
+- Pochopí z hlasu, co má dělat? Ťuká na ikony v liště, aby slyšela instrukci znovu?
+- Zvládne táhnout předmět, nebo ho „pouští“ cestou? (→ větší tolerance cílů)
+- Drhnutí: baví ji, nebo je to moc dlouhé? (→ `threshold`, `brushRadius` v JSONu)
+- Kdy se zasekla a pomohla nápověda? Není 10 s moc / málo? (→ `?hint=`)
+- Chce kuchyň hrát znovu?
+
+## Fáze 2: Úpravy podle testování ⬜
+
+- Ladění velikostí, tolerancí, délky úkolů a hlasových vět podle pozorování
+- Případně „magnet“: předmět blízko správného cíle se přitáhne sám
+- Hlasitost hudby/hlasu, jemná podkresová hudba
+
+## Fáze 3: Nové mechaniky a místnosti ⬜
+
+- `cover`: vysávání / zametání / hrabání (využije `CoverageGrid.markAllDirty`)
+- `hold`: podrž prst, něco se plní (konev, vana, pumpička)
+- Obývák (cover, sort, drag, scrub)
+- Zahrada (hold, drag, cover, count), velká odměna na konci
+- Pak: `sequence` (ustlat postel), `count` (prostřít pro 4), Koupelna, Dětský pokoj, Prádelna, Garáž
+
+## Fáze 4: Postavička a motivace ⬜
+
+- Nezbeda (štěně / kocour): úvodní animace „udělal nepořádek“, reakce na úspěch
+- Album samolepek jako samostatná obrazovka
+- Dekorace vlastního pokojíčku
+
+## Fáze 5: Rodičovská část ⬜
+
+- Rodičovská brána (podržet 3 s + jednoduchý příklad)
+- Karty „A teď doopravdy“ + potvrzení rodičem → zlatá samolepka
+- Zapnout/vypnout reálné úkoly, reset postupu, hlasitost hudby a hlasu zvlášť
+  (`Progress.settings` už je připravené)
+
+## Fáze 6: Vlastní obsah ⬜
+
+- Nahrát vlastní hlas (MP3 / OGG, jedna věta na soubor, `voice.file` v JSONu)
+- Vlastní grafika místo placeholderů (stejné klíče textur)
+- Telefon: větší relativní velikost prvků na malé obrazovce
+
+## Později
+
+- Přechod na Godot 4 a nativní aplikace: data v `src/data/` se dají převzít beze změny.
