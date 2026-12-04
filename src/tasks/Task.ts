@@ -1,0 +1,56 @@
+import Phaser from 'phaser';
+import type { TaskDef } from '../data/types';
+import type { Rng } from '../core/random';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** Nápověda: ručička ukáže `from` a případně "dotáhne" do `to`. */
+export interface Hint {
+  from: Point;
+  to?: Point;
+  /** objekt, který má pulzovat */
+  target?: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject;
+  /** drhnutí: ručička krouží na místě */
+  wiggle?: boolean;
+}
+
+export interface TaskEvents {
+  /** dítě s úkolem něco dělá (resetuje časovač nápovědy) */
+  onActivity(): void;
+  onComplete(task: Task): void;
+}
+
+/**
+ * Společný základ všech typů úkolů. Každý typ (drag, scrub, …) je znovupoužitelná
+ * komponenta, konkrétní úkol je jen instance s daty z JSONu.
+ */
+export abstract class Task<D extends TaskDef = TaskDef> {
+  done = false;
+
+  constructor(
+    protected readonly scene: Phaser.Scene,
+    readonly def: D,
+    protected readonly events: TaskEvents,
+    protected readonly rng: Rng,
+  ) {}
+
+  abstract create(): void;
+
+  /** Co ukázat po nečinnosti. null = není co radit. */
+  abstract getHint(): Hint | null;
+
+  /** Ladění / testy: okamžitě splnit. */
+  abstract forceComplete(): void;
+
+  /** Ladění / testy: popis interaktivních prvků v návrhových souřadnicích. */
+  abstract describe(): Record<string, unknown>;
+
+  protected complete(): void {
+    if (this.done) return;
+    this.done = true;
+    this.events.onComplete(this);
+  }
+}

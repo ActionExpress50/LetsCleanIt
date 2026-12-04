@@ -1,0 +1,83 @@
+/**
+ * Mřížka pro měření "kolik už je umyto / vysáto".
+ * Používá ji `scrub` (špína na pánvi) a později `cover` (vysávání, hrabání).
+ * Souřadnice jsou lokální v px vůči levému hornímu rohu plochy.
+ */
+export class CoverageGrid {
+  readonly cols: number;
+  readonly rows: number;
+  private readonly dirty: Uint8Array;
+  private readonly clean: Uint8Array;
+  private dirtyCount = 0;
+  private cleanCount = 0;
+
+  constructor(
+    readonly width: number,
+    readonly height: number,
+    readonly cellSize = 8,
+  ) {
+    this.cols = Math.ceil(width / cellSize);
+    this.rows = Math.ceil(height / cellSize);
+    this.dirty = new Uint8Array(this.cols * this.rows);
+    this.clean = new Uint8Array(this.cols * this.rows);
+  }
+
+  /** Označí buňky v kruhu jako špinavé (= je potřeba je vyčistit). */
+  markDirty(cx: number, cy: number, r: number): void {
+    this.forCells(cx, cy, r, (i) => {
+      if (!this.dirty[i]) {
+        this.dirty[i] = 1;
+        this.dirtyCount++;
+      }
+    });
+  }
+
+  /** Celá plocha je "špinavá" – pro `cover` (vysát celý koberec). */
+  markAllDirty(): void {
+    this.dirty.fill(1);
+    this.dirtyCount = this.dirty.length;
+  }
+
+  /** Vyčistí buňky v kruhu. Vrací aktuální podíl vyčištěného (0–1). */
+  paint(cx: number, cy: number, r: number): number {
+    this.forCells(cx, cy, r, (i) => {
+      if (this.dirty[i] && !this.clean[i]) {
+        this.clean[i] = 1;
+        this.cleanCount++;
+      }
+    });
+    return this.ratio();
+  }
+
+  ratio(): number {
+    return this.dirtyCount === 0 ? 1 : this.cleanCount / this.dirtyCount;
+  }
+
+  /** Střed nějaké ještě špinavé buňky – pro nápovědu "tady ještě drhni". */
+  findDirtySpot(): { x: number; y: number } | null {
+    for (let i = 0; i < this.dirty.length; i++) {
+      if (this.dirty[i] && !this.clean[i]) {
+        const col = i % this.cols;
+        const row = Math.floor(i / this.cols);
+        return { x: (col + 0.5) * this.cellSize, y: (row + 0.5) * this.cellSize };
+      }
+    }
+    return null;
+  }
+
+  private forCells(cx: number, cy: number, r: number, fn: (index: number) => void): void {
+    const s = this.cellSize;
+    const c0 = Math.max(0, Math.floor((cx - r) / s));
+    const c1 = Math.min(this.cols - 1, Math.floor((cx + r) / s));
+    const r0 = Math.max(0, Math.floor((cy - r) / s));
+    const r1 = Math.min(this.rows - 1, Math.floor((cy + r) / s));
+    const r2 = r * r;
+    for (let row = r0; row <= r1; row++) {
+      for (let col = c0; col <= c1; col++) {
+        const dx = (col + 0.5) * s - cx;
+        const dy = (row + 0.5) * s - cy;
+        if (dx * dx + dy * dy <= r2) fn(row * this.cols + col);
+      }
+    }
+  }
+}

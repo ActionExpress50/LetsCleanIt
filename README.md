@@ -1,1 +1,104 @@
-# LetsCleanIt
+# Pomocníček doma (LetsCleanIt)
+
+Dětská hra na tablet pro pětileté dítě: uklízí v místnostech domu a na zahradě.
+Bez čtení (obrázky + hlas), bez prohrávání, bez reklam, offline.
+
+Koncept: [`docs/KONCEPT.md`](docs/KONCEPT.md) · Osnova a plán: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+
+## Rychlý start
+
+Potřebuješ Node.js 22.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Vite vypíše dvě adresy:
+
+- `Local: http://localhost:5173/`: na počítači,
+- `Network: http://192.168.x.x:5173/`: **otevři na tabletu ve stejné Wi-Fi**. Změny v kódu se na tabletu projeví hned.
+
+## Testovací prostředí
+
+| Kde | Jak | K čemu |
+|---|---|---|
+| Počítač / tablet v Wi-Fi | `npm run dev` | vývoj, okamžité změny |
+| Produkční build lokálně | `npm run build`, pak `npm run preview` | ověření PWA a offline režimu |
+| **GitHub Pages** | automaticky po merge do `main` | hraní na tabletu odkudkoli, „Přidat na plochu“ |
+| Automatické testy | `npm run check` | vše najednou (typy, unit, build, e2e) |
+
+### Ladicí přepínače v URL
+
+Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
+
+| Parametr | Co dělá |
+|---|---|
+| `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta hlasu |
+| `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
+| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy |
+| `?mute` | bez zvuku a hlasu |
+| `?seed=42` | nepořádek pokaždé na stejném místě |
+
+### GitHub Pages: jednorázové nastavení
+
+1. Na GitHubu: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Po merge do `main` se hra nasadí na `https://actionexpress50.github.io/LetsCleanIt/`.
+   Jinou větev nasadíš ručně: **Actions → Deploy na GitHub Pages → Run workflow** (vyber větev).
+   Pokud to Pages odmítne, povol tu větev v **Settings → Environments → github-pages**.
+3. Na tabletu otevři adresu v Chrome / Safari a dej **Přidat na plochu**. Hra pak běží na celou obrazovku a funguje i bez internetu.
+
+## Testy
+
+```bash
+npm test
+```
+
+Unit testy (Vitest): postup a ukládání, měření umytí, validace herních dat, nápověda.
+
+```bash
+npm run test:e2e
+```
+
+E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň jen „prstem“
+(tažení, drhnutí), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
+uložení postupu po znovuotevření, offline režim a manifest.
+
+```bash
+npm run check
+```
+
+Všechno najednou. Totéž běží v CI na každý push (`.github/workflows/ci.yml`).
+
+## Struktura
+
+```
+src/
+  data/               ← OBSAH HRY (JSON), bez kódu
+    house.json        mapa domu: místnosti, pořadí odemykání, samolepky
+    rooms/kitchen.json úkoly kuchyně (pozice, cíle, hlasové věty)
+    types.ts          datový model
+  tasks/              ← herní mechaniky, znovupoužitelné
+    Task.ts           společný základ (nápověda, dokončení)
+    DragTask.ts       drag + sort (přetahování na cíl / do více cílů)
+    ScrubTask.ts      scrub (drhnutí špíny)
+    registry.ts       typ z JSONu → komponenta
+  scenes/             Boot → Title → Map → Room
+  ui/                 lišta úkolů, ručička s nápovědou, efekty, tlačítka
+  core/               logika bez Phaseru (testovatelná): postup, pokrytí, nečinnost,
+                      validace dat, zvuk/hlas, URL přepínače, placeholder grafika
+tests/unit/           Vitest
+tests/e2e/            Playwright
+```
+
+### Jak přidat obsah
+
+- **Novou místnost:** `src/data/rooms/<id>.json` + řádek v `src/data/rooms/index.ts`. Na mapě už je (`house.json`).
+  Unit test `data.test.ts` hned zkontroluje, že JSON dává smysl (cíle existují, nic není mimo obrazovku, plochy ≥ 80 px).
+- **Vlastní hlas:** nahraj MP3 do `public/audio/`, v JSONu doplň `"voice": { "text": "...", "file": "kitchen_dishes.mp3" }`.
+  Bez souboru hra čte `text` českou syntézou řeči z tabletu.
+- **Skutečnou grafiku:** PNG do `public/art/` a v `BootScene.preload()` `this.load.image('plate', 'art/plate.png')`.
+  Načtená textura má přednost před vygenerovaným placeholderem se stejným jménem.

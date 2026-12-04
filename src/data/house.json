@@ -1,0 +1,18 @@
+{
+  "rooms": [
+    { "id": "kitchen",    "name": "Kuchyň",        "emoji": "🍳", "unlockAfter": null,
+      "sticker": { "id": "sticker_kitchen", "emoji": "🍳", "color": "#ffd36e" } },
+    { "id": "livingroom", "name": "Obývák",        "emoji": "🛋️", "unlockAfter": "kitchen",
+      "sticker": { "id": "sticker_livingroom", "emoji": "🧸", "color": "#b5e3ff" } },
+    { "id": "bathroom",   "name": "Koupelna",      "emoji": "🛁", "unlockAfter": "livingroom",
+      "sticker": { "id": "sticker_bathroom", "emoji": "🫧", "color": "#c8f2e6" } },
+    { "id": "kidsroom",   "name": "Dětský pokoj",  "emoji": "🧸", "unlockAfter": "bathroom",
+      "sticker": { "id": "sticker_kidsroom", "emoji": "🌙", "color": "#e6d2ff" } },
+    { "id": "laundry",    "name": "Prádelna",      "emoji": "🧺", "unlockAfter": "kidsroom",
+      "sticker": { "id": "sticker_laundry", "emoji": "🧦", "color": "#ffd0e0" } },
+    { "id": "garage",     "name": "Garáž",         "emoji": "🚗", "unlockAfter": "laundry",
+      "sticker": { "id": "sticker_garage", "emoji": "🚲", "color": "#d9d9d9" } },
+    { "id": "garden",     "name": "Zahrada",       "emoji": "🌻", "unlockAfter": "garage",
+      "sticker": { "id": "sticker_garden", "emoji": "🥕", "color": "#c9f0a8" } }
+  ]
+}
