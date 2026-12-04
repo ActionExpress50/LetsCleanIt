@@ -53,6 +53,11 @@ export type RoomInfo = {
 };
 
 export async function roomInfo(page: Page): Promise<RoomInfo> {
+  // Počkej, až scéna místnosti opravdu běží (na pomalém CI může create() ještě probíhat).
+  await page.waitForFunction(() => {
+    const g = window.__pomocnicek?.game;
+    return Boolean(g?.scene.isActive('Room') && (g.scene.getScene('Room') as any).tasks?.length);
+  });
   return page.evaluate(() => {
     const g = window.__pomocnicek!.game;
     return (g.scene.getScene('Room') as any).debugInfo();

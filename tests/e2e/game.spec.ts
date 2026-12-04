@@ -68,18 +68,30 @@ test('špatně položený předmět se vrátí zpět (bez trestu)', async ({ pag
   const paperBin = info.tasks.trash.targets.find((t: { id: string }) => t.id === 'paper');
 
   await drag(page, plate, paperBin);
-  const after = (await roomInfo(page)).tasks.dishwasher.items[0];
-  expect(after.placed).toBe(false);
-  expect(Math.abs(after.x - plate.x)).toBeLessThan(2);
-  expect(Math.abs(after.y - plate.y)).toBeLessThan(2);
+  // animace návratu: počkej, až talíř doletí zpět na své místo
+  await expect
+    .poll(async () => {
+      const after = (await roomInfo(page)).tasks.dishwasher.items[0];
+      return !after.placed && Math.hypot(after.x - plate.x, after.y - plate.y) < 2;
+    })
+    .toBe(true);
 
   // láhev do modrého (papír) → zpět; do žlutého (plast) → zůstane
   const bottle = info.tasks.trash.items.find((i: { id: string }) => i.id === 'bottle');
+  const bottlePlaced = async () =>
+    (await roomInfo(page)).tasks.trash.items.find((i: { id: string }) => i.id === 'bottle').placed;
   await drag(page, bottle, paperBin);
-  expect((await roomInfo(page)).tasks.trash.items.find((i: { id: string }) => i.id === 'bottle').placed).toBe(false);
+  expect(await bottlePlaced()).toBe(false);
+  // počkej na návrat, ať se táhne z místa, kde láhev opravdu je
+  await expect
+    .poll(async () => {
+      const b = (await roomInfo(page)).tasks.trash.items.find((i: { id: string }) => i.id === 'bottle');
+      return Math.hypot(b.x - bottle.x, b.y - bottle.y) < 2;
+    })
+    .toBe(true);
   const plasticBin = info.tasks.trash.targets.find((t: { id: string }) => t.id === 'plastic');
   await drag(page, bottle, plasticBin);
-  expect((await roomInfo(page)).tasks.trash.items.find((i: { id: string }) => i.id === 'bottle').placed).toBe(true);
+  await expect.poll(bottlePlaced).toBe(true);
 });
 
 test('po nečinnosti se ukáže nápověda, dotyk ji schová', async ({ page }) => {
@@ -88,6 +100,7 @@ test('po nečinnosti se ukáže nápověda, dotyk ji schová', async ({ page }) 
   await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 5000 }).toBe(true);
   // s delší prodlevou: po dotyku nápověda zmizí
   await page.goto(`${KITCHEN}&hint=3`);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 8000 }).toBe(true);
   await tap(page, { x: 640, y: 560 });
   await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 1000 }).toBe(false);
