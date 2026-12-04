@@ -1,11 +1,12 @@
 import type { Voice } from '../data/types';
 import { config } from './config';
+import voiceManifest from '../data/voice-manifest.json';
 
 /**
  * Zvuky a hlas bez jediného souboru:
  *  - efekty = krátké tóny přes WebAudio,
- *  - hlas = česká syntéza řeči (TTS) z prohlížeče, dokud rodič nenahraje MP3.
- * Až budou nahrávky, stačí do JSONu doplnit `voice.file` – přednost má soubor.
+ *  - hlas = MP3 nahrávky v public/audio/ (vygenerované Piper TTS, viz scripts/generate-voice.mjs,
+ *    nebo vlastní nahrávky rodiče přes `voice.file`); syntéza řeči prohlížeče je jen záloha.
  */
 
 let ctx: AudioContext | null = null;
@@ -17,13 +18,8 @@ export function setVolumes(v: { voiceVolume: number; sfxVolume: number }): void 
 
 /** Prohlížeče povolí zvuk až po dotyku – volá se z prvního tapnutí. */
 export function unlockAudio(): void {
-  if (config.mute) return;
-  try {
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
-  } catch {
-    ctx = null;
-  }
+  const c = audioCtx();
+  if (c && c.state === 'suspended') void c.resume();
 }
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.25): void {
@@ -66,12 +62,11 @@ export const sfx = {
 };
 
 let czechVoice: SpeechSynthesisVoice | null = null;
-let currentAudio: HTMLAudioElement | null = null;
 
 function pickCzechVoice(): void {
   if (typeof speechSynthesis === 'undefined') return;
   const voices = speechSynthesis.getVoices();
-  czechVoice = voices.find((v) => v.lang?.toLowerCase().startsWith('cs')) ?? null;
+  czechVoice = voices.find((v) => v.lang?.toLowerCase().replace('_', '-').startsWith('cs')) ?? null;
 }
 if (typeof speechSynthesis !== 'undefined') {
   pickCzechVoice();
@@ -84,26 +79,118 @@ export interface SpeakOptions {
   onStart?: () => void;
 }
 
-/** Poslední řečená věta – pro testy a ladicí panel (hra je jinak "němá" v headless prohlížeči). */
+/** Poslední řečené věty – pro testy a ladicí panel (hra je jinak "němá" v headless prohlížeči). */
 export const voiceLog: string[] = [];
+/** Kolik vět se přehrálo z nahrávky a kolik syntézou (testy, ladicí panel). */
+export const voiceStats = { recorded: 0, tts: 0, failed: 0 };
 
-export function speak(voice: Voice, opts: SpeakOptions = {}): void {
-  voiceLog.push(voice.text);
-  if (voiceLog.length > 50) voiceLog.shift();
-  if (config.mute || volumes.voice <= 0) {
-    opts.onStart?.();
+const manifest = voiceManifest as { voice?: string; files: Record<string, string> };
+
+/** Soubor pro větu: vlastní nahrávka (`voice.file`) > vygenerovaná (voice-manifest.json) > nic. */
+export function voiceFile(voice: Voice): string | null {
+  return voice.file ?? manifest.files[voice.text] ?? null;
+}
+
+// ---- Přehrávání nahrávek přes WebAudio ----
+// HTMLAudioElement na iPadu nehraje mimo dotyk; odemčený AudioContext ano. Proto WebAudio.
+
+const buffers = new Map<string, Promise<AudioBuffer>>();
+let voiceQueue: { voice: Voice; file: string; opts: SpeakOptions }[] = [];
+let current: AudioBufferSourceNode | null = null;
+let playing = false;
+/** Zvyšuje se při přerušení – rozpracované načítání starší věty se pak zahodí. */
+let generation = 0;
+
+function audioCtx(): AudioContext | null {
+  if (config.mute) return null;
+  try {
+    ctx ??= new AudioContext();
+  } catch {
+    ctx = null;
+  }
+  return ctx;
+}
+
+function loadBuffer(file: string): Promise<AudioBuffer> {
+  let p = buffers.get(file);
+  if (!p) {
+    const c = audioCtx();
+    if (!c) return Promise.reject(new Error('no audio'));
+    p = fetch(`${import.meta.env.BASE_URL}audio/${file}`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((data) => c.decodeAudioData(data));
+    p.catch(() => buffers.delete(file)); // příště zkusit znovu
+    buffers.set(file, p);
+  }
+  return p;
+}
+
+/** Načte nahrávky dopředu, ať první věta v místnosti nečeká na síť / dekódování. */
+export function preloadVoices(voices: Voice[]): void {
+  if (!audioCtx()) return;
+  for (const v of voices) {
+    const f = voiceFile(v);
+    if (f) loadBuffer(f).catch(() => undefined);
+  }
+}
+
+function playNext(): void {
+  const item = voiceQueue.shift();
+  if (!item) {
+    playing = false;
     return;
   }
+  playing = true;
+  const gen = generation;
+  loadBuffer(item.file)
+    .then((buf) => {
+      if (gen !== generation || !ctx) return;
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = volumes.voice;
+      src.buffer = buf;
+      src.connect(gain).connect(ctx.destination);
+      src.onended = () => {
+        if (current === src) {
+          current = null;
+          playNext();
+        }
+      };
+      current = src;
+      src.start();
+      voiceStats.recorded++;
+      item.opts.onStart?.();
+    })
+    .catch(() => {
+      if (gen !== generation) return;
+      voiceStats.failed++;
+      // nahrávka chybí / nejde dekódovat → aspoň syntéza řeči
+      speakTts(item.voice, { ...item.opts, queue: true });
+      playNext();
+    });
+}
 
-  if (voice.file) {
-    currentAudio?.pause();
-    currentAudio = new Audio(`${import.meta.env.BASE_URL}audio/${voice.file}`);
-    currentAudio.volume = volumes.voice;
-    currentAudio.addEventListener('play', () => opts.onStart?.(), { once: true });
-    void currentAudio.play().catch(() => opts.onStart?.());
-    return;
+function stopRecorded(): void {
+  generation++;
+  voiceQueue = [];
+  playing = false;
+  if (current) {
+    current.onended = null;
+    try {
+      current.stop();
+    } catch {
+      /* už dohrála */
+    }
+    current = null;
   }
+}
 
+// ---- Syntéza řeči prohlížeče (záloha) ----
+
+function speakTts(voice: Voice, opts: SpeakOptions): void {
   if (typeof speechSynthesis === 'undefined') {
     opts.onStart?.();
     return;
@@ -117,9 +204,42 @@ export function speak(voice: Voice, opts: SpeakOptions = {}): void {
   u.volume = volumes.voice;
   if (opts.onStart) u.onstart = opts.onStart;
   speechSynthesis.speak(u);
+  voiceStats.tts++;
+}
+
+export function speak(voice: Voice, opts: SpeakOptions = {}): void {
+  voiceLog.push(voice.text);
+  if (voiceLog.length > 50) voiceLog.shift();
+  if (config.mute || volumes.voice <= 0) {
+    opts.onStart?.();
+    return;
+  }
+
+  const file = voiceFile(voice);
+  if (file && audioCtx()) {
+    if (!opts.queue) {
+      stopRecorded();
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    }
+    voiceQueue.push({ voice, file, opts });
+    if (!playing) playNext();
+    return;
+  }
+  speakTts(voice, opts);
 }
 
 export function stopVoice(): void {
-  currentAudio?.pause();
+  stopRecorded();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+
+/** Pro ladicí panel: odkud hlas jde a v jakém stavu je zvuk. */
+export function voiceStatus(): string {
+  const n = Object.keys(manifest.files).length;
+  const tts =
+    typeof speechSynthesis === 'undefined'
+      ? 'TTS není'
+      : `TTS cs: ${czechVoice?.name ?? 'žádný'} (${speechSynthesis.getVoices().length} hlasů)`;
+  const st = `přehráno ${voiceStats.recorded}/TTS ${voiceStats.tts}/chyb ${voiceStats.failed}`;
+  return `nahrávky ${n} (${manifest.voice ?? '?'}) · ${st} · audio ${ctx?.state ?? 'neodemčeno'} · ${tts}`;
 }

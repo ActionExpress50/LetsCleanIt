@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { state } from './state';
-import { voiceLog } from './audio';
+import { voiceLog, voiceStatus } from './audio';
 import type { RoomScene } from '../scenes/RoomScene';
 
 /** HTML panel přes hru (jen s ?debug v URL). Pro rodiče / vývojáře, ne pro dítě. */
@@ -27,9 +27,14 @@ export function mountDebugPanel(game: Phaser.Game): void {
   info.style.width = '100%';
   info.style.opacity = '0.8';
   panel.appendChild(info);
+  const voice = document.createElement('div');
+  voice.style.width = '100%';
+  voice.style.opacity = '0.8';
+  panel.appendChild(voice);
   setInterval(() => {
     const p = state.progress;
     info.textContent = `🔊 ${voiceLog.at(-1) ?? '–'} | hotovo: ${p.completedRooms.join(', ') || '–'}${state.unlockAll ? ' | vše odemčeno' : ''}`;
+    voice.textContent = `🎙️ ${voiceStatus()}`;
   }, 500);
   document.body.appendChild(panel);
 }

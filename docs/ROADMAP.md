@@ -11,7 +11,7 @@ Navazuje na [KONCEPT.md](KONCEPT.md). Stav: ✅ hotovo · 🟡 rozpracováno · 
 | PWA | **vite-plugin-pwa** (Workbox) | manifest + service worker = „Přidat na plochu“ a offline |
 | Data | JSON v `src/data/` | obsah bez změn kódu, přenositelné do Godotu |
 | Uložení | `localStorage`, verzované (`pomocnicek.progress.v1`) | bez backendu; poškozená data hru neshodí |
-| Hlas | Web Speech API (cs-CZ) → později MP3 od rodiče | prototyp bez nahrávání |
+| Hlas | MP3 vygenerované Piper TTS (hlas Kasandra), přehrávané přes WebAudio; syntéza prohlížeče jen jako záloha → později MP3 od rodiče | syntéza řeči v prohlížeči na BlueStacks a části tabletů nemluví |
 | Grafika | generovaná kódem (placeholdery) → později PNG | žádné licence, stejné klíče textur |
 | Testy | Vitest (logika) + Playwright (hraní „prstem“) | akceptační kritéria jsou automatické testy |
 | Hosting | GitHub Pages přes Actions | zdarma, statické, HTTPS (nutné pro PWA) |
@@ -51,6 +51,7 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 - ✅ Nápověda po 10 s nečinnosti (ručička + pulzování + zopakování věty)
 - ✅ Oslava (záblesk, konfety, fanfára) + samolepka, uložení postupu
 - ✅ Nepořádek se při každé hře mírně posune
+- ✅ Hlas z nahrávek (funguje i bez českého hlasu v zařízení a offline)
 - ⬜ **Otestovat na skutečném tabletu** (výkon, TTS hlas, fullscreen, Přidat na plochu na Androidu i iPadu)
 - ⬜ Otestovat s dcerou (viz checklist níže)
 

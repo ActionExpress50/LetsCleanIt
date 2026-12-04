@@ -1,0 +1,12 @@
+{
+  "voice": "cs_CZ-kasandra-medium",
+  "lengthScale": 1.2,
+  "files": {
+    "Tady se ještě staví. Brzy to bude hotové!": "tts/6d4f9f545e4c.mp3",
+    "Jejda, kuchyň je vzhůru nohama! Pomůžeš mi uklidit?": "tts/b41a06dc2885.mp3",
+    "Hurá! Kuchyň je krásně uklizená. Tady máš samolepku!": "tts/2f74f98bdb57.mp3",
+    "Dej nádobí do myčky!": "tts/fc4cf0f3bee7.mp3",
+    "Pánev do myčky nesmí. Umyj ji houbičkou!": "tts/5236a056f319.mp3",
+    "Roztřiď odpadky! Plast do žlutého koše, papír do modrého.": "tts/e9466b8fd2e7.mp3"
+  }
+}

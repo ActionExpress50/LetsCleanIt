@@ -8,7 +8,7 @@ import { DESIGN_H, DESIGN_W } from './core/validate';
 import { config } from './core/config';
 import { mountDebugPanel } from './core/debugPanel';
 import { state } from './core/state';
-import { voiceLog } from './core/audio';
+import { voiceLog, voiceStats } from './core/audio';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -30,10 +30,10 @@ if (config.debug) mountDebugPanel(game);
 // Háček pro e2e testy a ladění z konzole prohlížeče.
 declare global {
   interface Window {
-    __pomocnicek?: { game: Phaser.Game; state: typeof state; voiceLog: string[] };
+    __pomocnicek?: { game: Phaser.Game; state: typeof state; voiceLog: string[]; voiceStats: typeof voiceStats };
   }
 }
-window.__pomocnicek = { game, state, voiceLog };
+window.__pomocnicek = { game, state, voiceLog, voiceStats };
 
 // Offline režim: service worker se zaregistruje a sám se aktualizuje.
 if (import.meta.env.PROD) registerSW({ immediate: true });

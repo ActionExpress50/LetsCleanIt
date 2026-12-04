@@ -37,7 +37,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 
 | Parametr | Co dělá |
 |---|---|
-| `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta hlasu |
+| `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta a stav hlasu |
 | `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
 | `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy |
 | `?mute` | bez zvuku a hlasu |
@@ -98,7 +98,22 @@ tests/e2e/            Playwright
 
 - **Novou místnost:** `src/data/rooms/<id>.json` + řádek v `src/data/rooms/index.ts`. Na mapě už je (`house.json`).
   Unit test `data.test.ts` hned zkontroluje, že JSON dává smysl (cíle existují, nic není mimo obrazovku, plochy ≥ 80 px).
-- **Vlastní hlas:** nahraj MP3 do `public/audio/`, v JSONu doplň `"voice": { "text": "...", "file": "kitchen_dishes.mp3" }`.
-  Bez souboru hra čte `text` českou syntézou řeči z tabletu.
+- **Hlas:** každá věta je MP3 nahrávka v `public/audio/`. Syntéza řeči prohlížeče je jen záloha,
+  protože na řadě zařízení (BlueStacks, tablety bez českého hlasu) vůbec nemluví.
+  - Po změně nebo přidání textu přegeneruj nahrávky (Piper TTS, běží offline):
+    ```bash
+    PIPER_BIN=.venv-piper/bin/piper PIPER_MODEL=cesta/cs_CZ-kasandra-medium.onnx node scripts/generate-voice.mjs
+    ```
+    Instalace Piperu a odkud stáhnout model je popsaná v hlavičce `scripts/generate-voice.mjs`.
+    Unit test `voice.test.ts` selže, když nějaká věta nahrávku nemá.
+  - **Vlastní hlas rodiče:** nahraj MP3 do `public/audio/`, v JSONu doplň `"voice": { "text": "...", "file": "kitchen_dishes.mp3" }`.
+    Vlastní nahrávka má přednost před vygenerovanou.
 - **Skutečnou grafiku:** PNG do `public/art/` a v `BootScene.preload()` `this.load.image('plate', 'art/plate.png')`.
   Načtená textura má přednost před vygenerovaným placeholderem se stejným jménem.
+
+## Zdroje a licence
+
+- Hlas: **Kasandra** (Piper, `cs_CZ-kasandra-medium`), autor Ondřej Šimek,
+  licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+  [model](https://huggingface.co/rhasspy/piper-voices/tree/main/cs/cs_CZ/kasandra). Věty jsou vygenerované z tohoto modelu.
+- Grafika: vlastní, kreslená kódem (`src/core/placeholderArt.ts`).
