@@ -1,0 +1,189 @@
+# Předávka: testování hry v BlueStacks
+
+Zadání pro session Claude Code, která běží **na počítači uživatele** a má přístup k BlueStacks přes ADB.
+Předchozí session běžela v cloudu a k BlueStacks se nedostala. Tenhle dokument nese všechno, co potřebuješ vědět.
+
+## Úkol
+
+1. Otestovat nasazenou hru v BlueStacks (Android emulátor), jako by ji hrála pětiletá holčička na tabletu.
+2. Zapsat výsledky do sekce [Výsledky testu](#výsledky-testu) na konci tohoto souboru.
+3. Opravit nalezené chyby, ověřit testy, založit PR, a když projde CI, sloučit ho (viz [Pravidla](#pravidla)).
+4. Znovu ověřit opravu v BlueStacks.
+
+**Hlavní podezření:** dřív v BlueStacks nebyl slyšet hlas. Oprava (hlas z MP3 nahrávek místo syntézy
+řeči prohlížeče) je nasazená v PR #2, v BlueStacks ale ještě nikdo neověřil, že funguje.
+
+## Kontext projektu
+
+- Hra **Pomocníček doma**: dítě uklízí místnosti domu. Neumí číst, takže vše je obrázkem a hlasem (česky).
+  Žádné prohrávání, časové limity, reklamy. Detaily v `docs/KONCEPT.md`.
+- Repo: https://github.com/ActionExpress50/LetsCleanIt (veřejné), větev `main` se sama nasazuje.
+- **Hra běží na:** https://actionexpress50.github.io/LetsCleanIt/
+- Technologie: Phaser 3 + TypeScript + Vite, PWA (offline, „Přidat na plochu“), postup v `localStorage`.
+- Hotové je MVP: mapa domu, **kuchyň** se třemi úkoly, oslava, samolepka. Plán dalších fází je v `docs/ROADMAP.md`.
+- Jak projekt spustit, testovat a kde co je: `README.md`. **Přečti si ho jako první.**
+
+### Co hra dělá (pro orientaci na obrazovce)
+
+Návrhové rozlišení je **1280×800** a hra se do okna škáluje se zachováním poměru (může mít okraje).
+
+| Obrazovka | Co tam je (návrhové souřadnice, střed) |
+|---|---|
+| Úvod | velké zelené tlačítko ▶ (640, 540). Ťuknutí odemkne zvuk a na dotykovém zařízení zapne celou obrazovku |
+| Mapa | karty místností: kuchyň (210, 290), obývák (490, 290)… Zamčené mají zámek. Zahrada vpravo (1110, 450). Samolepky dole |
+| Kuchyň | domeček (70, 66), lišta úkolů nahoře uprostřed (3 ikony kolem x = 508 / 640 / 772, y = 66) |
+| | **Myčka** (190, 590): sem nádobí (talíře, hrnek, miska, vidlička na lince a na zemi) |
+| | **Pánev** (600, 280): drhnout prstem, dokud špína nezmizí (90 %) |
+| | **Koše**: žlutý = plast (950, 660), modrý = papír (1150, 660). Odpadky na polici vpravo a na zemi |
+
+Chování:
+- Při vstupu do kuchyně zazní úvodní věta a postupně všechny tři úkoly (ikony v liště při tom „hupsnou“).
+- Ťuknutí na ikonu úkolu přehraje jeho instrukci znovu.
+- Předmět na špatném místě se jemně vrátí (bez trestu). Splněný úkol = hvězdička v liště.
+- Po ~10 s nečinnosti ukáže ručička, co dál, a zazní instrukce.
+- Po všech úkolech: záblesk, konfety, fanfára, samolepka, velký domeček zpět na mapu. Pak se odemkne obývák
+  (ten zatím nemá obsah, ukáže 🚧 a řekne „Tady se ještě staví…“).
+
+### Ladicí přepínače v URL
+
+| Parametr | Co dělá |
+|---|---|
+| `?debug` | panel vpravo nahoře: reset postupu, odemknout vše, splnit místnost, nápověda hned, **stav hlasu** |
+| `?hint=3` | nápověda po 3 s místo 10 s |
+| `?room=kitchen` | rovnou do kuchyně |
+| `?mute` | bez zvuku (na test hlasu **nepoužívat**) |
+| `?seed=1` | nepořádek vždy na stejném místě (opakovatelné souřadnice) |
+
+Řádek `🎙️` v ladicím panelu ukazuje, odkud jde hlas, např.
+`nahrávky 6 (cs_CZ-kasandra-medium) · přehráno 4/TTS 0/chyb 0 · audio running · TTS cs: žádný (0 hlasů)`.
+Správně je **přehráno > 0, chyb 0, audio running**. Zvuk sám neuslyšíš, tohle je jeho důkaz.
+
+## Jak ovládat BlueStacks přes ADB
+
+### Připojení
+
+1. V BlueStacks: **Nastavení → Pokročilé → Android Debug Bridge (ADB)** zapnout. Ukáže adresu, obvykle `127.0.0.1:5555`.
+2. ADB: buď `adb` z Android platform-tools, nebo přibalený
+   `"C:\Program Files\BlueStacks_nxt\HD-Adb.exe"` (cesta se může lišit podle verze).
+3. Připojení a kontrola:
+   ```
+   adb connect 127.0.0.1:5555
+   adb devices
+   adb shell wm size
+   adb shell getprop ro.build.version.release
+   ```
+
+### Ovládání
+
+```
+# otevřít hru (s ladicím panelem a pevným rozmístěním)
+adb shell am start -a android.intent.action.VIEW -d "https://actionexpress50.github.io/LetsCleanIt/?debug&seed=1"
+
+# ťuknutí / tažení (souřadnice v pixelech obrazovky zařízení, ne hry)
+adb shell input tap X Y
+adb shell input swipe X1 Y1 X2 Y2 800        # 800 ms = pomalé tažení prstem
+
+# drhnutí: několik swipů tam a zpět přes pánev
+adb shell input swipe X1 Y X2 Y 400
+
+# screenshot (NE přes `adb exec-out ... > soubor` v PowerShellu, rozbije binární data)
+adb shell screencap -p /sdcard/shot.png
+adb pull /sdcard/shot.png shot.png
+
+# konzole prohlížeče (chyby JS)
+adb logcat -d -s chromium:* | findstr /i "console error"
+```
+
+Souřadnice hry → obrazovka: udělej screenshot, najdi plátno hry (má okraje, pokud poměr stran nesedí
+s 1280×800) a přepočítej `x_screen = left + x_game * scale`, `y_screen = top + y_game * scale`.
+Po prvním ťuknutí na ▶ se hra přepne na celou obrazovku a souřadnice se změní. Udělej nový screenshot.
+
+Pokud BlueStacks nemá Chrome, nainstaluj ho z Play Store (výchozí prohlížeč BlueStacks nemusí umět PWA
+ani WebAudio jako Chrome).
+
+### Volitelně: přímý přístup do stránky (DevTools)
+
+Chrome na Androidu vystavuje DevTools přes ADB. Můžeš tak číst stav hry přímo:
+
+```
+adb forward tcp:9222 localabstract:chrome_devtools_remote
+```
+
+Pak např. Playwright `chromium.connectOverCDP('http://localhost:9222')` a v otevřené stránce
+`window.__pomocnicek.voiceStats`, `window.__pomocnicek.voiceLog`,
+`window.__pomocnicek.game.scene.getScene('Room').debugInfo()` (pozice předmětů a stav úkolů).
+Když to nepůjde, stačí ladicí panel a screenshoty.
+
+## Testovací checklist
+
+Hraj **bez** `?mute`. Ke každému bodu screenshot, výsledek zapiš do tabulky níže.
+
+1. **Spuštění:** stránka se načte, úvodní obrazovka s ▶. Bez chyb v `logcat`.
+2. **Celá obrazovka:** po ťuknutí na ▶ hra vyplní obrazovku na šířku. Jsou kolem velké pruhy?
+3. **Mapa:** kuchyň je odemčená a pulzuje, ostatní mají zámek. Ťuknutí na zamčenou se jen zatřese.
+4. **Hlas (hlavní bod):** po vstupu do kuchyně ladicí panel ukáže `přehráno` ≥ 1, pak 4, `chyb 0`, `audio running`.
+   Ťuknutí na ikonu úkolu zvýší `přehráno` o 1.
+5. **Myčka:** všech 5 kusů nádobí jde přetáhnout swipem do myčky. Hvězdička u ikony.
+6. **Špatné místo:** talíř do modrého koše se vrátí zpět, nic se nepokazí.
+7. **Třídění:** láhev, kelímek a taška do žlutého, noviny a krabice do modrého. Hvězdička.
+8. **Pánev:** drhnutí swipy přes pánev špínu postupně maže. Je to pro dítě rozumně rychlé? Hvězdička.
+9. **Nápověda:** s `?hint=3` se po nečinnosti objeví ručička a zazní instrukce (stav hlasu se zvýší).
+10. **Oslava:** konfety, samolepka, velký domeček. Domeček vede na mapu, kuchyň má hvězdičku, obývák je odemčený.
+11. **Uložení:** zavřít kartu a otevřít znovu. Postup a samolepka zůstaly.
+12. **Přidat na plochu:** v menu Chrome ⋮ → „Přidat na plochu“ / „Instalovat aplikaci“. Spustit z plochy.
+13. **Offline:** po prvním načtení vypnout síť (`adb shell svc wifi disable` a `adb shell svc data disable`,
+    nebo režim letadlo v BlueStacks). Hra z plochy se spustí a hlas hraje. Síť pak zase zapnout.
+14. **Výkon:** plynulé tažení? Trhá se drhnutí nebo konfety?
+
+## Pokud hlas pořád nehraje
+
+Kde hledat (kód v `src/core/audio.ts`):
+- `chyb > 0`: MP3 se nepodařilo stáhnout nebo dekódovat. Zkontroluj v DevTools síť
+  (`audio/tts/*.mp3`) a jestli BlueStacks Chrome umí `AudioContext.decodeAudioData` s MP3.
+  Případná oprava: přidat OGG/Opus variantu v `scripts/generate-voice.mjs` a volit formát podle `canPlayType`.
+- `audio suspended` / `neodemčeno`: AudioContext se neodemkl dotykem. `unlockAudio()` se volá z tlačítek a
+  `pointerdown`. Možná je v BlueStacks potřeba volat `resume()` přímo v `touchend`.
+- `přehráno > 0`, `chyb 0`, `running`, a přesto ticho: problém mimo hru (hlasitost BlueStacks / Windows,
+  výstupní zařízení). Ověř jiným webem se zvukem.
+
+## Pravidla
+
+- Komunikuj s uživatelem **česky**. Komentáře v kódu a commity jsou taky česky.
+- Nikdy necommituj přímo do `main`. Pracuj na vlastní větvi a založ PR.
+- Před pushem spusť `npm run check` (typy, unit testy, build, e2e v Playwright). Musí projít.
+- Uživatel dovolil **sloučit PR sám, když projdou testy v CI** (workflow `CI`). Po sloučení se `main` sám nasadí
+  na GitHub Pages (workflow `Deploy na GitHub Pages`, ~1 min). Pak ověř opravu znovu v BlueStacks.
+- Testy nikdy nevypínej ani nepřeskakuj, abys dostal zelenou.
+- Nová věta, kterou hra říká, potřebuje nahrávku: `scripts/generate-voice.mjs` (návod v hlavičce souboru,
+  hlas Kasandra). Unit test `voice.test.ts` hlídá, že žádná nechybí.
+- Dotykové plochy aspoň 80 px (návrhových), žádné prohrávání ani chybové hlášky pro dítě.
+
+## Výsledky testu
+
+Vyplní session s BlueStacks.
+
+- Datum:
+- Verze BlueStacks / Androidu:
+- Prohlížeč:
+- Rozlišení obrazovky:
+
+| # | Bod | Výsledek | Poznámka / screenshot |
+|---|---|---|---|
+| 1 | Spuštění | | |
+| 2 | Celá obrazovka | | |
+| 3 | Mapa | | |
+| 4 | Hlas | | |
+| 5 | Myčka | | |
+| 6 | Špatné místo | | |
+| 7 | Třídění | | |
+| 8 | Pánev | | |
+| 9 | Nápověda | | |
+| 10 | Oslava | | |
+| 11 | Uložení | | |
+| 12 | Přidat na plochu | | |
+| 13 | Offline | | |
+| 14 | Výkon | | |
+
+### Nalezené problémy a opravy
+
+-
