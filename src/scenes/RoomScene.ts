@@ -4,7 +4,7 @@ import type { RoomDef } from '../data/types';
 import { config } from '../core/config';
 import { IdleTracker } from '../core/idle';
 import { seededRng, type Rng } from '../core/random';
-import { sfx, speak, stopVoice, unlockAudio } from '../core/audio';
+import { preloadVoices, sfx, speak, stopVoice, unlockAudio } from '../core/audio';
 import { state } from '../core/state';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
 import { createTask } from '../tasks/registry';
@@ -39,6 +39,7 @@ export class RoomScene extends Phaser.Scene {
   create(): void {
     const room = this.room;
     const rng: Rng = seededRng(config.seed ?? Date.now());
+    preloadVoices([room.intro, room.done, ...room.tasks.map((t) => t.voice)]);
 
     this.cameras.main.setBackgroundColor(room.background);
     this.add.rectangle(DESIGN_W / 2, 690, DESIGN_W, 220, Phaser.Display.Color.HexStringToColor(room.floor).color).setDepth(0);
@@ -68,7 +69,16 @@ export class RoomScene extends Phaser.Scene {
 
     // Úvod: věta místnosti, pak postupně všechny úkoly (ikona "hupsne", když se o ní mluví).
     speak(room.intro);
-    for (const t of room.tasks) speak(t.voice, { queue: true, onStart: () => this.bar.highlight(t.id) });
+    // Časovač nápovědy běží až od poslední řečené věty, ať nápověda neskočí do úvodu.
+    for (const t of room.tasks) {
+      speak(t.voice, {
+        queue: true,
+        onStart: () => {
+          this.bar.highlight(t.id);
+          this.idle.poke(this.time.now);
+        },
+      });
+    }
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stopVoice());
   }

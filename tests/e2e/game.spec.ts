@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { activeScenes, collectErrors, drag, roomInfo, scrub, tap } from './helpers';
+import voiceManifest from '../../src/data/voice-manifest.json' with { type: 'json' };
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const KITCHEN = '/?mute&seed=1&room=kitchen';
@@ -115,6 +116,21 @@ test('ikona úkolu přehraje instrukci znovu', async ({ page }) => {
   expect(last).toContain('Pánev');
 });
 
+test('hlas hraje z nahrávek (ne ze syntézy prohlížeče)', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await tap(page, { x: 210, y: 290 }); // kuchyň → úvodní věta + úkoly
+  const stats = () => page.evaluate(() => ({ ...window.__pomocnicek!.voiceStats }));
+  await expect.poll(async () => (await stats()).recorded, { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+  const s = await stats();
+  expect(s.failed).toBe(0);
+  expect(s.tts).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('funguje offline po prvním načtení (PWA)', async ({ page, context }) => {
   await page.goto('/?mute');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -125,6 +141,14 @@ test('funguje offline po prvním načtení (PWA)', async ({ page, context }) => 
   await context.setOffline(true);
   await page.reload();
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  // i nahrávky hlasu jsou v offline mezipaměti service workeru
+  const files = Object.values(voiceManifest.files);
+  expect(files.length).toBeGreaterThan(0);
+  const ok = await page.evaluate(
+    async (paths) => Promise.all(paths.map(async (f) => (await fetch(`audio/${f}`)).ok)),
+    files,
+  );
+  expect(ok.every(Boolean)).toBe(true);
   await context.setOffline(false);
 });
 

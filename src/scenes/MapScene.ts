@@ -4,6 +4,7 @@ import type { HouseRoom } from '../data/types';
 import { state } from '../core/state';
 import { sfx, speak, unlockAudio } from '../core/audio';
 import { bounce, makeSticker } from '../ui/effects';
+import { PHRASES } from '../data/voices';
 import { DESIGN_W } from '../core/validate';
 
 const CARD_W = 250;
@@ -69,7 +70,7 @@ export class MapScene extends Phaser.Scene {
       if (!hasContent) {
         sfx.locked();
         bounce(this, card, 1.05);
-        speak({ text: 'Tady se ještě staví. Brzy to bude hotové!' });
+        speak(PHRASES.underConstruction);
         return;
       }
       sfx.tap();
