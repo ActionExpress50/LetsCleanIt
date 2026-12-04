@@ -3,7 +3,7 @@
 Dětská hra na tablet pro pětileté dítě: uklízí v místnostech domu a na zahradě.
 Bez čtení (obrázky + hlas), bez prohrávání, bez reklam, offline.
 
-Koncept: [`docs/KONCEPT.md`](docs/KONCEPT.md) · Osnova a plán: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+Koncept: [`docs/KONCEPT.md`](docs/KONCEPT.md) · Osnova a plán: [`docs/ROADMAP.md`](docs/ROADMAP.md) · Test v BlueStacks: [`docs/HANDOFF-BLUESTACKS.md`](docs/HANDOFF-BLUESTACKS.md)
 
 ## Rychlý start
 
