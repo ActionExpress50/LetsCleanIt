@@ -9,8 +9,11 @@ import { sparkleBurst } from '../ui/effects';
 interface ItemState {
   def: DragItem;
   img: Phaser.GameObjects.Image;
+  /** měkký stín pod předmětem; při tažení se oddálí, ať je vidět, že předmět "letí" */
+  shadow: Phaser.GameObjects.Image;
   home: { x: number; y: number };
   placed: boolean;
+  dragging: boolean;
 }
 
 interface TargetState {
@@ -48,9 +51,34 @@ export class DragTask extends Task<DragTaskDef> {
         draggable: true,
         useHandCursor: true,
       });
-      const state: ItemState = { def: item, img, home, placed: false };
+      const shadow = this.scene.add.image(home.x, home.y, 'shadow').setDepth(19);
+      const state: ItemState = { def: item, img, shadow, home, placed: false, dragging: false };
       this.items.push(state);
       this.bindDrag(state);
+    }
+
+    this.scene.events.on(Phaser.Scenes.Events.UPDATE, this.syncShadows, this);
+    this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.syncShadows, this);
+    });
+  }
+
+  /** Stíny sledují předměty (i během animací a pulzování nápovědy). */
+  private syncShadows(): void {
+    for (const s of this.items) {
+      const { img, shadow } = s;
+      if (s.placed) {
+        shadow.setVisible(false);
+        continue;
+      }
+      const lift = s.dragging ? 1 : 0;
+      const w = img.displayWidth * (lift ? 0.75 : 0.95);
+      shadow
+        .setVisible(true)
+        .setDepth(img.depth - 1)
+        .setPosition(img.x + lift * 12, img.y + img.displayHeight * 0.42 + lift * 34)
+        .setScale(w / shadow.width, (w / shadow.width) * 0.9)
+        .setAlpha(lift ? 0.4 : 0.75);
     }
   }
 
@@ -59,6 +87,7 @@ export class DragTask extends Task<DragTaskDef> {
     img.on('dragstart', () => {
       this.events.onActivity();
       this.scene.tweens.killTweensOf(img);
+      s.dragging = true;
       img.setDepth(100).setScale(1.15).setAngle(0);
       sfx.pick();
     });
@@ -68,6 +97,7 @@ export class DragTask extends Task<DragTaskDef> {
       for (const t of this.targets) t.img.setScale(this.targetUnder(img.x, img.y) === t ? 1.05 : 1);
     });
     img.on('dragend', () => {
+      s.dragging = false;
       this.events.onActivity();
       for (const t of this.targets) t.img.setScale(1);
       const target = this.targetUnder(img.x, img.y);
@@ -109,7 +139,7 @@ export class DragTask extends Task<DragTaskDef> {
       onComplete: () => s.img.setDepth(10),
     });
     this.scene.tweens.add({ targets: target.img, scaleX: 1.06, scaleY: 0.96, duration: 110, yoyo: true });
-    sparkleBurst(this.scene, slot.x, slot.y, 8);
+    sparkleBurst(this.scene, slot.x, slot.y, 10);
     if (this.items.every((i) => i.placed)) this.complete();
   }
 

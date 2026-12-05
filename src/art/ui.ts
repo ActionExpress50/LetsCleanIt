@@ -1,0 +1,360 @@
+/**
+ * Ovládací prvky, efekty a postavička Pomocníčka.
+ */
+import {
+  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, outline, paint, poly, rand, rrect, rshade,
+  shine, softShadow, star, vshade,
+} from './paint';
+import { sparkleStar } from './objects';
+import type { ArtDef } from './types';
+
+const GOLD = '#ffc93c';
+const GREEN = '#7cc96b';
+const SKIN = '#ffd9b3';
+
+/** Kulaté "3D" tlačítko: tmavší spodek, světlá horní plocha, měkký stín. */
+function roundButton(ctx: Ctx, cx: number, cy: number, r: number, color: string, depth: number): void {
+  softShadow(ctx, cx, cy + depth + r * 0.85, r * 0.9, r * 0.22, 0.25);
+  circle(ctx, cx, cy + depth, r);
+  paint(ctx, darken(color, 0.35), { line: Math.max(5, r * 0.08) });
+  circle(ctx, cx, cy, r);
+  paint(ctx, rshade(ctx, color, cx, cy, r, 0.3), { line: Math.max(5, r * 0.08) });
+  gloss(ctx, cx - r * 0.38, cy - r * 0.5, r * 0.32, r * 0.14, 0.55, -0.6);
+}
+
+/** Pomocníček: veselá houbička. Pózy: mává / mrká / jásá. */
+function mascot(ctx: Ctx, pose: 'idle' | 'blink' | 'joy'): void {
+  softShadow(ctx, 100, 214, 64, 12, 0.25);
+  // ruce (za tělem)
+  const arms: [number, number, number, number][] =
+    pose === 'joy'
+      ? [[44, 120, 10, 70], [156, 120, 190, 70]]
+      : [[44, 122, 12, 82], [156, 126, 184, 160]];
+  for (const [x0, y0, x1, y1] of arms) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 4, x1, y1);
+    outline(ctx, 11);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 4, x1, y1);
+    outline(ctx, 5, '#f2c94c');
+    circle(ctx, x1, y1, 12);
+    paint(ctx, rshade(ctx, '#ffffff', x1, y1, 12, 0.15), { line: 4 });
+  }
+  // nohy a botičky
+  for (const x of [80, 120]) {
+    rrect(ctx, x - 7, 166, 14, 36, 6);
+    paint(ctx, '#7a4d26', { line: 4 });
+    ellipse(ctx, x + (x < 100 ? -4 : 4), 204, 19, 11);
+    paint(ctx, vshade(ctx, '#e8574f', 193, 215, 0.3), { line: 4 });
+    gloss(ctx, x + (x < 100 ? -10 : -2), 199, 6, 3, 0.6, 0);
+  }
+  // zelená drsná vrstva nahoře
+  rrect(ctx, 36, 34, 128, 50, 22);
+  paint(ctx, vshade(ctx, '#5fbf5a', 34, 84, 0.25), { line: 5 });
+  clipped(ctx, () => rrect(ctx, 36, 34, 128, 50, 22), () => {
+    ctx.strokeStyle = 'rgba(30,90,30,0.25)';
+    ctx.lineWidth = 2;
+    for (let x = 30; x < 180; x += 10) {
+      ctx.beginPath();
+      ctx.moveTo(x, 30);
+      ctx.lineTo(x + 20, 90);
+      ctx.stroke();
+    }
+  });
+  // žluté tělo
+  const body = () => rrect(ctx, 36, 64, 128, 112, 28);
+  body();
+  paint(ctx, vshade(ctx, '#ffe066', 64, 176, 0.25), { line: 5 });
+  clipped(ctx, body, () => {
+    const r = rand(5);
+    ctx.fillStyle = 'rgba(214,170,30,0.35)';
+    for (let i = 0; i < 18; i++) {
+      const x = 44 + r() * 112;
+      const y = 72 + r() * 98;
+      if (Math.abs(x - 100) < 44 && y > 92 && y < 152) continue; // obličej nech čistý
+      ellipse(ctx, x, y, 3 + r() * 4, 2 + r() * 3);
+      ctx.fill();
+    }
+  });
+  gloss(ctx, 60, 82, 14, 6, 0.6, -0.3);
+  face(ctx, 100, 116, 66, pose === 'blink' ? 'blink' : pose === 'joy' ? 'joy' : 'happy');
+  // bublinky kolem
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(120,190,240,0.9)';
+  for (const [x, y, rr] of [[176, 34, 12], [192, 12, 7], [20, 30, 8]] as const) {
+    circle(ctx, x, y, rr);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+export const UI: Record<string, ArtDef> = {
+  star: { w: 84, h: 84, draw: (ctx) => {
+    star(ctx, 42, 45, 37, 18);
+    paint(ctx, rshade(ctx, GOLD, 42, 45, 37, 0.45), { line: 5 });
+    star(ctx, 42, 45, 22, 11);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fill();
+    gloss(ctx, 32, 32, 7, 4, 0.75, -0.7);
+  } },
+
+  /** Třpytka ve třech barvách (Canvas renderer neumí obarvit texturu, tak jsou to výřezy). */
+  sparkle: {
+    w: 96, h: 32,
+    frames: { w: [0, 0, 32, 32], g: [32, 0, 32, 32], b: [64, 0, 32, 32] },
+    draw: (ctx) => {
+      ([['#ffffff', 16], ['#fff09a', 48], ['#bfe9ff', 80]] as const).forEach(([c, x]) => {
+        ctx.save();
+        ctx.shadowColor = c === '#ffffff' ? 'rgba(255,230,120,0.9)' : c;
+        ctx.shadowBlur = 6;
+        sparkleStar(ctx, x, 16, 13, c);
+        ctx.restore();
+        sparkleStar(ctx, x, 16, 5, '#ffffff');
+      });
+    },
+  },
+
+  confetti: {
+    w: 100, h: 48,
+    frames: Object.fromEntries(
+      Array.from({ length: 15 }, (_, i) => [`c${i}`, [(i % 5) * 20, Math.floor(i / 5) * 16, 20, 16]]),
+    ) as Record<string, [number, number, number, number]>,
+    draw: (ctx) => {
+      const colors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff'];
+      colors.forEach((c, i) => {
+        const x = i * 20 + 10;
+        rrect(ctx, x - 8, 3, 16, 10, 2);
+        paint(ctx, c, { line: false });
+        circle(ctx, x, 24, 6);
+        paint(ctx, c, { line: false });
+        star(ctx, x, 40, 8, 3.5);
+        paint(ctx, c, { line: false });
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fillRect(x - 8, 3, 16, 3);
+      });
+    },
+  },
+
+  /** Guma pro drhnutí – musí být plný kruh. */
+  brush: { w: 80, h: 80, draw: (ctx) => {
+    circle(ctx, 40, 40, 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  } },
+
+  /** Fleky špíny na pánvi (tři tvary, poloměr ~28 px). */
+  grime: {
+    w: 192, h: 64,
+    frames: { g0: [0, 0, 64, 64], g1: [64, 0, 64, 64], g2: [128, 0, 64, 64] },
+    draw: (ctx) => {
+      for (let i = 0; i < 3; i++) {
+        const r = rand(100 + i);
+        const cx = 32 + i * 64;
+        blob(ctx, cx, 32, 28, r, 10, 0.3);
+        const g = ctx.createRadialGradient(cx - 8, 24, 3, cx, 32, 30);
+        g.addColorStop(0, i === 1 ? '#a0703c' : '#93602f');
+        g.addColorStop(1, i === 2 ? '#5a3618' : '#6b4423');
+        ctx.fillStyle = g;
+        ctx.fill();
+        blob(ctx, cx + 6, 36, 11, r, 7, 0.4);
+        ctx.fillStyle = 'rgba(60,35,15,0.55)';
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,230,180,0.35)';
+        ellipse(ctx, cx - 9, 22, 7, 3.5);
+        ctx.fill();
+        // drobky
+        ctx.fillStyle = '#e8b04a';
+        for (let k = 0; k < 3; k++) {
+          circle(ctx, cx - 14 + r() * 28, 22 + r() * 22, 2 + r() * 2);
+          ctx.fill();
+        }
+      }
+    },
+  },
+
+  sponge: { w: 110, h: 80, draw: (ctx) => {
+    rrect(ctx, 5, 44, 100, 31, 10);
+    paint(ctx, vshade(ctx, '#5fbf5a', 44, 75, 0.25), { line: 5 });
+    rrect(ctx, 5, 5, 100, 48, 12);
+    paint(ctx, vshade(ctx, '#ffe066', 5, 53, 0.25), { line: 5 });
+    ctx.fillStyle = 'rgba(214,170,30,0.4)';
+    for (const [x, y] of [[16, 16], [90, 18], [20, 40], [88, 40], [76, 12]] as const) {
+      ellipse(ctx, x, y, 3.5, 2.5);
+      ctx.fill();
+    }
+    face(ctx, 55, 24, 36, 'joy');
+  } },
+
+  /** Ukazující ručička; bříško prstu je v bodě (47, 3) = origin (0.47, 0.02). */
+  hand: { w: 100, h: 124, draw: (ctx) => {
+    rrect(ctx, 34, 3, 26, 66, 13);
+    paint(ctx, vshade(ctx, SKIN, 3, 69, 0.15), { line: 5 });
+    rrect(ctx, 39, 7, 16, 12, 6);
+    paint(ctx, '#ffe9dc', { line: false });
+    rrect(ctx, 16, 48, 70, 58, 24);
+    paint(ctx, vshade(ctx, SKIN, 48, 106, 0.15), { line: 5 });
+    // pokrčené prsty
+    ctx.lineWidth = 3.5;
+    for (const y of [62, 76, 90]) {
+      ctx.beginPath();
+      ctx.moveTo(62, y);
+      ctx.quadraticCurveTo(76, y - 2, 84, y + 2);
+      outline(ctx, 3.5);
+    }
+    // palec
+    ellipse(ctx, 22, 74, 13, 20);
+    paint(ctx, vshade(ctx, SKIN, 54, 94, 0.15), { line: 5 });
+    // rukáv
+    rrect(ctx, 22, 100, 58, 20, 7);
+    paint(ctx, vshade(ctx, '#8fd3ff', 100, 120, 0.25), { line: 5 });
+    gloss(ctx, 40, 22, 4, 8, 0.6, 0);
+  } },
+
+  home: { w: 104, h: 104, draw: (ctx) => {
+    roundButton(ctx, 52, 48, 43, '#fff8e6', 6);
+    poly(ctx, [[52, 18], [24, 46], [80, 46]], 5);
+    paint(ctx, vshade(ctx, '#e8574f', 18, 46, 0.3), { line: 4.5 });
+    rrect(ctx, 66, 20, 9, 18, 2);
+    paint(ctx, '#b8433c', { line: 3.5 });
+    rrect(ctx, 31, 44, 42, 30, 4);
+    paint(ctx, vshade(ctx, '#ffd23f', 44, 74, 0.2), { line: 4.5 });
+    rrect(ctx, 46, 54, 13, 20, 5);
+    paint(ctx, '#9c6435', { line: 3 });
+    rrect(ctx, 34, 51, 9, 9, 2);
+    paint(ctx, '#8fd3ff', { line: 2.5 });
+  } },
+
+  lock: { w: 72, h: 84, draw: (ctx) => {
+    ctx.beginPath();
+    ctx.arc(36, 34, 18, Math.PI, 0);
+    ctx.lineTo(54, 40);
+    ctx.moveTo(18, 40);
+    ctx.lineTo(18, 34);
+    outline(ctx, 15);
+    ctx.beginPath();
+    ctx.arc(36, 34, 18, Math.PI, 0);
+    ctx.lineTo(54, 40);
+    ctx.moveTo(18, 40);
+    ctx.lineTo(18, 34);
+    outline(ctx, 7, '#c3ced8');
+    rrect(ctx, 6, 36, 60, 44, 10);
+    paint(ctx, vshade(ctx, GOLD, 36, 80, 0.3), { line: 5 });
+    circle(ctx, 36, 53, 6);
+    paint(ctx, '#5b3a29', { line: false });
+    poly(ctx, [[33, 55], [39, 55], [41, 68], [31, 68]], 1.5);
+    paint(ctx, '#5b3a29', { line: false });
+    shine(ctx, 12, 42, 6, 30, 0.5);
+  } },
+
+  play: { w: 210, h: 210, draw: (ctx) => {
+    roundButton(ctx, 105, 98, 90, GREEN, 10);
+    ctx.save();
+    ctx.translate(4, 6);
+    poly(ctx, [[84, 56], [84, 140], [152, 98]], 12);
+    ctx.fillStyle = 'rgba(40,90,30,0.35)';
+    ctx.fill();
+    ctx.restore();
+    poly(ctx, [[84, 56], [84, 140], [152, 98]], 12);
+    paint(ctx, vshade(ctx, '#ffffff', 56, 140, 0.1), { line: 5 });
+  } },
+
+  /** Stín pod předměty (přizpůsobí se šířce předmětu). */
+  shadow: { w: 120, h: 36, draw: (ctx) => softShadow(ctx, 60, 18, 58, 16, 0.45) },
+
+  bubble: { w: 48, h: 48, draw: (ctx) => {
+    circle(ctx, 24, 24, 20);
+    const g = ctx.createRadialGradient(24, 24, 6, 24, 24, 21);
+    g.addColorStop(0, 'rgba(255,255,255,0.08)');
+    g.addColorStop(0.8, 'rgba(190,230,255,0.3)');
+    g.addColorStop(1, 'rgba(255,255,255,0.7)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(120,180,230,0.8)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(24, 24, 15, Math.PI * 0.1, Math.PI * 0.45);
+    outline(ctx, 2.5, 'rgba(255,150,220,0.6)');
+    gloss(ctx, 16, 15, 6, 3.5, 0.9, -0.7);
+  } },
+
+  /** Paprsky za samolepkou při oslavě. */
+  rays: { w: 640, h: 640, draw: (ctx) => {
+    const cx = 320;
+    const n = 16;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2;
+      const a1 = a0 + Math.PI / n;
+      ctx.moveTo(cx, cx);
+      ctx.arc(cx, cx, 320, a0, a1);
+      ctx.closePath();
+    }
+    const g = ctx.createRadialGradient(cx, cx, 40, cx, cx, 320);
+    g.addColorStop(0, 'rgba(255,240,150,0.85)');
+    g.addColorStop(0.6, 'rgba(255,220,110,0.35)');
+    g.addColorStop(1, 'rgba(255,220,110,0)');
+    ctx.fillStyle = g;
+    ctx.fill();
+  } },
+
+  cloud: { w: 240, h: 120, draw: (ctx) => {
+    const g = vshade(ctx, '#ffffff', 20, 110, 0.05);
+    const parts: [number, number, number][] = [[60, 76, 34], [104, 56, 44], [154, 64, 38], [190, 82, 28], [120, 86, 34], [40, 92, 22]];
+    // jemný obrys pod mraky
+    for (const [x, y, r] of parts) {
+      circle(ctx, x, y + 3, r + 2);
+      ctx.fillStyle = 'rgba(120,170,210,0.25)';
+      ctx.fill();
+    }
+    for (const [x, y, r] of parts) {
+      circle(ctx, x, y, r);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(200,225,245,0.6)';
+    ellipse(ctx, 120, 104, 86, 8);
+    ctx.fill();
+  } },
+
+  mascot: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'idle') },
+  mascot_blink: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'blink') },
+  mascot_joy: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'joy') },
+
+  /** Kbelík s pěnou (úvodní obrazovka). */
+  bucket: { w: 190, h: 180, draw: (ctx) => {
+    softShadow(ctx, 95, 168, 80, 10, 0.25);
+    ctx.beginPath();
+    ctx.ellipse(95, 66, 74, 64, 0, Math.PI, 0);
+    outline(ctx, 12);
+    ctx.beginPath();
+    ctx.ellipse(95, 66, 74, 64, 0, Math.PI, 0);
+    outline(ctx, 5, '#c3ced8');
+    poly(ctx, [[22, 66], [168, 66], [150, 166], [40, 166]], 10);
+    paint(ctx, vshade(ctx, '#5aa9e6', 66, 166, 0.3), { line: 6 });
+    clipped(ctx, () => poly(ctx, [[22, 66], [168, 66], [150, 166], [40, 166]], 10), () => {
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(0, 100, 190, 12);
+      ctx.fillRect(0, 130, 190, 6);
+    });
+    const r = rand(3);
+    for (let i = 0; i < 9; i++) {
+      const x = 32 + i * 16;
+      circle(ctx, x, 62 - r() * 14, 13 + r() * 8);
+      paint(ctx, '#ffffff', { line: 3.5, stroke: '#a9c9e2' });
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = 32 + i * 16;
+      circle(ctx, x, 62 - r() * 10, 10 + r() * 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    shine(ctx, 36, 78, 8, 60, 0.4);
+    gloss(ctx, 60, 44, 8, 4, 0.9, 0);
+  } },
+};
+
+

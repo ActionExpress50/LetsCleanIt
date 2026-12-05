@@ -3,7 +3,8 @@ import { HOUSE, ROOMS } from '../data/rooms';
 import type { HouseRoom } from '../data/types';
 import { state } from '../core/state';
 import { sfx, speak, unlockAudio } from '../core/audio';
-import { bounce, makeSticker } from '../ui/effects';
+import { bounce, fadeIn, makeSticker } from '../ui/effects';
+import { driftingClouds } from '../ui/scenery';
 import { PHRASES } from '../data/voices';
 import { DESIGN_W } from '../core/validate';
 
@@ -17,14 +18,23 @@ export class MapScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#bfe6ff');
-
-    // dům = velká střecha + tělo, zahrada vpravo
-    const g = this.add.graphics();
-    g.fillStyle(0x7cc96b).fillRect(0, 640, DESIGN_W, 160);
-    g.fillStyle(0xe8574f).lineStyle(8, 0x5b3a29);
-    g.fillTriangle(30, 170, 490, 30, 950, 170).strokeTriangle(30, 170, 490, 30, 950, 170);
-    g.fillStyle(0xfff4dc).fillRect(50, 170, 880, 470).strokeRect(50, 170, 880, 470);
+    this.add.image(0, 0, 'bg_outdoor').setOrigin(0, 0);
+    driftingClouds(this, [
+      [1000, 260, 0.55],
+      [300, 40, 0.45],
+    ]);
+    // kouř z komína
+    this.add.particles(764, 46, 'cloud', {
+      speedY: { min: -40, max: -25 },
+      speedX: { min: 6, max: 18 },
+      scale: { start: 0.08, end: 0.3 },
+      alpha: { start: 0.8, end: 0 },
+      lifespan: 3000,
+      frequency: 700,
+    });
+    // dům: střecha, tělo, komín (karty místností jsou "okna")
+    this.add.image(20, 20, 'house').setOrigin(0, 0);
+    fadeIn(this);
 
     const indoor = HOUSE.rooms.filter((r) => r.id !== 'garden');
     const garden = HOUSE.rooms.find((r) => r.id === 'garden');
@@ -45,14 +55,25 @@ export class MapScene extends Phaser.Scene {
     const w = outdoor ? 200 : CARD_W;
 
     const bg = this.add.graphics();
-    bg.fillStyle(unlocked ? (outdoor ? 0xd8f5c4 : 0xffffff) : 0xd5d5d5).fillRoundedRect(-w / 2, -CARD_H / 2, w, CARD_H, 24);
-    bg.lineStyle(6, 0x5b3a29).strokeRoundedRect(-w / 2, -CARD_H / 2, w, CARD_H, 24);
+    const x0 = -w / 2;
+    const y0 = -CARD_H / 2;
+    const inner = unlocked
+      ? Phaser.Display.Color.HexStringToColor(room.sticker.color).color
+      : 0xcfc8be;
+    bg.fillStyle(0x5b3a29, 0.2).fillRoundedRect(x0 + 4, y0 + 8, w, CARD_H, 24);
+    bg.fillStyle(unlocked ? 0xffffff : 0xe9e4dc).fillRoundedRect(x0, y0, w, CARD_H, 24);
+    // "okno" s barvou místnosti
+    bg.fillStyle(inner).fillRoundedRect(x0 + 12, y0 + 12, w - 24, 124, 16);
+    bg.fillStyle(0xffffff, 0.35).fillEllipse(x0 + w * 0.32, y0 + 38, w * 0.4, 26);
+    bg.lineStyle(3, 0x5b3a29, 0.35).strokeRoundedRect(x0 + 12, y0 + 12, w - 24, 124, 16);
+    bg.lineStyle(6, completed ? 0xe0a800 : 0x5b3a29).strokeRoundedRect(x0, y0, w, CARD_H, 24);
 
-    const emoji = this.add.text(0, -20, room.emoji, { fontSize: '84px' }).setOrigin(0.5).setAlpha(unlocked ? 1 : 0.35);
+    const emoji = this.add.text(0, -26, room.emoji, { fontSize: '80px' }).setOrigin(0.5).setAlpha(unlocked ? 1 : 0.3);
     // Název je pro rodiče – dítě nečte, pozná místnost podle obrázku.
     const label = this.add
-      .text(0, 62, room.name, { fontFamily: 'system-ui, sans-serif', fontSize: '26px', color: '#5b3a29' })
-      .setOrigin(0.5);
+      .text(0, 68, room.name, { fontFamily: 'system-ui, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#5b3a29' })
+      .setOrigin(0.5)
+      .setAlpha(unlocked ? 1 : 0.6);
     const parts: Phaser.GameObjects.GameObject[] = [bg, emoji, label];
     if (!unlocked) parts.push(this.add.image(w / 2 - 34, -CARD_H / 2 + 38, 'lock'));
     if (completed) parts.push(this.add.image(w / 2 - 30, -CARD_H / 2 + 30, 'star').setScale(0.7));
@@ -86,13 +107,29 @@ export class MapScene extends Phaser.Scene {
 
   private stickerAlbum(): void {
     const owned = HOUSE.rooms.map((r) => r.sticker);
-    const startX = DESIGN_W / 2 - ((owned.length - 1) * 90) / 2;
+    const gap = 90;
+    const startX = DESIGN_W / 2 - ((owned.length - 1) * gap) / 2;
+    const y = 730;
+    // dřevěná polička na samolepky
+    const bw = owned.length * gap + 30;
+    const board = this.add.graphics();
+    board.fillStyle(0x5b3a29, 0.2).fillRoundedRect(DESIGN_W / 2 - bw / 2 + 4, y - 50 + 7, bw, 100, 22);
+    board.fillStyle(0xd9a066).fillRoundedRect(DESIGN_W / 2 - bw / 2, y - 50, bw, 100, 22);
+    board.fillStyle(0xffffff, 0.2).fillRoundedRect(DESIGN_W / 2 - bw / 2 + 10, y - 44, bw - 20, 12, 6);
+    board.lineStyle(5, 0x5b3a29).strokeRoundedRect(DESIGN_W / 2 - bw / 2, y - 50, bw, 100, 22);
     owned.forEach((s, i) => {
-      const x = startX + i * 90;
+      const x = startX + i * gap;
       if (state.progress.stickers.includes(s.id)) {
-        makeSticker(this, x, 730, 76, s);
+        makeSticker(this, x, y, 76, s);
       } else {
-        this.add.graphics().lineStyle(4, 0x5b3a29, 0.35).strokeCircle(x, 730, 36);
+        board.fillStyle(0x5b3a29, 0.15).fillCircle(x, y, 36);
+        board.lineStyle(4, 0xfff4dc, 0.9);
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          board.beginPath();
+          board.arc(x, y, 34, a, a + Math.PI / 12);
+          board.strokePath();
+        }
       }
     });
   }

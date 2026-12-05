@@ -3,7 +3,7 @@ import type { ScrubTaskDef } from '../data/types';
 import { sfx } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
-import { sparkleBurst } from '../ui/effects';
+import { bubbles, sparkleBurst } from '../ui/effects';
 
 /**
  * `scrub`: přes objekt je vrstva špíny (RenderTexture). Prstem se "gumuje",
@@ -31,7 +31,7 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     this.grid = new CoverageGrid(o.w, o.h, 8);
 
     // Fleky špíny – uvnitř elipsy pánve (levá ~2/3 obrázku), nikdy přes rukojeť.
-    const g = this.scene.make.graphics({}, false);
+    // Kreslí se razítkem textury `grime` (poloměr ~28 px), měří se jako kruh o poloměru r.
     const spots = this.def.dirtSpots ?? 12;
     const cx = o.w * 0.35;
     const cy = o.h / 2;
@@ -41,12 +41,9 @@ export class ScrubTask extends Task<ScrubTaskDef> {
       const x = cx + Math.cos(a) * d * o.w * 0.26;
       const y = cy + Math.sin(a) * d * o.h * 0.36;
       const r = 14 + this.rng() * 14;
-      g.fillStyle(i % 3 === 0 ? 0x6b4423 : 0x8b5a2b, 0.92).fillCircle(x, y, r);
-      g.fillStyle(0x4a2e17, 0.6).fillCircle(x + r * 0.3, y - r * 0.2, r * 0.35);
+      this.dirt.stamp('grime', `g${i % 3}`, x, y, { scale: (r * 1.08) / 28, angle: this.rng() * 360 });
       this.grid.markDirty(x, y, r);
     }
-    this.dirt.draw(g);
-    g.destroy();
 
     // Štětec pro gumování – kruh o poloměru brushRadius, vykreslený se středem v bodě dotyku.
     this.brush = this.scene.make.image({ key: 'brush', add: false });
@@ -67,7 +64,7 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     this.events.onActivity();
     const lx = p.worldX - this.dirt.x;
     const ly = p.worldY - this.dirt.y;
-    this.sponge.setVisible(true).setPosition(p.worldX, p.worldY);
+    this.sponge.setVisible(true).setPosition(p.worldX, p.worldY).setAngle(Math.sin(p.worldX / 14) * 12);
 
     this.dirt.erase(this.brush, lx, ly);
     const ratio = this.grid.paint(lx, ly, this.radius);
@@ -76,7 +73,8 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     if (now - this.lastSound > 120) {
       sfx.scrub();
       this.lastSound = now;
-      if (this.rng() < 0.35) sparkleBurst(this.scene, p.worldX, p.worldY, 2, 0xbfe9ff);
+      bubbles(this.scene, p.worldX, p.worldY, 2);
+      if (this.rng() < 0.25) sparkleBurst(this.scene, p.worldX, p.worldY, 2, 'blue');
     }
     if (ratio >= this.def.threshold) this.finish();
   }
@@ -85,8 +83,12 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     this.sponge.setVisible(false);
     this.dirt.disableInteractive();
     this.scene.tweens.add({ targets: this.dirt, alpha: 0, duration: 500 });
+    // umytá pánev se usměje
+    if (this.scene.textures.exists('pan_clean') && this.def.object.sprite === 'pan') this.object.setTexture('pan_clean');
     this.scene.tweens.add({ targets: this.object, scale: 1.08, duration: 180, yoyo: true, ease: 'Sine.easeInOut' });
-    sparkleBurst(this.scene, this.def.object.x - 40, this.def.object.y, 16);
+    const { x, y } = this.def.object;
+    sparkleBurst(this.scene, x - 40, y, 16);
+    bubbles(this.scene, x - 40, y, 10, 80);
     sfx.correct();
     this.complete();
   }

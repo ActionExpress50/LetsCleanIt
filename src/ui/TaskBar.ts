@@ -27,15 +27,22 @@ export class TaskBar {
     const total = tasks.length * ICON + (tasks.length - 1) * GAP;
     let x = centerX - total / 2 + ICON / 2;
 
+    // polštářek pod ikonami: měkký stín, světlá plocha, jemný obrys
     const panel = scene.add.graphics().setDepth(49);
-    panel.fillStyle(0xffffff, 0.55).fillRoundedRect(centerX - total / 2 - 20, y - ICON / 2 - 10, total + 40, ICON + 20, 30);
+    const px = centerX - total / 2 - 22;
+    const py = y - ICON / 2 - 12;
+    const pw = total + 44;
+    const ph = ICON + 24;
+    panel.fillStyle(0x5b3a29, 0.14).fillRoundedRect(px + 3, py + 7, pw, ph, 34);
+    panel.fillStyle(0xfffaf0, 0.88).fillRoundedRect(px, py, pw, ph, 34);
+    panel.lineStyle(4, 0x5b3a29, 0.35).strokeRoundedRect(px, py, pw, ph, 34);
 
     for (const def of tasks) {
       const bg = scene.add.graphics();
       this.drawBg(bg, false);
       const icon = scene.add.image(0, 0, def.icon);
       icon.setScale(Math.min(76 / icon.width, 76 / icon.height));
-      const star = scene.add.image(ICON / 2 - 14, ICON / 2 - 14, 'star').setScale(0.55).setVisible(false);
+      const star = scene.add.image(ICON / 2 - 12, ICON / 2 - 12, 'star').setScale(0.55).setVisible(false);
       const container = scene.add.container(x, y, [bg, icon, star]).setDepth(50);
       container.setSize(ICON, ICON).setInteractive({ useHandCursor: true });
       container.on('pointerdown', () => {
@@ -50,9 +57,13 @@ export class TaskBar {
   }
 
   private drawBg(g: Phaser.GameObjects.Graphics, done: boolean): void {
+    const r = ICON / 2;
     g.clear();
-    g.fillStyle(done ? 0xffe27a : 0xffffff).fillCircle(0, 0, ICON / 2);
-    g.lineStyle(5, done ? 0xe0a800 : 0x5b3a29).strokeCircle(0, 0, ICON / 2);
+    // "knoflík": tmavší spodek, světlá plocha, odlesk
+    g.fillStyle(done ? 0xd99a00 : 0xc9b8a6).fillCircle(0, 5, r);
+    g.fillStyle(done ? 0xffe27a : 0xffffff).fillCircle(0, 0, r);
+    g.fillStyle(0xffffff, done ? 0.45 : 0.9).fillEllipse(-r * 0.3, -r * 0.55, r * 0.8, r * 0.3);
+    g.lineStyle(5, done ? 0xb07d00 : 0x5b3a29).strokeCircle(0, 0, r);
   }
 
   markDone(taskId: string): void {
@@ -62,7 +73,7 @@ export class TaskBar {
     s.star.setVisible(true).setScale(0);
     this.scene.tweens.add({ targets: s.star, scale: 0.55, duration: 400, ease: 'Back.easeOut' });
     bounce(this.scene, s.container, 1.25);
-    sparkleBurst(this.scene, s.container.x, s.container.y, 14);
+    sparkleBurst(this.scene, s.container.x, s.container.y, 16);
   }
 
   /** Při úvodním představení úkolů postupně "hupsne" každá ikona. */
