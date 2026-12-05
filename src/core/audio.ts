@@ -228,6 +228,15 @@ export function speak(voice: Voice, opts: SpeakOptions = {}): void {
   speakTts(voice, opts);
 }
 
+/**
+ * Hraje právě nějaká věta? (Nápověda během mluvení nečeká.) Počítá jen opravdu hrající zvuk,
+ * ne frontu: kdyby se nahrávka zasekla při stahování, nápověda se stejně ukáže.
+ */
+export function isSpeaking(): boolean {
+  if (current) return true;
+  return typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking;
+}
+
 export function stopVoice(): void {
   stopRecorded();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();

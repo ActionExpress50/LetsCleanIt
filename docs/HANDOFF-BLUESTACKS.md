@@ -53,6 +53,7 @@ Chování:
 | `?room=kitchen` | rovnou do kuchyně |
 | `?mute` | bez zvuku (na test hlasu **nepoužívat**) |
 | `?seed=1` | nepořádek vždy na stejném místě (opakovatelné souřadnice) |
+| `?renderer=webgl` | WebGL místo výchozího Canvasu (v BlueStacks WebGL padá, viz výsledky) |
 
 Řádek `🎙️` v ladicím panelu ukazuje, odkud jde hlas, např.
 `nahrávky 6 (cs_CZ-kasandra-medium) · přehráno 4/TTS 0/chyb 0 · audio running · TTS cs: žádný (0 hlasů)`.
@@ -63,9 +64,15 @@ Správně je **přehráno > 0, chyb 0, audio running**. Zvuk sám neuslyšíš, 
 ### Připojení
 
 1. V BlueStacks: **Nastavení → Pokročilé → Android Debug Bridge (ADB)** zapnout. Ukáže adresu, obvykle `127.0.0.1:5555`.
+   BlueStacks 16 může použít jiný port (na tomhle počítači `127.0.0.1:6610`). Zjistíš ho tak, že najdeš port,
+   na kterém poslouchá proces `HD-Player` (`Get-NetTCPConnection -State Listen` + `Get-Process HD-Player`).
 2. ADB: buď `adb` z Android platform-tools, nebo přibalený
-   `"C:\Program Files\BlueStacks_nxt\HD-Adb.exe"` (cesta se může lišit podle verze).
-3. Připojení a kontrola:
+   `"C:\Program Files\BlueStacks_nxt\HD-Adb.exe"` (cesta se může lišit podle verze; BlueStacks 16: `BlueStacks_polar`).
+3. Lokální build místo GitHub Pages: `npx vite preview --port 4173 --host 127.0.0.1` (na Windows nutně IPv4)
+   a `adb reverse tcp:4173 tcp:4173`, pak v BlueStacks `http://localhost:4173/`. Opravu tak ověříš ještě před merge.
+4. Pokud se Chrome otevře v malém plovoucím okně, spusť ho s `am start --windowingMode 1 ...` nebo v titulku okna
+   zvol „Full screen“.
+5. Připojení a kontrola:
    ```
    adb connect 127.0.0.1:5555
    adb devices
@@ -160,30 +167,41 @@ Kde hledat (kód v `src/core/audio.ts`):
 
 ## Výsledky testu
 
-Vyplní session s BlueStacks.
+- Datum: 5. 12. 2026
+- Verze BlueStacks / Androidu: BlueStacks Desktop 16.0.3.1018, Android 16
+- Prohlížeč: Chrome 150.0.7871.187
+- Rozlišení obrazovky: 1920×1080, devicePixelRatio 1,5 (stránka 1280×720 CSS px)
 
-- Datum:
-- Verze BlueStacks / Androidu:
-- Prohlížeč:
-- Rozlišení obrazovky:
+Ovládání: skutečné dotyky přes `adb shell input tap/swipe`, stav hry přes Chrome DevTools (`adb forward tcp:9222`).
+Produkční verze (`main` před opravou) v BlueStacks **vůbec nenaběhla** (bod 1). Body 2–14 jsou proto otestované
+na produkčním buildu větve s opravou (`vite preview` + `adb reverse`, stejný kód, jaký se nasadí).
 
 | # | Bod | Výsledek | Poznámka / screenshot |
 |---|---|---|---|
-| 1 | Spuštění | | |
-| 2 | Celá obrazovka | | |
-| 3 | Mapa | | |
-| 4 | Hlas | | |
-| 5 | Myčka | | |
-| 6 | Špatné místo | | |
-| 7 | Třídění | | |
-| 8 | Pánev | | |
-| 9 | Nápověda | | |
-| 10 | Oslava | | |
-| 11 | Uložení | | |
-| 12 | Přidat na plochu | | |
-| 13 | Offline | | |
-| 14 | Výkon | | |
+| 1 | Spuštění | ❌ → ✅ | Před opravou bílé plátno: WebGL renderer spadl při startu (`Framebuffer Unsupported`), GPU proces Chromu opakovaně padal. S Canvas rendererem úvod s ▶ naběhne, konzole bez chyb |
+| 2 | Celá obrazovka | ✅ | Po ▶ celá obrazovka na šířku; po stranách úzké pruhy (poměr 16:10 hry na 16:9 displeji, 96 px na stranu = 5 %) |
+| 3 | Mapa | ✅ | Kuchyň odemčená, ostatní se zámkem; ťuknutí na zamčený obývák nikam nevede |
+| 4 | Hlas | ❌ → ✅ | Hlas z nahrávek jde (`chyb 0`, `audio running`), ale před opravou zazněla jen úvodní věta: nápověda skočila hned při vstupu a frontu vět smazala. Po opravě `přehráno 4`; ťuknutí na ikonu úkolu +1 |
+| 5 | Myčka | ✅ | Všech 5 kusů nádobí swipem do myčky, hvězdička |
+| 6 | Špatné místo | ✅ | Láhev do modrého koše se vrátila na původní místo, bez trestu |
+| 7 | Třídění | ✅ | 3× plast do žlutého, 2× papír do modrého, hvězdička |
+| 8 | Pánev | ✅ | Hotovo po 4 tazích prstem (9 % → 42 % → 72 % → 91 %), pro dítě přiměřené |
+| 9 | Nápověda | ✅ (opraveno) | S `?hint=3` ručička i instrukce. Před opravou nápověda přerušovala úvod; teď přijde 3 s po konci poslední věty. Dotyk ji schová |
+| 10 | Oslava | ✅ | Hvězdičky, samolepka, „Hurá! Kuchyň je krásně uklizená…“, velký domeček → mapa; kuchyň s hvězdičkou, obývák odemčený (🚧 + „Tady se ještě staví…“) |
+| 11 | Uložení | ✅ | Po úplném ukončení Chromu (`am force-stop`) postup i samolepka zůstaly |
+| 12 | Přidat na plochu | ⚠️ nelze v BlueStacks | Chrome hlásí stránku jako instalovatelnou (`installabilityErrors: []`, manifest bez chyb), ale v menu položku „Přidat na plochu“ / „Instalovat“ nenabízí (Chrome v BlueStacks bez přihlášených Google služeb). Ověřit na skutečném tabletu |
+| 13 | Offline | ✅ | Server vypnutý → hra se načetla ze service workeru (precache 13 souborů vč. 6 MP3), v kuchyni `přehráno 4`, `chyb 0` |
+| 14 | Výkon | ✅ | Canvas renderer: stálých 60 FPS při tahání, drhnutí i konfetách, žádný snímek nad 17 ms |
 
 ### Nalezené problémy a opravy
 
--
+- **Bílá obrazovka v BlueStacks (WebGL).** Phaser s `Phaser.AUTO` zvolil WebGL a jeho renderer při startu spadl
+  (`Error: Framebuffer status: Framebuffer Unsupported`, pak opakovaná ztráta WebGL kontextu). Žádná scéna se nespustila.
+  Oprava: výchozí renderer je Canvas (`src/core/config.ts`, `src/main.ts`). Hra nepoužívá nic, co by umělo jen WebGL
+  (drhnutí jde přes `RenderTexture.erase`, to Canvas zvládá). WebGL jde zapnout `?renderer=webgl`.
+- **Hlas: zazněla jen úvodní věta.** Časovač nápovědy v `RoomScene.create()` startoval od `this.time.now`, jenže hodiny
+  scény stojí do jejího prvního snímku na čase startu hry. Kdo strávil na úvodu a mapě přes 10 s, dostal nápovědu hned
+  při vstupu: přerušila úvod a smazala frontu instrukcí. Platí pro každé zařízení, ne jen BlueStacks. Oprava: časovač
+  bere čas herní smyčky (`game.loop.time`). Nový e2e test „nápověda nepřeruší úvod…“.
+- **Nápověda skákala do mluvení.** Časovač běžel i během řeči, takže s krátkou prodlevou (nebo u delších vět)
+  nápověda přerušila instrukce. Oprava: dokud hraje věta (`isSpeaking()`), nečinnost se nepočítá.

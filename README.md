@@ -42,6 +42,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 | `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy |
 | `?mute` | bez zvuku a hlasu |
 | `?seed=42` | nepořádek pokaždé na stejném místě |
+| `?renderer=webgl` | vykreslování přes WebGL místo výchozího Canvasu (`auto` = vybere Phaser). Jen pro srovnání: WebGL na emulátorech a slabých tabletech padá a hra pak zůstane bílá |
 
 ### GitHub Pages: jednorázové nastavení
 
