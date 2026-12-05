@@ -156,21 +156,25 @@ function sparkleStar(ctx: Ctx, x: number, y: number, r: number, color = '#ffffff
 
 export { sparkleStar };
 
-export const OBJECTS: Record<string, ArtDef> = {
-  plate: { w: 110, h: 110, draw: (ctx) => {
-    circle(ctx, 55, 55, 50);
-    paint(ctx, rshade(ctx, '#f7f9fc', 55, 55, 50, 0.15));
-    circle(ctx, 55, 57, 32);
-    const g = ctx.createRadialGradient(55, 62, 4, 55, 57, 34);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(1, '#dfe7f0');
-    paint(ctx, g, { line: 2.5, stroke: '#b9c7d6' });
-    ctx.fillStyle = BLUE;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      circle(ctx, 55 + Math.cos(a) * 42, 55 + Math.sin(a) * 42, i % 2 ? 2.5 : 3.6);
-      ctx.fill();
-    }
+/** Nádobí: špinavé (zbytky jídla), nebo čisté s leskem (po umytí v myčce, klíč `<jméno>_clean`). */
+function drawPlate(ctx: Ctx, clean: boolean): void {
+  circle(ctx, 55, 55, 50);
+  paint(ctx, rshade(ctx, '#f7f9fc', 55, 55, 50, 0.15));
+  circle(ctx, 55, 57, 32);
+  const g = ctx.createRadialGradient(55, 62, 4, 55, 57, 34);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(1, '#dfe7f0');
+  paint(ctx, g, { line: 2.5, stroke: '#b9c7d6' });
+  ctx.fillStyle = BLUE;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    circle(ctx, 55 + Math.cos(a) * 42, 55 + Math.sin(a) * 42, i % 2 ? 2.5 : 3.6);
+    ctx.fill();
+  }
+  if (clean) {
+    sparkleStar(ctx, 70, 40, 9);
+    sparkleStar(ctx, 42, 70, 6);
+  } else {
     // zbytky jídla
     const r = rand(7);
     blob(ctx, 48, 54, 11, r, 8, 0.4);
@@ -181,82 +185,101 @@ export const OBJECTS: Record<string, ArtDef> = {
     paint(ctx, '#c8794a', { line: false });
     circle(ctx, 64, 45, 4);
     paint(ctx, '#7cc96b', { line: 1.5, stroke: '#4f9a42' });
-    gloss(ctx, 30, 30, 13, 6, 0.7);
-  } },
+  }
+  gloss(ctx, 30, 30, 13, 6, 0.7);
+}
 
-  bowl: { w: 120, h: 90, draw: (ctx) => {
-    rrect(ctx, 42, 74, 36, 12, 5);
-    paint(ctx, vshade(ctx, darken(RED, 0.15), 74, 86), { line: 4 });
-    const body = () => {
-      ctx.beginPath();
-      ctx.ellipse(60, 32, 54, 48, 0, 0, Math.PI);
-      ctx.closePath();
-    };
-    body();
-    paint(ctx, vshade(ctx, RED, 32, 80, 0.3), { line: 5 });
-    clipped(ctx, body, () => {
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      for (const [x, y, r] of [[28, 48, 6], [50, 62, 5], [74, 56, 6], [94, 44, 5], [62, 42, 4]] as const) {
-        circle(ctx, x, y, r);
-        ctx.fill();
-      }
-    });
-    ellipse(ctx, 60, 32, 54, 13);
-    paint(ctx, '#fff3ee', { line: 5 });
-    ellipse(ctx, 60, 34, 45, 8);
-    paint(ctx, '#f1c4b0', { line: false });
+function drawBowl(ctx: Ctx, clean: boolean): void {
+  rrect(ctx, 42, 74, 36, 12, 5);
+  paint(ctx, vshade(ctx, darken(RED, 0.15), 74, 86), { line: 4 });
+  const body = () => {
+    ctx.beginPath();
+    ctx.ellipse(60, 32, 54, 48, 0, 0, Math.PI);
+    ctx.closePath();
+  };
+  body();
+  paint(ctx, vshade(ctx, RED, 32, 80, 0.3), { line: 5 });
+  clipped(ctx, body, () => {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const [x, y, r] of [[28, 48, 6], [50, 62, 5], [74, 56, 6], [94, 44, 5], [62, 42, 4]] as const) {
+      circle(ctx, x, y, r);
+      ctx.fill();
+    }
+  });
+  ellipse(ctx, 60, 32, 54, 13);
+  paint(ctx, '#fff3ee', { line: 5 });
+  ellipse(ctx, 60, 34, 45, 8);
+  paint(ctx, clean ? '#fbe2d8' : '#f1c4b0', { line: false });
+  if (!clean) {
     // zbytek cereálií
     ctx.fillStyle = '#e8b04a';
     for (const [x, y] of [[44, 34], [56, 36], [70, 33], [80, 35]] as const) {
       ellipse(ctx, x, y, 4, 2.5);
       ctx.fill();
     }
-    gloss(ctx, 26, 50, 8, 4, 0.5, -0.9);
-  } },
+  }
+  if (clean) sparkleStar(ctx, 92, 26, 8);
+  gloss(ctx, 26, 50, 8, 4, 0.5, -0.9);
+}
 
-  cup: { w: 110, h: 110, draw: (ctx) => {
+function drawCup(ctx: Ctx, clean: boolean): void {
+  ctx.beginPath();
+  ctx.arc(80, 60, 20, -Math.PI / 2, Math.PI / 2);
+  outline(ctx, 15);
+  ctx.beginPath();
+  ctx.arc(80, 60, 20, -Math.PI / 2, Math.PI / 2);
+  outline(ctx, 7, darken(BLUE, 0.1));
+  const body = () => {
     ctx.beginPath();
-    ctx.arc(80, 60, 20, -Math.PI / 2, Math.PI / 2);
-    outline(ctx, 15);
-    ctx.beginPath();
-    ctx.arc(80, 60, 20, -Math.PI / 2, Math.PI / 2);
-    outline(ctx, 7, darken(BLUE, 0.1));
-    const body = () => {
-      ctx.beginPath();
-      ctx.moveTo(14, 26);
-      ctx.lineTo(80, 26);
-      ctx.lineTo(80, 88);
-      ctx.quadraticCurveTo(80, 102, 66, 102);
-      ctx.lineTo(28, 102);
-      ctx.quadraticCurveTo(14, 102, 14, 88);
-      ctx.closePath();
-    };
-    body();
-    paint(ctx, hshade(ctx, BLUE, 14, 80, 0.3));
-    heart(ctx, 47, 66, 13);
-    paint(ctx, '#ffffff', { line: false });
-    ellipse(ctx, 47, 26, 33, 9);
-    paint(ctx, '#e8f3fb', { line: 5 });
-    ellipse(ctx, 47, 27, 27, 5.5);
-    paint(ctx, '#8b5a2b', { line: false });
-    shine(ctx, 20, 38, 7, 46, 0.4);
-  } },
+    ctx.moveTo(14, 26);
+    ctx.lineTo(80, 26);
+    ctx.lineTo(80, 88);
+    ctx.quadraticCurveTo(80, 102, 66, 102);
+    ctx.lineTo(28, 102);
+    ctx.quadraticCurveTo(14, 102, 14, 88);
+    ctx.closePath();
+  };
+  body();
+  paint(ctx, hshade(ctx, BLUE, 14, 80, 0.3));
+  heart(ctx, 47, 66, 13);
+  paint(ctx, '#ffffff', { line: false });
+  ellipse(ctx, 47, 26, 33, 9);
+  paint(ctx, '#e8f3fb', { line: 5 });
+  ellipse(ctx, 47, 27, 27, 5.5);
+  paint(ctx, clean ? '#cfe6f5' : '#8b5a2b', { line: false });
+  if (clean) sparkleStar(ctx, 66, 46, 8);
+  shine(ctx, 20, 38, 7, 46, 0.4);
+}
 
-  fork: { w: 60, h: 120, draw: (ctx) => {
-    const g = hshade(ctx, STEEL, 10, 50, 0.35);
-    for (let i = 0; i < 4; i++) {
-      rrect(ctx, 11 + i * 10, 5, 7, 40, 3.5);
-      paint(ctx, g, { line: 3.5 });
-    }
-    rrect(ctx, 10, 34, 40, 24, 11);
-    paint(ctx, g, { line: 4 });
-    rrect(ctx, 21, 52, 18, 64, 9);
-    paint(ctx, hshade(ctx, STEEL, 21, 39, 0.4), { line: 4 });
-    shine(ctx, 25, 60, 4, 46, 0.6);
+function drawFork(ctx: Ctx, clean: boolean): void {
+  const g = hshade(ctx, STEEL, 10, 50, 0.35);
+  for (let i = 0; i < 4; i++) {
+    rrect(ctx, 11 + i * 10, 5, 7, 40, 3.5);
+    paint(ctx, g, { line: 3.5 });
+  }
+  rrect(ctx, 10, 34, 40, 24, 11);
+  paint(ctx, g, { line: 4 });
+  rrect(ctx, 21, 52, 18, 64, 9);
+  paint(ctx, hshade(ctx, STEEL, 21, 39, 0.4), { line: 4 });
+  shine(ctx, 25, 60, 4, 46, 0.6);
+  if (clean) {
+    sparkleStar(ctx, 44, 22, 7);
+  } else {
     // kousek jídla na vidličce
     circle(ctx, 31, 18, 6);
     paint(ctx, '#7cc96b', { line: 2, stroke: '#4f9a42' });
-  } },
+  }
+}
+
+export const OBJECTS: Record<string, ArtDef> = {
+  plate: { w: 110, h: 110, draw: (ctx) => drawPlate(ctx, false) },
+  plate_clean: { w: 110, h: 110, draw: (ctx) => drawPlate(ctx, true) },
+  bowl: { w: 120, h: 90, draw: (ctx) => drawBowl(ctx, false) },
+  bowl_clean: { w: 120, h: 90, draw: (ctx) => drawBowl(ctx, true) },
+  cup: { w: 110, h: 110, draw: (ctx) => drawCup(ctx, false) },
+  cup_clean: { w: 110, h: 110, draw: (ctx) => drawCup(ctx, true) },
+  fork: { w: 60, h: 120, draw: (ctx) => drawFork(ctx, false) },
+  fork_clean: { w: 60, h: 120, draw: (ctx) => drawFork(ctx, true) },
 
   bottle: { w: 70, h: 130, draw: (ctx) => {
     bottlePath(ctx, 8, 4, 1);
