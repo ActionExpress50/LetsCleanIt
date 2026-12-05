@@ -43,6 +43,22 @@ export function bubbles(scene: Phaser.Scene, x: number, y: number, count = 3, sp
   scene.time.delayedCall(1200, () => p.destroy());
 }
 
+/** Obláček páry (otevřená myčka, horká voda). */
+export function steam(scene: Phaser.Scene, x: number, y: number, count = 8): void {
+  const p = scene.add.particles(x, y, 'cloud', {
+    x: { min: -80, max: 80 },
+    speedY: { min: -90, max: -40 },
+    speedX: { min: -25, max: 25 },
+    scale: { start: 0.12, end: 0.4 },
+    alpha: { start: 0.75, end: 0 },
+    lifespan: { min: 900, max: 1400 },
+    emitting: false,
+  });
+  p.setDepth(96);
+  p.explode(count);
+  scene.time.delayedCall(1500, () => p.destroy());
+}
+
 const CONFETTI_FRAMES = Array.from({ length: 15 }, (_, i) => `c${i}`);
 
 /** Konfety přes celou obrazovku – závěrečná oslava. */

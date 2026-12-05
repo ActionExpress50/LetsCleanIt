@@ -95,7 +95,7 @@ test('špatně položený předmět se vrátí zpět (bez trestu)', async ({ pag
   await expect.poll(bottlePlaced).toBe(true);
 });
 
-test('odpadky propadnou do koše, myčka se zavře a umyje, oslava počká', async ({ page }) => {
+test('odpadky propadnou do koše, myčka se zavře, umyje a otevře, oslava počká', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(KITCHEN);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
@@ -123,6 +123,15 @@ test('odpadky propadnou do koše, myčka se zavře a umyje, oslava počká', asy
   await page.waitForTimeout(1500);
   expect((await roomInfo(page)).celebrated).toBe(false); // ještě myje
   await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 8000 }).toBe(true);
+  // myčka se zase otevřela a nádobí je vidět (umyté)
+  const dishes = (await roomInfo(page)).tasks.dishwasher.items;
+  expect(dishes.every((d: { visible: boolean }) => d.visible)).toBe(true);
+  const textures = await page.evaluate(() => {
+    const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    const dw = room.tasks.find((t: any) => t.def.id === 'dishwasher');
+    return dw.items.map((s: any) => s.img.texture.key);
+  });
+  expect(textures.every((k: string) => k.endsWith('_clean'))).toBe(true);
   expect(errors).toEqual([]);
 });
 

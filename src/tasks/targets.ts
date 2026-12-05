@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { DropTarget } from '../data/types';
 import { sfx } from '../core/audio';
 import { BIN_HINGE } from '../art/objects';
-import { bubbles, sparkleBurst } from '../ui/effects';
+import { bubbles, sparkleBurst, steam } from '../ui/effects';
 
 type Img = Phaser.GameObjects.Image;
 
@@ -70,9 +70,15 @@ export class OpenTarget extends TargetView {
   }
 }
 
-/** Myčka, pračka…: po uložení všeho se zavřou dvířka a spotřebič chvíli běží. */
+/**
+ * Myčka, pračka…: po uložení všeho se zavřou dvířka, spotřebič chvíli běží,
+ * cinkne a dvířka se zase otevřou – uvnitř je všechno čisté.
+ */
 export class ApplianceTarget extends OpenTarget {
   static readonly RUN_MS = 2600;
+  /** Prodleva mezi cinknutím a otevřením dvířek. */
+  static readonly OPEN_DELAY_MS = 450;
+  static readonly OPEN_MS = 380;
 
   finish(): number {
     const doorKey = `${this.def.sprite}_door`;
@@ -131,7 +137,38 @@ export class ApplianceTarget extends OpenTarget {
         scene.tweens.add({ targets: door, scaleY: 1.04, scaleX: 1.03, duration: 140, yoyo: true });
       });
     });
-    return runAt + ApplianceTarget.RUN_MS + 300;
+
+    // Po umytí se dvířka sklopí, vyvalí se pára a ukáže se čisté nádobí.
+    const openAt = runAt + ApplianceTarget.RUN_MS + ApplianceTarget.OPEN_DELAY_MS;
+    scene.time.delayedCall(openAt, () => {
+      scene.tweens.add({
+        targets: door,
+        scaleY: 0,
+        scaleX: 1,
+        duration: ApplianceTarget.OPEN_MS,
+        ease: 'Cubic.easeIn',
+        onUpdate: () => {
+          const doorTop = door.y - door.displayHeight;
+          for (const p of this.placed) if (!p.visible && p.y < doorTop) this.reveal(p);
+        },
+        onComplete: () => {
+          this.placed.forEach((p) => p.visible || this.reveal(p));
+          door.destroy();
+          sfx.doorOpen();
+          steam(scene, x, y - 60);
+        },
+      });
+    });
+    return openAt + ApplianceTarget.OPEN_MS + 500;
+  }
+
+  /** Nádobí se ukáže umyté (textura `<jméno>_clean`, když existuje) a zatřpytí se. */
+  private reveal(p: Img): void {
+    const clean = `${p.texture.key}_clean`;
+    if (this.scene.textures.exists(clean)) p.setTexture(clean);
+    p.setVisible(true);
+    this.scene.tweens.add({ targets: p, scale: p.scale * 1.12, duration: 160, yoyo: true, ease: 'Sine.easeOut' });
+    sparkleBurst(this.scene, p.x, p.y, 5, 'white');
   }
 }
 

@@ -32,6 +32,11 @@ describe('grafika', () => {
           const need =
             target.behavior === 'lid' ? ['_lid', '_inside'] : target.behavior === 'appliance' ? ['_door'] : [];
           expect(need.map((n) => target.sprite + n).filter((k) => !ART[k])).toEqual([]);
+          // ze spotřebiče vyjde čisté nádobí (prádlo…)
+          if (target.behavior === 'appliance') {
+            const inside = t.items.filter((i) => i.target === target.id).map((i) => `${i.sprite}_clean`);
+            expect(inside.filter((k) => !ART[k])).toEqual([]);
+          }
         }
       }
     }

@@ -128,6 +128,12 @@ export const sfx = {
     noise(0, 0.07, 1200, 0.15);
     tone(900, 0.06, 0.05, 'square', 0.04);
   },
+  /** dvířka spotřebiče se otevřou */
+  doorOpen: () => {
+    tone(220, 0, 0.12, 'sine', 0.18);
+    noise(0, 0.05, 1500, 0.1);
+    sweep(500, 900, 0.05, 0.12, 'triangle', 0.06);
+  },
   /** myčka myje: šplouchání vody */
   wash: (seconds: number) => {
     noise(0, seconds, 700, 0.12, 5);
