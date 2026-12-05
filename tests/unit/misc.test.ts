@@ -5,12 +5,18 @@ import { jitter, seededRng } from '../../src/core/random';
 
 describe('parseConfig', () => {
   it('výchozí hodnoty', () => {
-    expect(parseConfig('')).toEqual({ debug: false, hintDelayMs: 10_000, startRoom: null, mute: false, seed: null });
+    expect(parseConfig('')).toEqual({
+      debug: false, hintDelayMs: 10_000, startRoom: null, mute: false, seed: null, renderer: 'canvas',
+    });
   });
   it('ladicí parametry', () => {
-    expect(parseConfig('?debug&hint=3&room=kitchen&mute&seed=7')).toEqual({
-      debug: true, hintDelayMs: 3000, startRoom: 'kitchen', mute: true, seed: 7,
+    expect(parseConfig('?debug&hint=3&room=kitchen&mute&seed=7&renderer=webgl')).toEqual({
+      debug: true, hintDelayMs: 3000, startRoom: 'kitchen', mute: true, seed: 7, renderer: 'webgl',
     });
+  });
+  it('renderer: jen canvas / webgl / auto, jinak canvas', () => {
+    expect(parseConfig('?renderer=auto').renderer).toBe('auto');
+    expect(parseConfig('?renderer=xyz').renderer).toBe('canvas');
   });
   it('nesmyslná nápověda = výchozí', () => {
     expect(parseConfig('?hint=abc').hintDelayMs).toBe(10_000);

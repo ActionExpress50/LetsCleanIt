@@ -10,8 +10,11 @@ import { mountDebugPanel } from './core/debugPanel';
 import { state } from './core/state';
 import { voiceLog, voiceStats } from './core/audio';
 
+const RENDERERS = { canvas: Phaser.CANVAS, webgl: Phaser.WEBGL, auto: Phaser.AUTO } as const;
+
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  // Proč canvas a ne WebGL: viz RendererChoice v core/config.ts.
+  type: RENDERERS[config.renderer],
   parent: 'game',
   backgroundColor: '#fff4dc',
   scale: {
