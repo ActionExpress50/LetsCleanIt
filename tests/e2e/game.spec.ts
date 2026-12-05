@@ -107,6 +107,23 @@ test('po nečinnosti se ukáže nápověda, dotyk ji schová', async ({ page }) 
   await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 1000 }).toBe(false);
 });
 
+test('nápověda nepřeruší úvod, i když dítě dlouho stálo na mapě', async ({ page }) => {
+  // Hodiny scény místnosti stojí do jejího prvního snímku na čase startu hry. Časovač nápovědy
+  // od nich dřív počítal, takže po delší chvíli na úvodu / mapě nápověda skočila hned při vstupu
+  // a přerušila úvodní věty (zbylé instrukce pak vůbec nezazněly).
+  await page.goto('/?mute&hint=3');
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await page.waitForTimeout(3500); // déle než prodleva nápovědy
+  await tap(page, { x: 640, y: 540 }); // ▶
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await tap(page, { x: 210, y: 290 }); // kuchyň
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1000);
+  expect((await roomInfo(page)).hintActive).toBe(false);
+  // úvod + tři úkoly, žádná věta z nápovědy navíc
+  expect(await page.evaluate(() => window.__pomocnicek!.voiceLog.length)).toBe(4);
+});
+
 test('ikona úkolu přehraje instrukci znovu', async ({ page }) => {
   await page.goto(KITCHEN);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);

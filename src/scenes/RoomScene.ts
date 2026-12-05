@@ -4,7 +4,7 @@ import type { RoomDef } from '../data/types';
 import { config } from '../core/config';
 import { IdleTracker } from '../core/idle';
 import { seededRng, type Rng } from '../core/random';
-import { preloadVoices, sfx, speak, stopVoice, unlockAudio } from '../core/audio';
+import { isSpeaking, preloadVoices, sfx, speak, stopVoice, unlockAudio } from '../core/audio';
 import { state } from '../core/state';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
 import { createTask } from '../tasks/registry';
@@ -45,7 +45,7 @@ export class RoomScene extends Phaser.Scene {
     this.add.rectangle(DESIGN_W / 2, 690, DESIGN_W, 220, Phaser.Display.Color.HexStringToColor(room.floor).color).setDepth(0);
     for (const d of room.decor) this.add.image(d.x, d.y, d.sprite).setDepth(1);
 
-    this.idle = new IdleTracker(config.hintDelayMs, this.time.now);
+    this.idle = new IdleTracker(config.hintDelayMs, this.now());
     this.hint = new HintHand(this);
 
     const events = {
@@ -75,7 +75,7 @@ export class RoomScene extends Phaser.Scene {
         queue: true,
         onStart: () => {
           this.bar.highlight(t.id);
-          this.idle.poke(this.time.now);
+          this.idle.poke(this.now());
         },
       });
     }
@@ -85,13 +85,22 @@ export class RoomScene extends Phaser.Scene {
 
   update(): void {
     if (this.celebrated || this.hint.active) return;
-    // Pozor: `time` z parametru update() je čas od startu hry, `this.time.now` čas hodin scény.
-    // IdleTracker musí dostávat vždy stejnou osu.
-    if (this.idle.isIdle(this.time.now)) this.showHint();
+    // Dokud hra mluví, dítě poslouchá: nečinnost se počítá až od konce poslední věty.
+    if (isSpeaking()) this.idle.poke(this.now());
+    else if (this.idle.isIdle(this.now())) this.showHint();
+  }
+
+  /**
+   * Čas pro časovač nápovědy. Pozor: hodiny scény (`this.time.now`) stojí až do prvního snímku
+   * místnosti na čase startu hry, takže v `create()` jsou při prvním vstupu pozadu. Nápověda pak
+   * skočila hned a přerušila úvodní věty. Čas herní smyčky je správně vždy.
+   */
+  private now(): number {
+    return this.game.loop.time;
   }
 
   private poke(): void {
-    this.idle.poke(this.time.now);
+    this.idle.poke(this.now());
     if (this.hint.active) this.hint.hide();
   }
 
