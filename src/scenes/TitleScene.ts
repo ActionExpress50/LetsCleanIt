@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { unlockAudio } from '../core/audio';
 import { iconButton } from '../ui/Button';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
+import { driftingClouds, mascotIdle } from '../ui/scenery';
+import { fadeIn } from '../ui/effects';
 
 /**
  * Úvodní obrazovka s jedním velkým tlačítkem ▶.
@@ -13,16 +15,39 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#fff4dc');
-    this.add
-      .text(DESIGN_W / 2, 200, 'Pomocníček doma', {
+    this.add.image(0, 0, 'bg_outdoor').setOrigin(0, 0);
+    driftingClouds(this, [
+      [180, 120, 0.9],
+      [560, 70, 0.6],
+      [900, 170, 0.75],
+    ]);
+    this.add.image(905, 664, 'cottage').setOrigin(0.5, 1).setScale(0.95);
+
+    const title = this.add
+      .text(DESIGN_W / 2, 210, 'Pomocníček doma', {
         fontFamily: 'system-ui, sans-serif',
-        fontSize: '72px',
+        fontSize: '84px',
         fontStyle: 'bold',
         color: '#5b3a29',
+        stroke: '#ffffff',
+        strokeThickness: 14,
       })
-      .setOrigin(0.5);
-    this.add.text(DESIGN_W / 2, 290, '🧹 🧽 🧺', { fontSize: '64px' }).setOrigin(0.5);
+      .setOrigin(0.5)
+      .setShadow(0, 6, 'rgba(91,58,41,0.3)', 6, true, true);
+    this.tweens.add({ targets: title, y: 200, angle: { from: -1.2, to: 1.2 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+    // kbelík s pěnou, ze kterého stoupají bublinky
+    this.add.image(190, 650, 'bucket');
+    this.add.particles(190, 600, 'bubble', {
+      x: { min: -60, max: 60 },
+      speedY: { min: -90, max: -40 },
+      speedX: { min: -20, max: 20 },
+      scale: { start: 0.3, end: 0.9 },
+      alpha: { start: 0.9, end: 0 },
+      lifespan: 3200,
+      frequency: 420,
+    });
+    mascotIdle(this, 370, 590);
 
     const play = iconButton(this, DESIGN_W / 2, DESIGN_H / 2 + 140, 'play', () => {
       unlockAudio();
@@ -37,5 +62,6 @@ export class TitleScene extends Phaser.Scene {
     });
     play.setName('play');
     this.tweens.add({ targets: play, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    fadeIn(this);
   }
 }

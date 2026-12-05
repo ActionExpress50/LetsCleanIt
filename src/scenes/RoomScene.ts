@@ -12,7 +12,7 @@ import type { Task } from '../tasks/Task';
 import { TaskBar } from '../ui/TaskBar';
 import { HintHand } from '../ui/HintHand';
 import { iconButton } from '../ui/Button';
-import { confetti, makeSticker } from '../ui/effects';
+import { confetti, fadeIn, makeSticker, sparkleBurst } from '../ui/effects';
 
 /**
  * Jedna místnost = jedna instance této scény s daty z JSONu.
@@ -41,8 +41,15 @@ export class RoomScene extends Phaser.Scene {
     const rng: Rng = seededRng(config.seed ?? Date.now());
     preloadVoices([room.intro, room.done, ...room.tasks.map((t) => t.voice)]);
 
-    this.cameras.main.setBackgroundColor(room.background);
-    this.add.rectangle(DESIGN_W / 2, 690, DESIGN_W, 220, Phaser.Display.Color.HexStringToColor(room.floor).color).setDepth(0);
+    // Nakreslené pozadí místnosti (`room_<id>`), jinak jen barva zdi a podlahy z dat.
+    const backdrop = `room_${room.id}`;
+    if (this.textures.exists(backdrop)) {
+      this.add.image(0, 0, backdrop).setOrigin(0, 0).setDepth(0);
+    } else {
+      this.cameras.main.setBackgroundColor(room.background);
+      this.add.rectangle(DESIGN_W / 2, 690, DESIGN_W, 220, Phaser.Display.Color.HexStringToColor(room.floor).color).setDepth(0);
+    }
+    fadeIn(this);
     for (const d of room.decor) this.add.image(d.x, d.y, d.sprite).setDepth(1);
 
     this.idle = new IdleTracker(config.hintDelayMs, this.now());
@@ -134,8 +141,34 @@ export class RoomScene extends Phaser.Scene {
     sfx.celebrate();
     speak(this.room.done);
 
+    // paprsky za samolepkou
+    const rays = this.add.image(DESIGN_W / 2, DESIGN_H / 2, 'rays').setDepth(310).setScale(0).setAlpha(0.9);
+    this.tweens.add({ targets: rays, scale: 1.3, duration: 700, ease: 'Back.easeOut', delay: 300 });
+    this.tweens.add({ targets: rays, angle: 360, duration: 16000, repeat: -1 });
+
     const s = makeSticker(this, DESIGN_W / 2, DESIGN_H / 2, 260, sticker).setDepth(320).setScale(0).setName('sticker');
-    this.tweens.add({ targets: s, scale: 1, angle: 360, duration: 900, ease: 'Back.easeOut', delay: 400 });
+    this.tweens.add({
+      targets: s,
+      scale: 1,
+      angle: 360,
+      duration: 900,
+      ease: 'Back.easeOut',
+      delay: 400,
+      onComplete: () => {
+        sparkleBurst(this, s.x, s.y, 24);
+        this.tweens.add({ targets: s, scale: 1.06, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      },
+    });
+
+    // Pomocníček vyskočí a jásá
+    const m = this.add.image(250, DESIGN_H + 140, 'mascot_joy').setDepth(315);
+    this.tweens.chain({
+      targets: m,
+      tweens: [
+        { y: DESIGN_H - 150, duration: 600, ease: 'Back.easeOut', delay: 500 },
+        { y: DESIGN_H - 190, duration: 320, yoyo: true, repeat: -1, ease: 'Sine.easeOut' },
+      ],
+    });
 
     // Po chvíli velký domeček zpátky na mapu.
     this.time.delayedCall(2600, () => {

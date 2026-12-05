@@ -1,31 +1,62 @@
 import Phaser from 'phaser';
 
+/**
+ * Barvy třpytek. Canvas renderer (výchozí, viz core/config.ts) neumí obarvit texturu tintem,
+ * proto má textura `sparkle` i `confetti` barevné výřezy a vybírá se mezi nimi.
+ */
+export type SparkleColor = 'gold' | 'white' | 'blue';
+const SPARKLE_FRAMES: Record<SparkleColor, string[]> = {
+  gold: ['g', 'g', 'w'],
+  white: ['w'],
+  blue: ['b', 'w'],
+};
+
 /** Krátký výbuch třpytek – odměna za každou správnou akci. */
-export function sparkleBurst(scene: Phaser.Scene, x: number, y: number, count = 10, tint = 0xfff3a0): void {
+export function sparkleBurst(scene: Phaser.Scene, x: number, y: number, count = 10, color: SparkleColor = 'gold'): void {
   const p = scene.add.particles(x, y, 'sparkle', {
-    speed: { min: 80, max: 220 },
-    lifespan: 600,
-    scale: { start: 0.9, end: 0 },
+    frame: SPARKLE_FRAMES[color],
+    speed: { min: 80, max: 240 },
+    lifespan: 650,
+    scale: { start: 1.1, end: 0 },
     rotate: { min: 0, max: 360 },
-    tint,
     emitting: false,
   });
   p.setDepth(200);
   p.explode(count);
-  scene.time.delayedCall(800, () => p.destroy());
+  scene.time.delayedCall(900, () => p.destroy());
 }
+
+/** Mýdlové bublinky (drhnutí, umytí). */
+export function bubbles(scene: Phaser.Scene, x: number, y: number, count = 3, spread = 20): void {
+  const p = scene.add.particles(x, y, 'bubble', {
+    x: { min: -spread, max: spread },
+    y: { min: -spread / 2, max: spread / 2 },
+    speedY: { min: -110, max: -40 },
+    speedX: { min: -30, max: 30 },
+    lifespan: { min: 600, max: 1100 },
+    scale: { start: 0.35, end: 0.8 },
+    alpha: { start: 0.95, end: 0 },
+    emitting: false,
+  });
+  p.setDepth(95);
+  p.explode(count);
+  scene.time.delayedCall(1200, () => p.destroy());
+}
+
+const CONFETTI_FRAMES = Array.from({ length: 15 }, (_, i) => `c${i}`);
 
 /** Konfety přes celou obrazovku – závěrečná oslava. */
 export function confetti(scene: Phaser.Scene, width: number): Phaser.GameObjects.Particles.ParticleEmitter {
   const p = scene.add.particles(0, -20, 'confetti', {
+    frame: CONFETTI_FRAMES,
     x: { min: 0, max: width },
     speedY: { min: 150, max: 320 },
-    speedX: { min: -60, max: 60 },
+    speedX: { min: -70, max: 70 },
     rotate: { start: 0, end: 720 },
+    scale: { min: 0.9, max: 1.4 },
     lifespan: 4200,
-    quantity: 3,
-    frequency: 40,
-    tint: [0xff6b6b, 0xffd93d, 0x6bcb77, 0x4d96ff, 0xc77dff],
+    quantity: 2,
+    frequency: 45,
   });
   p.setDepth(300);
   return p;
@@ -36,7 +67,12 @@ export function bounce(scene: Phaser.Scene, target: Phaser.GameObjects.GameObjec
   scene.tweens.add({ targets: target, scale, duration: 140, yoyo: true, ease: 'Sine.easeOut' });
 }
 
-/** Kulatá nálepka: barevný kruh s emoji. */
+/** Měkké prolnutí při vstupu do scény. */
+export function fadeIn(scene: Phaser.Scene, ms = 280): void {
+  scene.cameras.main.fadeIn(ms, 255, 248, 230);
+}
+
+/** Kulatá nálepka: bílý okraj, barevný kruh s emoji, lesk a stín. */
 export function makeSticker(
   scene: Phaser.Scene,
   x: number,
@@ -46,9 +82,12 @@ export function makeSticker(
 ): Phaser.GameObjects.Container {
   const g = scene.add.graphics();
   const r = size / 2;
+  const color = Phaser.Display.Color.HexStringToColor(sticker.color).color;
+  g.fillStyle(0x5b3a29, 0.18).fillCircle(size * 0.03, size * 0.05, r);
   g.fillStyle(0xffffff).fillCircle(0, 0, r);
-  g.fillStyle(Phaser.Display.Color.HexStringToColor(sticker.color).color).fillCircle(0, 0, r * 0.86);
+  g.fillStyle(color).fillCircle(0, 0, r * 0.84);
+  g.fillStyle(0xffffff, 0.3).fillEllipse(-r * 0.25, -r * 0.45, r * 0.9, r * 0.35);
   g.lineStyle(Math.max(3, size * 0.03), 0x5b3a29).strokeCircle(0, 0, r);
-  const t = scene.add.text(0, 0, sticker.emoji, { fontSize: `${Math.round(size * 0.5)}px` }).setOrigin(0.5);
+  const t = scene.add.text(0, size * 0.02, sticker.emoji, { fontSize: `${Math.round(size * 0.5)}px` }).setOrigin(0.5);
   return scene.add.container(x, y, [g, t]);
 }

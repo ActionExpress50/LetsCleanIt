@@ -88,9 +88,10 @@ src/
     ScrubTask.ts      scrub (drhnutí špíny)
     registry.ts       typ z JSONu → komponenta
   scenes/             Boot → Title → Map → Room
-  ui/                 lišta úkolů, ručička s nápovědou, efekty, tlačítka
+  ui/                 lišta úkolů, ručička s nápovědou, efekty, tlačítka, mraky a maskot
+  art/                grafika kreslená kódem (Canvas 2D): předměty, ovládání, pozadí
   core/               logika bez Phaseru (testovatelná): postup, pokrytí, nečinnost,
-                      validace dat, zvuk/hlas, URL přepínače, placeholder grafika
+                      validace dat, zvuk/hlas, URL přepínače
 tests/unit/           Vitest
 tests/e2e/            Playwright
 ```
@@ -109,12 +110,17 @@ tests/e2e/            Playwright
     Unit test `voice.test.ts` selže, když nějaká věta nahrávku nemá.
   - **Vlastní hlas rodiče:** nahraj MP3 do `public/audio/`, v JSONu doplň `"voice": { "text": "...", "file": "kitchen_dishes.mp3" }`.
     Vlastní nahrávka má přednost před vygenerovanou.
-- **Skutečnou grafiku:** PNG do `public/art/` a v `BootScene.preload()` `this.load.image('plate', 'art/plate.png')`.
-  Načtená textura má přednost před vygenerovaným placeholderem se stejným jménem.
+- **Grafiku:** všechno kreslí kód v `src/art/` (Canvas 2D s přechody, stíny a obrysy, jednotný styl v `paint.ts`).
+  - Předmět: položka v `objects.ts` se stejným klíčem jako `sprite` v JSONu. Rozměr textury = velikost na obrazovce.
+  - Pozadí místnosti: textura `room_<id>` v `backdrops.ts` (bez ní má místnost jen barvu zdi a podlahy z JSONu).
+  - Unit test `art.test.ts` selže, když nějaký obrázek z dat nemá kresbu.
+  - Canvas renderer neumí obarvovat (tint), proto mají třpytky a konfety barevné výřezy (`frames`).
+  - **Vlastní obrázky:** PNG do `public/art/` a v `BootScene.preload()` `this.load.image('plate', 'art/plate.png')`.
+    Načtená textura má přednost před nakreslenou se stejným jménem.
 
 ## Zdroje a licence
 
 - Hlas: **Kasandra** (Piper, `cs_CZ-kasandra-medium`), autor Ondřej Šimek,
   licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
   [model](https://huggingface.co/rhasspy/piper-voices/tree/main/cs/cs_CZ/kasandra). Věty jsou vygenerované z tohoto modelu.
-- Grafika: vlastní, kreslená kódem (`src/core/placeholderArt.ts`).
+- Grafika: vlastní, kreslená kódem (`src/art/`).

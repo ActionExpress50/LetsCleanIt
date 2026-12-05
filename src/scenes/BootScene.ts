@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { generatePlaceholderArt } from '../core/placeholderArt';
+import { generateArt } from '../art';
 import { config } from '../core/config';
 import { ROOMS } from '../data/rooms';
 
 /**
- * Načtení assetů. Zatím jen generuje placeholder grafiku.
+ * Načtení assetů. Grafiku zatím kreslí kód (src/art).
  * Skutečnou grafiku sem přidáš přes `this.load.image('plate', 'art/plate.png')` v preload().
  */
 export class BootScene extends Phaser.Scene {
@@ -18,7 +18,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    generatePlaceholderArt(this);
+    generateArt(this);
     if (config.startRoom && ROOMS[config.startRoom]) {
       this.scene.start('Room', { roomId: config.startRoom });
     } else {

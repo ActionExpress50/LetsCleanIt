@@ -12,7 +12,7 @@ Navazuje na [KONCEPT.md](KONCEPT.md). Stav: ✅ hotovo · 🟡 rozpracováno · 
 | Data | JSON v `src/data/` | obsah bez změn kódu, přenositelné do Godotu |
 | Uložení | `localStorage`, verzované (`pomocnicek.progress.v1`) | bez backendu; poškozená data hru neshodí |
 | Hlas | MP3 vygenerované Piper TTS (hlas Kasandra), přehrávané přes WebAudio; syntéza prohlížeče jen jako záloha → později MP3 od rodiče | syntéza řeči v prohlížeči na BlueStacks a části tabletů nemluví |
-| Grafika | generovaná kódem (placeholdery) → později PNG | žádné licence, stejné klíče textur |
+| Grafika | kreslená kódem přes Canvas 2D (`src/art/`), případně později PNG | žádné licence, offline, stejné klíče textur |
 | Testy | Vitest (logika) + Playwright (hraní „prstem“) | akceptační kritéria jsou automatické testy |
 | Hosting | GitHub Pages přes Actions | zdarma, statické, HTTPS (nutné pro PWA) |
 
@@ -107,7 +107,7 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 ## Fáze 6: Vlastní obsah ⬜
 
 - Nahrát vlastní hlas (MP3 / OGG, jedna věta na soubor, `voice.file` v JSONu)
-- Vlastní grafika místo placeholderů (stejné klíče textur)
+- Vlastní kresby / fotky místo kreslených textur (stejné klíče textur, PNG má přednost)
 - Telefon: větší relativní velikost prvků na malé obrazovce
 
 ## Později
