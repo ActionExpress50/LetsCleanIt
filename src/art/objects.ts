@@ -42,11 +42,36 @@ function bottlePath(ctx: Ctx, x: number, y: number, s: number): void {
   ctx.closePath();
 }
 
-function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper'): void {
+/**
+ * Koš ze tří vrstev (stejný rozměr 180×200, kreslí se přes sebe):
+ *  - `inside` = tmavý otvor (vidět, jen když je víko otevřené),
+ *  - `body` = nádoba s okrajem a symbolem,
+ *  - `lid` = víko, otáčí se kolem pantu vlevo (BIN_HINGE).
+ * Předmět padá mezi `inside` a `body`, takže zmizí uvnitř.
+ */
+export const BIN_HINGE = { x: 6, y: 38 };
+
+function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper', part: 'body' | 'lid' | 'inside'): void {
+  if (part === 'inside') {
+    rrect(ctx, 18, 24, 144, 30, 12);
+    const g = ctx.createLinearGradient(0, 24, 0, 54);
+    g.addColorStop(0, '#2e2420');
+    g.addColorStop(1, '#5a4a40');
+    paint(ctx, g, { line: 5 });
+    return;
+  }
+  if (part === 'lid') {
+    rrect(ctx, 4, 22, 172, 32, 12);
+    paint(ctx, vshade(ctx, lighten(color, 0.08), 22, 54, 0.3), { line: 6 });
+    shine(ctx, 18, 28, 110, 7, 0.45);
+    rrect(ctx, 68, 6, 44, 20, 8);
+    paint(ctx, vshade(ctx, '#7d8a96', 6, 26), { line: 5 });
+    return;
+  }
   const body = () => poly(ctx, [[16, 46], [164, 46], [148, 194], [32, 194]], 12);
   body();
   paint(ctx, vshade(ctx, color, 46, 194, 0.22), { line: 6 });
-  // žebrování a stín pod víkem
+  // žebrování a stín pod okrajem
   clipped(ctx, body, () => {
     ctx.fillStyle = 'rgba(0,0,0,0.08)';
     for (const x of [40, 140]) {
@@ -54,7 +79,7 @@ function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper'): void {
       ctx.fill();
     }
     ctx.fillStyle = 'rgba(0,0,0,0.14)';
-    ctx.fillRect(0, 46, 180, 12);
+    ctx.fillRect(0, 46, 180, 14);
   });
   // symbol, ať dítě pozná, co kam patří (nečte)
   circle(ctx, 90, 122, 40);
@@ -76,12 +101,9 @@ function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper'): void {
     ctx.fillRect(3, -2, 16, 18);
     ctx.restore();
   }
-  // víko
-  rrect(ctx, 4, 22, 172, 32, 12);
-  paint(ctx, vshade(ctx, lighten(color, 0.08), 22, 54, 0.3), { line: 6 });
-  shine(ctx, 18, 28, 110, 7, 0.45);
-  rrect(ctx, 68, 6, 44, 20, 8);
-  paint(ctx, vshade(ctx, '#7d8a96', 6, 26), { line: 5 });
+  // okraj nádoby (před otvorem)
+  rrect(ctx, 10, 40, 160, 14, 7);
+  paint(ctx, vshade(ctx, lighten(color, 0.15), 40, 54, 0.25), { line: 5 });
 }
 
 function miniBin(ctx: Ctx, x: number, color: string): void {
@@ -493,8 +515,81 @@ export const OBJECTS: Record<string, ArtDef> = {
     shine(ctx, 10, 60, 5, 150, 0.35);
   } },
 
-  bin_plastic: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic') },
-  bin_paper: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper') },
+  /**
+   * Dvířka myčky: zakryjí otevřený vnitřek (214×184, v textuře myčky od bodu DOOR_AT).
+   * Zavírají se zespodu nahoru (origin dole, scaleY 0 → 1).
+   */
+  dishwasher_door: { w: 214, h: 184, draw: (ctx) => {
+    rrect(ctx, 3, 3, 208, 178, 12);
+    paint(ctx, hshade(ctx, '#dde5ec', 3, 211, 0.22), { line: 5, stroke: '#4a5560' });
+    // kartáčovaný kov
+    clipped(ctx, () => rrect(ctx, 3, 3, 208, 178, 12), () => {
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      for (let y = 40; y < 180; y += 9) ctx.fillRect(0, y, 214, 2);
+    });
+    // madlo
+    rrect(ctx, 32, 14, 150, 16, 8);
+    paint(ctx, vshade(ctx, '#8a96a1', 14, 30, 0.35), { line: 4, stroke: '#4a5560' });
+    shine(ctx, 42, 17, 120, 4, 0.6);
+    // znak: talíř s bublinkami
+    circle(ctx, 107, 104, 30);
+    paint(ctx, 'rgba(255,255,255,0.55)', { line: 3, stroke: '#9aa8b4' });
+    circle(ctx, 107, 104, 18);
+    paint(ctx, 'rgba(143,211,255,0.6)', { line: 2.5, stroke: '#6fa8d6' });
+    ctx.strokeStyle = 'rgba(111,168,214,0.9)';
+    ctx.lineWidth = 2.5;
+    for (const [x, y, r] of [[142, 82, 7], [152, 98, 4.5], [70, 124, 5]] as const) {
+      circle(ctx, x, y, r);
+      ctx.stroke();
+    }
+    shine(ctx, 10, 40, 6, 120, 0.4);
+  } },
+
+  /** Vodní vír v kolečku na dvířkách – točí se, když myčka myje. */
+  swirl: { w: 64, h: 64, draw: (ctx) => {
+    circle(ctx, 32, 32, 29);
+    paint(ctx, rshade(ctx, '#8fd3ff', 32, 32, 29, 0.35), { line: 3, stroke: '#4f8fc0' });
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(32, 32, 19, a, a + 1.4);
+      outline(ctx, 4.5, 'rgba(255,255,255,0.9)');
+      ctx.beginPath();
+      ctx.arc(32, 32, 10, a + 1, a + 2.1);
+      outline(ctx, 3.5, 'rgba(255,255,255,0.7)');
+    }
+    for (const [x, y, r] of [[44, 18, 3.5], [16, 40, 3], [40, 46, 2.5]] as const) {
+      circle(ctx, x, y, r);
+      paint(ctx, 'rgba(255,255,255,0.85)', { line: false });
+    }
+  } },
+
+  /** Kontrolka myčky: modrá = myje, zelená = hotovo. */
+  led: {
+    w: 64, h: 32,
+    frames: { run: [0, 0, 32, 32], done: [32, 0, 32, 32] },
+    draw: (ctx) => {
+      ([['#5ad1ff', 16], ['#7cff6b', 48]] as const).forEach(([c, x]) => {
+        const glow = ctx.createRadialGradient(x, 16, 2, x, 16, 16);
+        glow.addColorStop(0, c);
+        glow.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(x - 16, 0, 32, 32);
+        circle(ctx, x, 16, 7);
+        paint(ctx, c, { line: 2.5, stroke: '#24506a' });
+        circle(ctx, x - 2, 14, 2.5);
+        paint(ctx, '#ffffff', { line: false });
+      });
+    },
+  },
+
+  bin_plastic: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'body') },
+  bin_plastic_lid: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'lid') },
+  bin_plastic_inside: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'inside') },
+  bin_paper: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'body') },
+  bin_paper_lid: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'lid') },
+  bin_paper_inside: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'inside') },
 
   bins: { w: 110, h: 110, draw: (ctx) => {
     miniBin(ctx, 6, YELLOW);

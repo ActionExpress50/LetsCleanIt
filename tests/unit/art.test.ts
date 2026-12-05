@@ -24,6 +24,20 @@ describe('grafika', () => {
     });
   }
 
+  it('cíle s víkem a spotřebiče mají kresby pro animaci', () => {
+    for (const room of Object.values(ROOMS)) {
+      for (const t of room.tasks) {
+        if (t.type !== 'drag' && t.type !== 'sort') continue;
+        for (const target of t.targets) {
+          const need =
+            target.behavior === 'lid' ? ['_lid', '_inside'] : target.behavior === 'appliance' ? ['_door'] : [];
+          expect(need.map((n) => target.sprite + n).filter((k) => !ART[k])).toEqual([]);
+        }
+      }
+    }
+    expect(['led', 'swirl'].filter((k) => !ART[k])).toEqual([]);
+  });
+
   it('scény mají svoje textury', () => {
     const needed = ['room_kitchen', 'bg_outdoor', 'house', 'cottage', 'mascot', 'mascot_blink', 'mascot_joy',
       'pan_clean', 'shadow', 'bubble', 'rays', 'cloud', 'bucket', 'grime', 'sparkle', 'confetti', 'brush',
