@@ -37,6 +37,60 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   osc.stop(t0 + dur + 0.05);
 }
 
+/** Tón s klouzavou výškou (víko, propadnutí do koše). */
+function sweep(from: number, to: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.2): void {
+  if (!ctx || config.mute || volumes.sfx <= 0) return;
+  const t0 = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t0);
+  osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain * volumes.sfx, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+let noiseBuffer: AudioBuffer | null = null;
+
+/**
+ * Šum přes pásmový filtr: klapnutí (krátký), šplouchání vody (dlouhý, `wobble` = vlnění hlasitosti).
+ */
+function noise(start: number, dur: number, freq: number, gain = 0.2, wobble = 0): void {
+  if (!ctx || config.mute || volumes.sfx <= 0) return;
+  if (!noiseBuffer) {
+    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t0 = ctx.currentTime + start;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer;
+  src.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = freq;
+  filter.Q.value = 0.9;
+  const g = ctx.createGain();
+  const peak = gain * volumes.sfx;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.02, dur / 4));
+  if (wobble > 0) {
+    // šplouchání: hlasitost se vlní, na konci zeslábne
+    const steps = Math.floor(dur * wobble);
+    for (let i = 1; i <= steps; i++) {
+      g.gain.linearRampToValueAtTime(peak * (i % 2 ? 0.35 : 1), t0 + (i / steps) * dur * 0.9);
+    }
+  }
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(filter).connect(g).connect(ctx.destination);
+  src.start(t0);
+  src.stop(t0 + dur + 0.05);
+}
+
 export const sfx = {
   /** zvednutí předmětu */
   pick: () => tone(660, 0, 0.08, 'triangle', 0.15),
@@ -59,6 +113,31 @@ export const sfx = {
     notes.forEach((f, i) => tone(f, i * 0.11, 0.3, 'triangle', 0.22));
   },
   tap: () => tone(520, 0, 0.06, 'sine', 0.12),
+  /** víko koše se odklopí */
+  lidOpen: () => sweep(380, 720, 0, 0.12, 'triangle', 0.1),
+  /** víko klapne zpátky */
+  lidClose: () => {
+    tone(180, 0, 0.1, 'sine', 0.22);
+    noise(0, 0.05, 1800, 0.12);
+  },
+  /** předmět propadne do koše */
+  drop: () => sweep(700, 220, 0, 0.18, 'sine', 0.14),
+  /** dvířka spotřebiče se zaklapnou */
+  doorClose: () => {
+    tone(140, 0, 0.16, 'sine', 0.25);
+    noise(0, 0.07, 1200, 0.15);
+    tone(900, 0.06, 0.05, 'square', 0.04);
+  },
+  /** myčka myje: šplouchání vody */
+  wash: (seconds: number) => {
+    noise(0, seconds, 700, 0.12, 5);
+    noise(0.1, seconds - 0.1, 2400, 0.04, 9);
+  },
+  /** hotovo – cinknutí */
+  ding: () => {
+    tone(1568, 0, 0.6, 'sine', 0.18);
+    tone(2093, 0.12, 0.7, 'sine', 0.14);
+  },
 };
 
 let czechVoice: SpeechSynthesisVoice | null = null;

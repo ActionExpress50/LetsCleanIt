@@ -22,6 +22,8 @@ export class RoomScene extends Phaser.Scene {
   room!: RoomDef;
   tasks: Task[] = [];
   celebrated = false;
+  /** Čas (herní smyčky), kdy doběhne poslední závěrečná animace úkolu. */
+  private finishAt = 0;
   private bar!: TaskBar;
   private hint!: HintHand;
   private idle!: IdleTracker;
@@ -34,6 +36,7 @@ export class RoomScene extends Phaser.Scene {
     this.room = ROOMS[data.roomId];
     this.tasks = [];
     this.celebrated = false;
+    this.finishAt = 0;
   }
 
   create(): void {
@@ -122,7 +125,11 @@ export class RoomScene extends Phaser.Scene {
   private onTaskComplete(task: Task): void {
     this.bar.markDone(task.def.id);
     this.time.delayedCall(250, () => sfx.taskDone());
-    if (this.tasks.every((t) => t.done)) this.time.delayedCall(900, () => this.celebrate());
+    // Oslava až doběhnou závěrečné animace (např. myčka domyje).
+    this.finishAt = Math.max(this.finishAt, this.now() + task.finishMs);
+    if (this.tasks.every((t) => t.done)) {
+      this.time.delayedCall(Math.max(900, this.finishAt - this.now() + 400), () => this.celebrate());
+    }
   }
 
   private celebrate(): void {

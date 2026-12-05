@@ -22,11 +22,22 @@ export interface Placed {
   y: number;
 }
 
+/**
+ * Jak cíl reaguje na předměty:
+ *  - `open` (výchozí): předměty zůstanou vidět na cíli (police, stůl),
+ *  - `lid`: koš s víkem – nad košem se víko odklopí, předmět spadne dovnitř a víko klapne
+ *    (potřebuje textury `<sprite>_lid` a `<sprite>_inside`),
+ *  - `appliance`: spotřebič – po uložení všeho se zavře a pustí (myčka, pračka;
+ *    potřebuje `<sprite>_door`).
+ */
+export type TargetBehavior = 'open' | 'lid' | 'appliance';
+
 export interface DropTarget extends Placed {
   id: string;
   /** Velikost "přistávací" plochy pro předměty. */
   w: number;
   h: number;
+  behavior?: TargetBehavior;
 }
 
 export interface DragItem extends Placed {

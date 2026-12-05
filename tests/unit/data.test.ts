@@ -23,8 +23,11 @@ describe('herní data', () => {
     const drag = broken.tasks.find((t) => t.type === 'drag')!;
     if (drag.type === 'drag') drag.items[0].target = 'neexistuje';
     broken.tasks.push({ ...broken.tasks[0] });
+    const sort = broken.tasks.find((t) => t.type === 'sort')!;
+    if (sort.type === 'sort') (sort.targets[0] as { behavior: string }).behavior = 'kouzlo';
     const errors = validateRoom(broken);
     expect(errors.some((e) => e.includes('neexistující cíl'))).toBe(true);
     expect(errors.some((e) => e.includes('duplicitní'))).toBe(true);
+    expect(errors.some((e) => e.includes('neznámé chování'))).toBe(true);
   });
 });

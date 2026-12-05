@@ -100,6 +100,9 @@ tests/e2e/            Playwright
 
 - **Novou místnost:** `src/data/rooms/<id>.json` + řádek v `src/data/rooms/index.ts`. Na mapě už je (`house.json`).
   Unit test `data.test.ts` hned zkontroluje, že JSON dává smysl (cíle existují, nic není mimo obrazovku, plochy ≥ 80 px).
+  Cíl přetahování může mít `"behavior"`: `"lid"` = koš s víkem (předmět propadne dovnitř),
+  `"appliance"` = spotřebič, který se po naplnění zavře a pustí (myčka; oslava místnosti počká),
+  bez něj předměty zůstanou vidět na cíli.
 - **Hlas:** každá věta je MP3 nahrávka v `public/audio/`. Syntéza řeči prohlížeče je jen záloha,
   protože na řadě zařízení (BlueStacks, tablety bez českého hlasu) vůbec nemluví.
   - Po změně nebo přidání textu přegeneruj nahrávky (Piper TTS, běží offline):

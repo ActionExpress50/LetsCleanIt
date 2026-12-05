@@ -29,6 +29,8 @@ export interface TaskEvents {
  */
 export abstract class Task<D extends TaskDef = TaskDef> {
   done = false;
+  /** Jak dlouho (ms) po splnění ještě běží závěrečná animace úkolu (myčka myje). */
+  finishMs = 0;
 
   constructor(
     protected readonly scene: Phaser.Scene,

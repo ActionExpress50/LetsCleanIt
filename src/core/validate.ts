@@ -40,6 +40,9 @@ export function validateRoom(room: RoomDef): string[] {
       for (const t of task.targets) {
         inside(t.x, t.y, `cíl ${t.id}`);
         if (t.w < MIN_TOUCH || t.h < MIN_TOUCH) errors.push(`${where(task)}: cíl ${t.id} je menší než ${MIN_TOUCH} px`);
+        if (t.behavior !== undefined && !['open', 'lid', 'appliance'].includes(t.behavior)) {
+          errors.push(`${where(task)}: cíl ${t.id} má neznámé chování ${t.behavior}`);
+        }
       }
       const usedTargets = new Set<string>();
       for (const item of task.items) {

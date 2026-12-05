@@ -17,7 +17,7 @@
       "icon": "dishwasher",
       "voice": { "text": "Dej nádobí do myčky!" },
       "targets": [
-        { "id": "dishwasher", "sprite": "dishwasher", "x": 190, "y": 590, "w": 250, "h": 260 }
+        { "id": "dishwasher", "sprite": "dishwasher", "x": 190, "y": 590, "w": 250, "h": 260, "behavior": "appliance" }
       ],
       "items": [
         { "id": "plate1", "sprite": "plate", "x": 430, "y": 470, "target": "dishwasher" },
@@ -43,8 +43,8 @@
       "icon": "bins",
       "voice": { "text": "Roztřiď odpadky! Plast do žlutého koše, papír do modrého." },
       "targets": [
-        { "id": "plastic", "sprite": "bin_plastic", "x": 950,  "y": 660, "w": 180, "h": 200 },
-        { "id": "paper",   "sprite": "bin_paper",   "x": 1150, "y": 660, "w": 180, "h": 200 }
+        { "id": "plastic", "sprite": "bin_plastic", "x": 950,  "y": 660, "w": 180, "h": 200, "behavior": "lid" },
+        { "id": "paper",   "sprite": "bin_paper",   "x": 1150, "y": 660, "w": 180, "h": 200, "behavior": "lid" }
       ],
       "items": [
         { "id": "bottle",    "sprite": "bottle",    "x": 870,  "y": 400, "target": "plastic" },

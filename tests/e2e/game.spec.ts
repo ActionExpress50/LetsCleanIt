@@ -95,6 +95,37 @@ test('špatně položený předmět se vrátí zpět (bez trestu)', async ({ pag
   await expect.poll(bottlePlaced).toBe(true);
 });
 
+test('odpadky propadnou do koše, myčka se zavře a umyje, oslava počká', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const info = await roomInfo(page);
+
+  // láhev do žlutého koše: zmizí uvnitř
+  const bottle = info.tasks.trash.items.find((i: { id: string }) => i.id === 'bottle');
+  const plastic = info.tasks.trash.targets.find((t: { id: string }) => t.id === 'plastic');
+  await drag(page, bottle, plastic);
+  await expect
+    .poll(async () => (await roomInfo(page)).tasks.trash.items.find((i: { id: string }) => i.id === 'bottle').visible)
+    .toBe(false);
+
+  // zbytek kuchyně kromě myčky hotový "zkratkou", myčku naplní prst
+  await page.evaluate(() => {
+    const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    for (const t of room.tasks) if (t.def.id !== 'dishwasher') t.forceComplete();
+  });
+  const dw = info.tasks.dishwasher;
+  for (const item of dw.items) await drag(page, item, dw.targets[0]);
+
+  const after = await roomInfo(page);
+  expect(after.tasks.dishwasher.done).toBe(true);
+  expect(after.tasks.dishwasher.finishMs).toBeGreaterThan(2000); // myčka se zavře a myje
+  await page.waitForTimeout(1500);
+  expect((await roomInfo(page)).celebrated).toBe(false); // ještě myje
+  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 8000 }).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test('po nečinnosti se ukáže nápověda, dotyk ji schová', async ({ page }) => {
   await page.goto(`${KITCHEN}&hint=1`);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
