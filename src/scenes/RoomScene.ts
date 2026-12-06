@@ -22,6 +22,7 @@ export class RoomScene extends Phaser.Scene {
   room!: RoomDef;
   tasks: Task[] = [];
   celebrated = false;
+  private homeBtn!: Phaser.GameObjects.Image;
   /** Čas (herní smyčky), kdy doběhne poslední závěrečná animace úkolu. */
   private finishAt = 0;
   private bar!: TaskBar;
@@ -69,7 +70,7 @@ export class RoomScene extends Phaser.Scene {
     }
 
     this.bar = new TaskBar(this, room.tasks, DESIGN_W / 2, 66, () => this.poke());
-    iconButton(this, 70, 66, 'home', () => this.goHome()).setName('home');
+    this.homeBtn = iconButton(this, 70, 66, 'home', () => this.goHome()).setName('home');
 
     // Každý dotyk kamkoli = dítě je aktivní → schovej nápovědu, restartuj časovač.
     this.input.on('pointerdown', () => {
@@ -177,13 +178,10 @@ export class RoomScene extends Phaser.Scene {
       ],
     });
 
-    // Po chvíli velký domeček zpátky na mapu.
+    // Po chvíli domeček vlevo nahoře vyskočí nad oslavu a začne pulzovat – cesta zpátky na mapu.
     this.time.delayedCall(2600, () => {
-      const home = iconButton(this, DESIGN_W / 2, DESIGN_H / 2 + 230, 'home', () => this.goHome())
-        .setDepth(330)
-        .setScale(1.4)
-        .setName('home-big');
-      this.tweens.add({ targets: home, scale: 1.55, duration: 600, yoyo: true, repeat: -1 });
+      this.homeBtn.setDepth(330);
+      this.tweens.add({ targets: this.homeBtn, scale: 1.25, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     });
   }
 
