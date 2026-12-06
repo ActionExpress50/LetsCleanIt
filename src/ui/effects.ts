@@ -88,6 +88,23 @@ export function fadeIn(scene: Phaser.Scene, ms = 280): void {
   scene.cameras.main.fadeIn(ms, 255, 248, 230);
 }
 
+/**
+ * Emoji jako text. Phaser měří výšku podle písmen, ne podle barevných emoji,
+ * takže bez odsazení se emoji nahoře/dole ořízne (useknutá pánev na nálepce).
+ */
+export function emojiText(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  emoji: string,
+  px: number,
+): Phaser.GameObjects.Text {
+  const pad = Math.ceil(px * 0.25);
+  return scene.add
+    .text(x, y, emoji, { fontSize: `${px}px`, padding: { x: pad, y: pad } })
+    .setOrigin(0.5);
+}
+
 /** Kulatá nálepka: bílý okraj, barevný kruh s emoji, lesk a stín. */
 export function makeSticker(
   scene: Phaser.Scene,
@@ -104,6 +121,6 @@ export function makeSticker(
   g.fillStyle(color).fillCircle(0, 0, r * 0.84);
   g.fillStyle(0xffffff, 0.3).fillEllipse(-r * 0.25, -r * 0.45, r * 0.9, r * 0.35);
   g.lineStyle(Math.max(3, size * 0.03), 0x5b3a29).strokeCircle(0, 0, r);
-  const t = scene.add.text(0, size * 0.02, sticker.emoji, { fontSize: `${Math.round(size * 0.5)}px` }).setOrigin(0.5);
+  const t = emojiText(scene, 0, size * 0.02, sticker.emoji, Math.round(size * 0.5));
   return scene.add.container(x, y, [g, t]);
 }

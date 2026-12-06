@@ -3,7 +3,7 @@ import { HOUSE, ROOMS } from '../data/rooms';
 import type { HouseRoom } from '../data/types';
 import { state } from '../core/state';
 import { sfx, speak, unlockAudio } from '../core/audio';
-import { bounce, fadeIn, makeSticker } from '../ui/effects';
+import { bounce, emojiText, fadeIn, makeSticker } from '../ui/effects';
 import { driftingClouds } from '../ui/scenery';
 import { PHRASES } from '../data/voices';
 import { DESIGN_W } from '../core/validate';
@@ -68,7 +68,7 @@ export class MapScene extends Phaser.Scene {
     bg.lineStyle(3, 0x5b3a29, 0.35).strokeRoundedRect(x0 + 12, y0 + 12, w - 24, 124, 16);
     bg.lineStyle(6, completed ? 0xe0a800 : 0x5b3a29).strokeRoundedRect(x0, y0, w, CARD_H, 24);
 
-    const emoji = this.add.text(0, -26, room.emoji, { fontSize: '80px' }).setOrigin(0.5).setAlpha(unlocked ? 1 : 0.3);
+    const emoji = emojiText(this, 0, -26, room.emoji, 80).setAlpha(unlocked ? 1 : 0.3);
     // Název je pro rodiče – dítě nečte, pozná místnost podle obrázku.
     const label = this.add
       .text(0, 68, room.name, { fontFamily: 'system-ui, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#5b3a29' })
@@ -77,7 +77,7 @@ export class MapScene extends Phaser.Scene {
     const parts: Phaser.GameObjects.GameObject[] = [bg, emoji, label];
     if (!unlocked) parts.push(this.add.image(w / 2 - 34, -CARD_H / 2 + 38, 'lock'));
     if (completed) parts.push(this.add.image(w / 2 - 30, -CARD_H / 2 + 30, 'star').setScale(0.7));
-    if (unlocked && !hasContent) parts.push(this.add.text(w / 2 - 34, -CARD_H / 2 + 34, '🚧', { fontSize: '40px' }).setOrigin(0.5));
+    if (unlocked && !hasContent) parts.push(emojiText(this, w / 2 - 34, -CARD_H / 2 + 34, '🚧', 40));
 
     const card = this.add.container(x, y, parts).setSize(w, CARD_H).setName(`room-${room.id}`);
     card.setInteractive({ useHandCursor: true });
