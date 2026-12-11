@@ -2,7 +2,7 @@
  * Ovládací prvky, efekty a postavička Pomocníčka.
  */
 import {
-  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, outline, paint, poly, rand, rrect, rshade,
+  type Ctx, blob, circle, clipped, ellipse, face, gloss, outline, paint, poly, rand, rrect, rshade,
   shine, softShadow, star, vshade,
 } from './paint';
 import { sparkleStar } from './objects';
@@ -15,8 +15,10 @@ const SKIN = '#ffd9b3';
 /** Kulaté "3D" tlačítko: tmavší spodek, světlá horní plocha, měkký stín. */
 function roundButton(ctx: Ctx, cx: number, cy: number, r: number, color: string, depth: number): void {
   softShadow(ctx, cx, cy + depth + r * 0.85, r * 0.9, r * 0.22, 0.25);
-  circle(ctx, cx, cy + depth, r);
-  paint(ctx, darken(color, 0.35), { line: Math.max(5, r * 0.08) });
+  // Spodek je jen tmavý okraj (barva obrysu). Světlejší spodní kruh s vlastním obrysem
+  // vypadal jako druhé tlačítko pod prvním („dvojitý domeček“).
+  circle(ctx, cx, cy + depth * 0.6, r);
+  paint(ctx, '#5b3a29', { line: Math.max(5, r * 0.08) });
   circle(ctx, cx, cy, r);
   paint(ctx, rshade(ctx, color, cx, cy, r, 0.3), { line: Math.max(5, r * 0.08) });
   gloss(ctx, cx - r * 0.38, cy - r * 0.5, r * 0.32, r * 0.14, 0.55, -0.6);
