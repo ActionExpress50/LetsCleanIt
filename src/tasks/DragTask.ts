@@ -12,6 +12,9 @@ interface ItemState {
   /** měkký stín pod předmětem; při tažení se oddálí, ať je vidět, že předmět "letí" */
   shadow: Phaser.GameObjects.Image;
   home: { x: number; y: number };
+  /** velikost a natočení v klidu (na lince, na zemi) */
+  scale: number;
+  angle: number;
   placed: boolean;
   dragging: boolean;
 }
@@ -28,15 +31,19 @@ export class DragTask extends Task<DragTaskDef> {
   private targets: TargetView[] = [];
 
   create(): void {
-    for (const t of this.def.targets) this.targets.push(createTarget(this.scene, t));
+    const expected: Record<string, number> = {};
+    for (const item of this.def.items) expected[item.target] = (expected[item.target] ?? 0) + 1;
+    for (const t of this.def.targets) this.targets.push(createTarget(this.scene, t, expected));
 
     for (const item of this.def.items) {
-      const home = jitter(item.x, item.y, 16, this.rng);
-      const img = this.scene.add.image(home.x, home.y, item.sprite).setDepth(20);
-      img.setAngle((this.rng() - 0.5) * 24);
-      // Dotyková plocha aspoň MIN_TOUCH + rezerva, i když je obrázek menší (vidlička).
-      const w = Math.max(img.width, MIN_TOUCH) + HIT_PADDING;
-      const h = Math.max(img.height, MIN_TOUCH) + HIT_PADDING;
+      // na lince jen málo (ať nádobí nepřepadá přes hranu), na zemi víc
+      const home = jitter(item.x, item.y, 8, this.rng);
+      const scale = item.scale ?? 1;
+      const angle = (item.angle ?? 0) + (this.rng() - 0.5) * 12;
+      const img = this.scene.add.image(home.x, home.y, item.sprite).setDepth(20).setScale(scale).setAngle(angle);
+      // Dotyková plocha (v px obrazovky) aspoň MIN_TOUCH + rezerva, i když je předmět malý (vidlička).
+      const w = Math.max(img.width, (MIN_TOUCH + HIT_PADDING) / scale);
+      const h = Math.max(img.height, (MIN_TOUCH + HIT_PADDING) / scale);
       img.setInteractive({
         hitArea: new Phaser.Geom.Rectangle((img.width - w) / 2, (img.height - h) / 2, w, h),
         hitAreaCallback: Phaser.Geom.Rectangle.Contains,
@@ -44,7 +51,7 @@ export class DragTask extends Task<DragTaskDef> {
         useHandCursor: true,
       });
       const shadow = this.scene.add.image(home.x, home.y, 'shadow').setDepth(19);
-      const state: ItemState = { def: item, img, shadow, home, placed: false, dragging: false };
+      const state: ItemState = { def: item, img, shadow, home, scale, angle, placed: false, dragging: false };
       this.items.push(state);
       this.bindDrag(state);
     }
@@ -64,11 +71,13 @@ export class DragTask extends Task<DragTaskDef> {
         continue;
       }
       const lift = s.dragging ? 1 : 0;
-      const w = img.displayWidth * (lift ? 0.75 : 0.95);
+      // natočený předmět (vidlička na boku) – stín podle skutečné šířky a výšky
+      const b = img.getBounds();
+      const w = b.width * (lift ? 0.75 : 0.95);
       shadow
         .setVisible(true)
         .setDepth(img.depth - 1)
-        .setPosition(img.x + lift * 12, img.y + img.displayHeight * 0.42 + lift * 34)
+        .setPosition(img.x + lift * 12, img.y + b.height * 0.42 + lift * 34)
         .setScale(w / shadow.width, (w / shadow.width) * 0.9)
         .setAlpha(lift ? 0.4 : 0.75);
     }
@@ -80,39 +89,47 @@ export class DragTask extends Task<DragTaskDef> {
       this.events.onActivity();
       this.scene.tweens.killTweensOf(img);
       s.dragging = true;
-      img.setDepth(100).setScale(1.15).setAngle(0);
+      img.setDepth(100).setScale(s.scale * 1.15).setAngle(0);
       sfx.pick();
     });
     img.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
       img.setPosition(x, y);
       this.events.onActivity();
       const under = this.targetUnder(img.x, img.y);
-      for (const t of this.targets) t.hover(under === t);
+      for (const t of this.targets) t.hover(under === t, under === t ? t.zoneAt(img.x, img.y) : undefined);
     });
     img.on('dragend', () => {
       s.dragging = false;
       this.events.onActivity();
       const target = this.targetUnder(img.x, img.y);
-      const ok = target && target.def.id === s.def.target;
+      const zone = target?.zoneAt(img.x, img.y);
+      const ok = target && zone === s.def.target;
       // Správný cíl si víko / animaci dořeší sám v accept(), ostatní se "uklidní".
       for (const t of this.targets) if (!ok || t !== target) t.hover(false);
-      if (ok) this.place(s, target);
+      if (ok) this.place(s, target, zone);
       else this.returnHome(s);
     });
   }
 
   private targetUnder(x: number, y: number): TargetView | undefined {
-    return this.targets.find((t) => {
-      const { x: tx, y: ty, w, h } = t.def;
-      return Math.abs(x - tx) <= w / 2 && Math.abs(y - ty) <= h / 2;
-    });
+    return this.targets.find((t) => t.contains(x, y));
   }
 
-  private place(s: ItemState, target: TargetView): void {
+  /** Cíl, který obsahuje zónu (nebo je) `id`, a střed toho místa. */
+  private spotOf(id: string): { target: TargetView; x: number; y: number } {
+    for (const t of this.targets) {
+      const z = t.def.zones?.find((q) => q.id === id);
+      if (z) return { target: t, x: z.x, y: z.y };
+      if (t.def.id === id) return { target: t, x: t.def.x, y: t.def.y };
+    }
+    throw new Error(`neznámý cíl ${id}`);
+  }
+
+  private place(s: ItemState, target: TargetView, zone: string): void {
     s.placed = true;
     s.img.disableInteractive();
     sfx.correct();
-    target.accept(s.img);
+    target.accept(s.img, zone);
     if (this.items.every((i) => i.placed)) {
       // Závěrečná animace cílů (myčka se zavře a pustí) – oslava místnosti na ni počká.
       this.finishMs = Math.max(0, ...this.targets.map((t) => t.finish()));
@@ -126,7 +143,8 @@ export class DragTask extends Task<DragTaskDef> {
       targets: s.img,
       x: s.home.x,
       y: s.home.y,
-      scale: 1,
+      scale: s.scale,
+      angle: s.angle,
       duration: 420,
       ease: 'Back.easeOut',
       onComplete: () => s.img.setDepth(20),
@@ -136,15 +154,14 @@ export class DragTask extends Task<DragTaskDef> {
   getHint(): Hint | null {
     const next = this.items.find((i) => !i.placed);
     if (!next) return null;
-    const target = this.targets.find((t) => t.def.id === next.def.target)!;
-    return { from: { x: next.img.x, y: next.img.y }, to: { x: target.def.x, y: target.def.y }, target: next.img };
+    const spot = this.spotOf(next.def.target);
+    return { from: { x: next.img.x, y: next.img.y }, to: { x: spot.x, y: spot.y }, target: next.img };
   }
 
   forceComplete(): void {
     for (const s of this.items) {
       if (s.placed) continue;
-      const target = this.targets.find((t) => t.def.id === s.def.target)!;
-      this.place(s, target);
+      this.place(s, this.spotOf(s.def.target).target, s.def.target);
     }
   }
 
@@ -161,7 +178,11 @@ export class DragTask extends Task<DragTaskDef> {
         placed: s.placed,
         visible: s.img.visible,
       })),
-      targets: this.targets.map((t) => ({ id: t.def.id, x: t.def.x, y: t.def.y })),
+      // cíle i jejich zóny (koše v myčce), ať testy můžou táhnout podle id
+      targets: this.targets.flatMap((t) => [
+        { id: t.def.id, x: t.def.x, y: t.def.y },
+        ...(t.def.zones ?? []).map((z) => ({ id: z.id, x: z.x, y: z.y })),
+      ]),
     };
   }
 }

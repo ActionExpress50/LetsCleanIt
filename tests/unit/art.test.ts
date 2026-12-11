@@ -4,6 +4,7 @@ import { OBJECTS } from '../../src/art/objects';
 import { UI } from '../../src/art/ui';
 import { BACKDROPS } from '../../src/art/backdrops';
 import { mix } from '../../src/art/paint';
+import { DW_ZONES, KITCHEN } from '../../src/art/kitchen';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node.
 const ART = { ...OBJECTS, ...UI, ...BACKDROPS };
@@ -34,13 +35,26 @@ describe('grafika', () => {
           expect(need.map((n) => target.sprite + n).filter((k) => !ART[k])).toEqual([]);
           // ze spotřebiče vyjde čisté nádobí (prádlo…)
           if (target.behavior === 'appliance') {
-            const inside = t.items.filter((i) => i.target === target.id).map((i) => `${i.sprite}_clean`);
+            const ids = new Set([target.id, ...(target.zones ?? []).map((z) => z.id)]);
+            const inside = t.items.filter((i) => ids.has(i.target)).map((i) => `${i.sprite}_clean`);
             expect(inside.filter((k) => !ART[k])).toEqual([]);
           }
         }
       }
     }
     expect(['led', 'swirl'].filter((k) => !ART[k])).toEqual([]);
+  });
+
+  it('myčka a její koše v datech sedí s kresbou linky', () => {
+    const dwTask = ROOMS.kitchen.tasks.find((t) => t.id === 'dishwasher')!;
+    if (dwTask.type !== 'drag') throw new Error('myčka má být drag');
+    const t = dwTask.targets[0];
+    const d = KITCHEN.dishwasher;
+    expect([t.x, t.y, t.w, t.h]).toEqual([d.x + d.w / 2, d.y + d.h / 2, d.w, d.h]);
+    for (const z of t.zones ?? []) {
+      const art = DW_ZONES[z.id as keyof typeof DW_ZONES];
+      expect([z.x, z.y, z.w, z.h]).toEqual([d.x + art.x, d.y + art.y, art.w, art.h]);
+    }
   });
 
   it('scény mají svoje textury', () => {

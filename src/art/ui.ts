@@ -12,13 +12,13 @@ const GOLD = '#ffc93c';
 const GREEN = '#7cc96b';
 const SKIN = '#ffd9b3';
 
-/** Kulaté "3D" tlačítko: tmavší spodek, světlá horní plocha, měkký stín. */
+/**
+ * Kulaté tlačítko: světlá plocha se stejně silným obrysem dokola a měkký stín pod ním.
+ * (Dřív mělo tmavší "spodek" pro 3D dojem, ten ale dělal dole silnější čáru a tlačítko
+ * vypadalo zdvojené.) `depth` = jak daleko pod tlačítkem je stín.
+ */
 function roundButton(ctx: Ctx, cx: number, cy: number, r: number, color: string, depth: number): void {
-  softShadow(ctx, cx, cy + depth + r * 0.85, r * 0.9, r * 0.22, 0.25);
-  // Spodek je jen tmavý okraj (barva obrysu). Světlejší spodní kruh s vlastním obrysem
-  // vypadal jako druhé tlačítko pod prvním („dvojitý domeček“).
-  circle(ctx, cx, cy + depth * 0.6, r);
-  paint(ctx, '#5b3a29', { line: Math.max(5, r * 0.08) });
+  softShadow(ctx, cx, cy + r * 0.72 + depth * 0.6, r * 0.9, r * 0.24, 0.3);
   circle(ctx, cx, cy, r);
   paint(ctx, rshade(ctx, color, cx, cy, r, 0.3), { line: Math.max(5, r * 0.08) });
   gloss(ctx, cx - r * 0.38, cy - r * 0.5, r * 0.32, r * 0.14, 0.55, -0.6);

@@ -1,9 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrub, tap } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, scrub, scrubWith, tap } from './helpers';
 import voiceManifest from '../../src/data/voice-manifest.json' with { type: 'json' };
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const KITCHEN = '/?mute&seed=1&room=kitchen';
+
+type Spot = { id: string; x: number; y: number };
+/** Místo, kam předmět patří (koš v myčce, koš na odpadky). */
+const zoneOf = (task: { targets: Spot[] }, item: { target: string }): Spot =>
+  task.targets.find((t) => t.id === item.target)!;
 
 test('úvod → mapa → kuchyň, bez chyb v konzoli', async ({ page }) => {
   const errors = collectErrors(page);
@@ -28,9 +33,9 @@ test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', 
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   let info = await roomInfo(page);
 
-  // 1) drag: nádobí do myčky
+  // 1) drag: nádobí do myčky, každý kus do svého koše
   const dw = info.tasks.dishwasher;
-  for (const item of dw.items) await drag(page, item, dw.targets[0]);
+  for (const item of dw.items) await drag(page, item, zoneOf(dw, item));
 
   // 2) sort: odpadky do správných košů
   const trash = info.tasks.trash;
@@ -39,10 +44,10 @@ test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', 
     await drag(page, item, target);
   }
 
-  // 3) scrub: umýt pánev
+  // 3) scrub: houbičkou umýt pánev
   const pan = info.tasks.pan;
-  for (let i = 0; i < 4 && !(await roomInfo(page)).tasks.pan.done; i++) {
-    await scrub(page, { x: pan.x - 40, y: pan.y }, 220, 160);
+  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.pan.done; i++) {
+    await scrubWith(page, pan.tool, { x: pan.x - pan.w * 0.15, y: pan.y }, pan.w * 0.7, pan.h * 0.95);
   }
 
   info = await roomInfo(page);
@@ -77,6 +82,19 @@ test('špatně položený předmět se vrátí zpět (bez trestu)', async ({ pag
     })
     .toBe(true);
 
+  // talíř do horního koše myčky (patří dolů) → zpět; do dolního → zůstane
+  const dw = info.tasks.dishwasher;
+  const upper = dw.targets.find((t: Spot) => t.id === 'upper');
+  await drag(page, plate, upper);
+  await expect
+    .poll(async () => {
+      const after = (await roomInfo(page)).tasks.dishwasher.items[0];
+      return !after.placed && Math.hypot(after.x - plate.x, after.y - plate.y) < 2;
+    })
+    .toBe(true);
+  await drag(page, plate, zoneOf(dw, plate));
+  expect((await roomInfo(page)).tasks.dishwasher.items[0].placed).toBe(true);
+
   // láhev do modrého (papír) → zpět; do žlutého (plast) → zůstane
   const bottle = info.tasks.trash.items.find((i: { id: string }) => i.id === 'bottle');
   const bottlePlaced = async () =>
@@ -93,6 +111,29 @@ test('špatně položený předmět se vrátí zpět (bez trestu)', async ({ pag
   const plasticBin = info.tasks.trash.targets.find((t: { id: string }) => t.id === 'plastic');
   await drag(page, bottle, plasticBin);
   await expect.poll(bottlePlaced).toBe(true);
+});
+
+test('pánev umyje jen houbička, prst sám ne', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const pan = (await roomInfo(page)).tasks.pan;
+  const center = { x: pan.x - pan.w * 0.15, y: pan.y };
+
+  // prstem přes pánev (mimo houbičku, ta leží hned vedle): špína zůstane
+  await scrub(page, { x: pan.x - 10, y: pan.y }, pan.w * 0.4, pan.h * 0.8, 14);
+  expect((await roomInfo(page)).tasks.pan.ratio).toBe(0);
+
+  // houbičkou: špína mizí a houbička se po puštění vrátí ke dřezu
+  await scrubWith(page, pan.tool, center, pan.w * 0.7, pan.h * 0.9);
+  expect((await roomInfo(page)).tasks.pan.ratio).toBeGreaterThan(0.2);
+  const sponge = await page.evaluate(() => {
+    const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    const s = room.children.getByName('sponge');
+    return { x: s.x, y: s.y };
+  });
+  expect(Math.hypot(sponge.x - pan.tool.x, sponge.y - pan.tool.y)).toBeLessThan(2);
+  expect(errors).toEqual([]);
 });
 
 test('odpadky propadnou do koše, myčka se zavře, umyje a otevře, oslava počká', async ({ page }) => {
@@ -115,7 +156,7 @@ test('odpadky propadnou do koše, myčka se zavře, umyje a otevře, oslava poč
     for (const t of room.tasks) if (t.def.id !== 'dishwasher') t.forceComplete();
   });
   const dw = info.tasks.dishwasher;
-  for (const item of dw.items) await drag(page, item, dw.targets[0]);
+  for (const item of dw.items) await drag(page, item, zoneOf(dw, item));
 
   const after = await roomInfo(page);
   expect(after.tasks.dishwasher.done).toBe(true);
