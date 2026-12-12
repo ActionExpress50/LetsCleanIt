@@ -270,7 +270,9 @@ test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
     const out: string[] = [];
     for (const key of tm.getTextureKeys()) {
       const src = tm.get(key).getSourceImage();
-      if (skip.includes(key) || !(src instanceof HTMLCanvasElement)) continue;
+      // UUID = textura, kterou si Phaser vyrobí sám (text, render texture), ne naše kresba
+      const generated = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(key);
+      if (generated || skip.includes(key) || !(src instanceof HTMLCanvasElement)) continue;
       const { width: w, height: h } = src;
       const d = src.getContext('2d')!.getImageData(0, 0, w, h).data;
       const opaque = (x: number, y: number) => d[(y * w + x) * 4 + 3] > 200;
