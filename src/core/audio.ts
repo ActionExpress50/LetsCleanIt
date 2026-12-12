@@ -215,7 +215,7 @@ function loadBuffer(file: string): Promise<AudioBuffer> {
 
 /** Načte nahrávky dopředu, ať první věta v místnosti nečeká na síť / dekódování. */
 export function preloadVoices(voices: Voice[]): void {
-  if (!audioCtx()) return;
+  if (!config.voice || !audioCtx()) return;
   for (const v of voices) {
     const f = voiceFile(v);
     if (f) loadBuffer(f).catch(() => undefined);
@@ -295,7 +295,8 @@ function speakTts(voice: Voice, opts: SpeakOptions): void {
 export function speak(voice: Voice, opts: SpeakOptions = {}): void {
   voiceLog.push(voice.text);
   if (voiceLog.length > 50) voiceLog.shift();
-  if (config.mute || volumes.voice <= 0) {
+  // Komentáře jsou zatím utlumené (zapne je `?voice`); věta se jen zapíše do logu.
+  if (config.mute || !config.voice || volumes.voice <= 0) {
     opts.onStart?.();
     return;
   }

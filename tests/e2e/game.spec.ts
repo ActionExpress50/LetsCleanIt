@@ -173,9 +173,24 @@ test('ikona úkolu přehraje instrukci znovu', async ({ page }) => {
   expect(last).toContain('Pánev');
 });
 
+test('komentáře jsou ve výchozím stavu utlumené', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/'); // bez ?mute, bez ?voice
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await tap(page, { x: 210, y: 290 }); // kuchyň
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500);
+  // věty se zapíšou do logu, ale nic se nepřehraje
+  expect(await page.evaluate(() => window.__pomocnicek!.voiceLog.length)).toBeGreaterThanOrEqual(1);
+  expect(await page.evaluate(() => ({ ...window.__pomocnicek!.voiceStats }))).toEqual({ recorded: 0, tts: 0, failed: 0 });
+  expect(errors).toEqual([]);
+});
+
 test('hlas hraje z nahrávek (ne ze syntézy prohlížeče)', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/'); // bez ?mute
+  await page.goto('/?voice'); // bez ?mute, komentáře zapnuté
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
   await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
   await expect.poll(() => activeScenes(page)).toEqual(['Map']);

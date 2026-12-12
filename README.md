@@ -41,6 +41,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 | `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
 | `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy |
 | `?mute` | bez zvuku a hlasu |
+| `?voice` | zapne mluvené komentáře – zatím jsou ve výchozím stavu utlumené, hrají jen zvukové efekty |
 | `?seed=42` | nepořádek pokaždé na stejném místě |
 | `?renderer=webgl` | vykreslování přes WebGL místo výchozího Canvasu (`auto` = vybere Phaser). Jen pro srovnání: WebGL na emulátorech a slabých tabletech padá a hra pak zůstane bílá |
 
