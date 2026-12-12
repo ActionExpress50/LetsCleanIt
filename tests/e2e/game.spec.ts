@@ -262,7 +262,7 @@ test('manifest umožní přidat na plochu', async ({ page, request }) => {
 test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
   // Neprůhledný pixel na okraji = kresba přesahuje texturu a je useknutá (madlo kbelíku,
   // ruka Pomocníčka, pánev na nálepce…). Výjimky vyplňují celou plochu záměrně.
-  const fullBleed = ['room_kitchen', 'bg_outdoor', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush'];
+  const fullBleed = ['room_kitchen', 'room_livingroom', 'bg_outdoor', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush'];
   await page.goto('/?mute');
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
   const clipped = await page.evaluate((skip) => {

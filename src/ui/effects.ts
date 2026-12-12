@@ -43,6 +43,24 @@ export function bubbles(scene: Phaser.Scene, x: number, y: number, count = 3, sp
   scene.time.delayedCall(1200, () => p.destroy());
 }
 
+/** Obláček prachu (utírání prachovkou, vysávání). */
+export function dustPuff(scene: Phaser.Scene, x: number, y: number, count = 3, spread = 20): void {
+  const p = scene.add.particles(x, y, 'dustpuff', {
+    x: { min: -spread, max: spread },
+    y: { min: -spread / 2, max: spread / 2 },
+    speedY: { min: -60, max: -15 },
+    speedX: { min: -50, max: 50 },
+    lifespan: { min: 500, max: 900 },
+    scale: { start: 0.4, end: 1 },
+    alpha: { start: 0.8, end: 0 },
+    rotate: { min: 0, max: 360 },
+    emitting: false,
+  });
+  p.setDepth(95);
+  p.explode(count);
+  scene.time.delayedCall(1000, () => p.destroy());
+}
+
 /** Obláček páry (otevřená myčka, horká voda). */
 export function steam(scene: Phaser.Scene, x: number, y: number, count = 8): void {
   const p = scene.add.particles(x, y, 'cloud', {

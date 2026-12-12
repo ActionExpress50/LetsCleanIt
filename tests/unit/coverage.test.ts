@@ -40,4 +40,15 @@ describe('CoverageGrid', () => {
     g.markDirty(-100, -100, 20);
     expect(() => g.paint(500, 500, 100)).not.toThrow();
   });
+
+  it('elipsa (koberec): rohy obdélníku se nepočítají', () => {
+    const g = new CoverageGrid(200, 100, 10);
+    g.markEllipseDirty(100, 50, 100, 50);
+    // roh je mimo elipsu: vyčištění rohu nic nepřidá
+    expect(g.paint(5, 5, 8)).toBe(0);
+    // střed ano, a přejetí celé plochy je 100 %
+    expect(g.paint(100, 50, 20)).toBeGreaterThan(0);
+    for (let x = 0; x <= 200; x += 20) g.paint(x, 50, 60);
+    expect(g.ratio()).toBe(1);
+  });
 });

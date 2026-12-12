@@ -1,0 +1,78 @@
+{
+  "id": "livingroom",
+  "name": "Obývák",
+  "background": "#d4ecf7",
+  "floor": "#d49b62",
+  "intro": { "text": "Jejda, v obýváku je nepořádek! Pomůžeš mi uklidit?" },
+  "done": { "text": "Hurá! Obývák je krásně uklizený. Tady máš samolepku!" },
+  "decor": [],
+  "tasks": [
+    {
+      "id": "toys",
+      "type": "sort",
+      "icon": "toys",
+      "voice": { "text": "Ukliď hračky do krabic podle barvy! Červené do červené, modré do modré a žluté do žluté." },
+      "targets": [
+        { "id": "red",    "sprite": "toybox_red",    "x": 930,  "y": 700, "w": 130, "h": 120, "behavior": "box" },
+        { "id": "blue",   "sprite": "toybox_blue",   "x": 1060, "y": 700, "w": 130, "h": 120, "behavior": "box" },
+        { "id": "yellow", "sprite": "toybox_yellow", "x": 1190, "y": 700, "w": 130, "h": 120, "behavior": "box" }
+      ],
+      "items": [
+        { "id": "ball",  "sprite": "toy_ball",  "x": 395,  "y": 655, "target": "red",    "scale": 0.85 },
+        { "id": "car",   "sprite": "toy_car",   "x": 610,  "y": 745, "target": "red",    "scale": 0.85, "angle": -8 },
+        { "id": "block", "sprite": "toy_block", "x": 300,  "y": 760, "target": "blue",   "scale": 0.8 },
+        { "id": "bear",  "sprite": "toy_bear",  "x": 500,  "y": 640, "target": "blue",   "scale": 0.8 },
+        { "id": "duck",  "sprite": "toy_duck",  "x": 760,  "y": 690, "target": "yellow", "scale": 0.8 },
+        { "id": "star",  "sprite": "toy_star",  "x": 1080, "y": 585, "target": "yellow", "scale": 0.75, "angle": 12 }
+      ]
+    },
+    {
+      "id": "pillows",
+      "type": "drag",
+      "icon": "pillow_pink",
+      "voice": { "text": "Polštáře spadly na zem. Dej je zpátky na gauč!" },
+      "targets": [
+        {
+          "id": "sofa", "sprite": "sofa", "x": 360, "y": 450, "w": 460, "h": 230,
+          "slots": [
+            { "x": 240, "y": 418, "scale": 0.95, "angle": -8 },
+            { "x": 360, "y": 412, "scale": 0.95 },
+            { "x": 480, "y": 418, "scale": 0.95, "angle": 8 }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "pillow1", "sprite": "pillow_pink",   "x": 235, "y": 632, "target": "sofa", "scale": 0.85, "angle": 60 },
+        { "id": "pillow2", "sprite": "pillow_purple", "x": 735, "y": 592, "target": "sofa", "scale": 0.85, "angle": -20 },
+        { "id": "pillow3", "sprite": "pillow_orange", "x": 425, "y": 752, "target": "sofa", "scale": 0.85, "angle": 12 }
+      ]
+    },
+    {
+      "id": "dust",
+      "type": "scrub",
+      "icon": "duster",
+      "voice": { "text": "Na televizi je prach. Vezmi prachovku a utři ho!" },
+      "object": {
+        "sprite": "tv", "x": 930, "y": 357, "w": 260, "h": 180,
+        "area": { "cx": 0.5, "cy": 0.42, "rx": 0.37, "ry": 0.3 }
+      },
+      "dirt": "dust",
+      "tool": { "sprite": "duster", "x": 1150, "y": 430, "origin": [0.5, 0.26] },
+      "threshold": 0.85,
+      "brushRadius": 26,
+      "dirtSpots": 14
+    },
+    {
+      "id": "vacuum",
+      "type": "cover",
+      "icon": "vacuum",
+      "voice": { "text": "Na koberci jsou drobky. Vezmi vysavač a vysaj celý koberec!" },
+      "object": { "sprite": "rug", "x": 520, "y": 690, "w": 560, "h": 170 },
+      "tool": { "sprite": "vacuum", "x": 95, "y": 760, "origin": [0.5, 0.92] },
+      "threshold": 0.85,
+      "brushRadius": 52,
+      "crumbs": 10
+    }
+  ],
+  "reward": "sticker_livingroom"
+}

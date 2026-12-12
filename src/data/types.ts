@@ -28,9 +28,11 @@ export interface Placed {
  *  - `lid`: koš s víkem – nad košem se víko odklopí, předmět spadne dovnitř a víko klapne
  *    (potřebuje textury `<sprite>_lid` a `<sprite>_inside`),
  *  - `appliance`: spotřebič – po uložení všeho se zavře a pustí (myčka, pračka;
- *    potřebuje `<sprite>_door`).
+ *    potřebuje `<sprite>_door`),
+ *  - `box`: otevřená krabice – předmět zapadne dovnitř a kouká z ní horní půlkou
+ *    (potřebuje `<sprite>_inside` = zadní stěna a dno, `<sprite>` = přední stěna).
  */
-export type TargetBehavior = 'open' | 'lid' | 'appliance';
+export type TargetBehavior = 'open' | 'lid' | 'appliance' | 'box';
 
 /** Část cíle, kam patří jen některé předměty (koše v myčce: talíře dolů, hrnky nahoru). */
 export interface DropZone {
@@ -49,6 +51,18 @@ export interface DropTarget extends Placed {
   behavior?: TargetBehavior;
   /** Přesná místa uvnitř cíle. Předmět pak míří na id zóny, ne na id cíle. */
   zones?: DropZone[];
+  /**
+   * Kam se uložené předměty postaví, popořadě (polštáře na gauči). Bez nich se `open` cíl
+   * skládá do mřížky. `scale` a `angle` = jak předmět na místě vypadá.
+   */
+  slots?: Slot[];
+}
+
+export interface Slot {
+  x: number;
+  y: number;
+  scale?: number;
+  angle?: number;
 }
 
 export interface DragItem extends Placed {
@@ -76,6 +90,17 @@ export interface DragTaskDef extends TaskBase {
   items: DragItem[];
 }
 
+/**
+ * Nástroj, se kterým se pracuje (houbička, prachovka, vysavač). Dítě ho musí sebrat a pracovat
+ * s ním, prst sám nic neudělá. Po puštění se nástroj vrátí na své místo.
+ * `origin` = bod obrázku, kterým nástroj čistí (zlomky šířky a výšky, výchozí střed):
+ * vysavač čistí hubicí dole, prachovka peříčky nahoře. `x`, `y` = kde ten bod leží.
+ */
+export interface ToolDef extends Placed {
+  scale?: number;
+  origin?: [number, number];
+}
+
 export interface ScrubTaskDef extends TaskBase {
   type: 'scrub';
   /**
@@ -88,20 +113,39 @@ export interface ScrubTaskDef extends TaskBase {
   brushRadius?: number;
   /** Počet fleků špíny. */
   dirtSpots?: number;
+  /** Jak špína vypadá: textura s výřezy fleků. `grime` (výchozí) = zaschlé jídlo, `dust` = prach. */
+  dirt?: string;
   /**
    * Čím se drhne (houbička). Když je zadaný, prst sám nic neumyje: dítě musí houbičku
    * sebrat a drhnout s ní. Po puštění se houbička vrátí na své místo.
    */
-  tool?: Placed & { scale?: number };
+  tool?: ToolDef;
+}
+
+/**
+ * `cover`: přejeď nástrojem celou plochu (vysát koberec, zamést, shrabat listí).
+ * Na rozdíl od `scrub` je špinavá celá plocha (elipsa velikosti objektu), ne jen fleky.
+ * Přes objekt leží textura `<sprite>_dirt` (stejně velká), kterou nástroj postupně stírá.
+ */
+export interface CoverTaskDef extends TaskBase {
+  type: 'cover';
+  object: Placed & { w: number; h: number };
+  tool: ToolDef;
+  /** Kolik plochy (0–1) musí být projeto. */
+  threshold: number;
+  /** Poloměr stopy nástroje v px. */
+  brushRadius?: number;
+  /** Počet drobků navíc (náhodně rozházených, ať koberec pokaždé vypadá jinak). */
+  crumbs?: number;
 }
 
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */
 export interface PlannedTaskDef extends TaskBase {
-  type: 'cover' | 'hold' | 'sequence' | 'count';
+  type: 'hold' | 'sequence' | 'count';
   [key: string]: unknown;
 }
 
-export type TaskDef = DragTaskDef | ScrubTaskDef | PlannedTaskDef;
+export type TaskDef = DragTaskDef | ScrubTaskDef | CoverTaskDef | PlannedTaskDef;
 
 export interface RoomDef {
   id: string;

@@ -41,6 +41,8 @@ export class DragTask extends Task<DragTaskDef> {
       const scale = item.scale ?? 1;
       const angle = (item.angle ?? 0) + (this.rng() - 0.5) * 12;
       const img = this.scene.add.image(home.x, home.y, item.sprite).setDepth(20).setScale(scale).setAngle(angle);
+      // velikost v klidu: cíle podle ní předmět zmenší (krabice) nebo postaví (gauč)
+      img.setData('scale', scale);
       // Dotyková plocha (v px obrazovky) aspoň MIN_TOUCH + rezerva, i když je předmět malý (vidlička).
       const w = Math.max(img.width, (MIN_TOUCH + HIT_PADDING) / scale);
       const h = Math.max(img.height, (MIN_TOUCH + HIT_PADDING) / scale);

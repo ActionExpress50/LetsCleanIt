@@ -2,16 +2,16 @@ import Phaser from 'phaser';
 import type { ScrubTaskDef } from '../data/types';
 import { sfx } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
-import { MIN_TOUCH } from '../core/validate';
 import { Task, type Hint } from './Task';
-import { bubbles, sparkleBurst } from '../ui/effects';
+import { ToolView } from './tool';
+import { bubbles, dustPuff, sparkleBurst } from '../ui/effects';
 
 /**
  * `scrub`: přes objekt je vrstva špíny (RenderTexture), CoverageGrid měří, kolik už zmizelo.
  * Po dosažení prahu se zbytek rozplyne.
  *
- * S nástrojem (`tool`, houbička): dítě musí houbičku sebrat a drhnout s ní, prst sám nic
- * neumyje. Myje se pod středem houbičky. Po puštění se houbička vrátí na své místo.
+ * S nástrojem (`tool`, houbička, prachovka): dítě musí nástroj sebrat a drhnout s ním, prst sám nic
+ * neumyje. Myje se pod bodem `origin` nástroje. Po puštění se nástroj vrátí na své místo.
  * Bez nástroje se gumuje přímo prstem (houbička jen kreslí, kde se drhne).
  */
 export class ScrubTask extends Task<ScrubTaskDef> {
@@ -21,10 +21,13 @@ export class ScrubTask extends Task<ScrubTaskDef> {
   private object!: Phaser.GameObjects.Image;
   private brush!: Phaser.GameObjects.Image;
   private lastSound = 0;
-  /** houbička, kterou se drhne (když má úkol `tool`) */
-  private tool: Phaser.GameObjects.Image | null = null;
-  private toolScale = 1;
-  private toolInHand = false;
+  /** houbička / prachovka, kterou se drhne (když má úkol `tool`) */
+  private tool: ToolView | null = null;
+
+  /** Prach se utírá (obláček prachu), jídlo myje (bublinky). */
+  private get dusty(): boolean {
+    return this.def.dirt === 'dust';
+  }
 
   private get radius(): number {
     return this.def.brushRadius ?? 34;
@@ -40,7 +43,9 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     this.grid = new CoverageGrid(o.w, o.h, 8);
 
     // Fleky špíny – uvnitř elipsy pánve (levá ~2/3 obrázku), nikdy přes rukojeť.
-    // Kreslí se razítkem textury `grime` (poloměr ~28 px), měří se jako kruh o poloměru r.
+    // Kreslí se razítkem textury `grime` / `dust` (výřezy s poloměrem ~28 px), měří se jako kruh o poloměru r.
+    const dirtKey = this.def.dirt ?? 'grime';
+    const frames = this.scene.textures.get(dirtKey).getFrameNames();
     const spots = this.def.dirtSpots ?? 12;
     const area = o.area ?? { cx: 0.35, cy: 0.5, rx: 0.26, ry: 0.36 };
     // fleky jsou navržené pro pánev 300 px širokou; na ploché (zboku viděné) pánvi se zploští
@@ -55,7 +60,7 @@ export class ScrubTask extends Task<ScrubTaskDef> {
       const y = cy + Math.sin(a) * d * o.h * area.ry;
       const r = (14 + this.rng() * 14) * k;
       const s = (r * 1.08) / 28;
-      this.dirt.stamp('grime', `g${i % 3}`, x, y, { scaleX: s, scaleY: s * flat, angle: (this.rng() - 0.5) * 30 });
+      this.dirt.stamp(dirtKey, frames[i % frames.length], x, y, { scaleX: s, scaleY: s * flat, angle: (this.rng() - 0.5) * 30 });
       this.grid.markDirty(x, y, r * (1 + flat) / 2);
     }
 
@@ -79,61 +84,17 @@ export class ScrubTask extends Task<ScrubTaskDef> {
 
   /** Houbička u dřezu: sebrat, drhnout, pustit (vrátí se). Ťuknutí na pánev bez ní houbičku ukáže. */
   private createTool(): void {
-    const t = this.def.tool!;
-    this.toolScale = t.scale ?? 1;
-    const img = this.scene.add.image(t.x, t.y, t.sprite).setDepth(30).setScale(this.toolScale);
-    // dotyková plocha aspoň MIN_TOUCH (v px obrazovky), ať se houbička dá chytit i malým prstem
-    const w = Math.max(img.width, (MIN_TOUCH + 4) / this.toolScale);
-    const h = Math.max(img.height, (MIN_TOUCH + 4) / this.toolScale);
-    img.setInteractive({
-      hitArea: new Phaser.Geom.Rectangle((img.width - w) / 2, (img.height - h) / 2, w, h),
-      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-      draggable: true,
-      useHandCursor: true,
+    const tool = new ToolView(this.scene, this.def.tool!, {
+      onActivity: () => this.events.onActivity(),
+      onMove: (x, y) => this.scrubAt(x, y),
     });
-    img.setName('sponge');
-    this.tool = img;
-    img.on('dragstart', () => {
-      this.toolInHand = true;
-      this.events.onActivity();
-      this.scene.tweens.killTweensOf(img);
-      img.setDepth(100).setScale(this.toolScale * 1.2);
-      sfx.pick();
-    });
-    img.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
-      img.setPosition(x, y).setAngle(Math.sin(x / 14) * 12);
-      this.scrubAt(x, y);
-    });
-    img.on('dragend', () => {
-      this.toolInHand = false;
-      if (this.done) img.disableInteractive();
-      this.returnTool();
-    });
-
+    this.tool = tool;
     // prstem na pánev: nic se neumyje, houbička poskočí ("vezmi mě")
     this.dirt.setInteractive();
     this.dirt.on('pointerdown', () => {
-      if (this.done || this.toolInHand) return;
+      if (this.done || tool.inHand) return;
       this.events.onActivity();
-      sfx.neutral();
-      this.scene.tweens.add({ targets: img, y: t.y - 18, duration: 160, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
-    });
-  }
-
-  private returnTool(): void {
-    const img = this.tool;
-    const t = this.def.tool;
-    if (!img || !t) return;
-    this.events.onActivity();
-    this.scene.tweens.add({
-      targets: img,
-      x: t.x,
-      y: t.y,
-      angle: 0,
-      scale: this.toolScale,
-      duration: 380,
-      ease: 'Back.easeOut',
-      onComplete: () => img.setDepth(30),
+      tool.nudge();
     });
   }
 
@@ -159,8 +120,9 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     if (now - this.lastSound > 120) {
       sfx.scrub();
       this.lastSound = now;
-      bubbles(this.scene, x, y, 2);
-      if (this.rng() < 0.25) sparkleBurst(this.scene, x, y, 2, 'blue');
+      if (this.dusty) dustPuff(this.scene, x, y, 2);
+      else bubbles(this.scene, x, y, 2);
+      if (this.rng() < 0.25) sparkleBurst(this.scene, x, y, 2, this.dusty ? 'white' : 'blue');
     }
     if (ratio >= this.def.threshold) this.finish();
   }
@@ -170,17 +132,20 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     this.dirt.disableInteractive();
     // houbička, která zrovna není v ruce (forceComplete), se vrátí ke dřezu hned;
     // z ruky se vrátí po puštění
-    if (this.tool && !this.toolInHand) {
-      this.tool.disableInteractive();
-      this.returnTool();
-    }
+    this.tool?.finish();
     this.scene.tweens.add({ targets: this.dirt, alpha: 0, duration: 500 });
-    // umytá pánev se usměje
-    if (this.scene.textures.exists('pan_clean') && this.def.object.sprite === 'pan') this.object.setTexture('pan_clean');
+    // umytý předmět se usměje / zaleskne (textura `<jméno>_clean`)
+    const clean = `${this.def.object.sprite}_clean`;
+    if (this.scene.textures.exists(clean)) this.object.setTexture(clean);
     this.scene.tweens.add({ targets: this.object, scale: 1.08, duration: 180, yoyo: true, ease: 'Sine.easeInOut' });
-    const { x, y } = this.def.object;
-    sparkleBurst(this.scene, x - 40, y, 16);
-    bubbles(this.scene, x - 40, y, 10, 80);
+    // efekt nad špinavou částí (u pánve vlevo, rukojeť je vpravo)
+    const { x: ox, y: oy, w, h } = this.def.object;
+    const area = this.def.object.area ?? { cx: 0.35, cy: 0.5 };
+    const x = ox - w / 2 + w * area.cx;
+    const y = oy - h / 2 + h * area.cy;
+    sparkleBurst(this.scene, x, y, 16);
+    if (this.dusty) dustPuff(this.scene, x, y, 10, 80);
+    else bubbles(this.scene, x, y, 10, 80);
     sfx.correct();
     this.complete();
   }
@@ -192,7 +157,7 @@ export class ScrubTask extends Task<ScrubTaskDef> {
       ? { x: this.dirt.x + spot.x, y: this.dirt.y + spot.y }
       : { x: this.def.object.x, y: this.def.object.y };
     // s houbičkou: ručička ukáže "vezmi houbičku a táhni ji na pánev"
-    if (this.tool) return { from: { x: this.tool.x, y: this.tool.y }, to: at, target: this.tool };
+    if (this.tool) return { from: { x: this.tool.img.x, y: this.tool.img.y }, to: at, target: this.tool.img };
     return { from: at, wiggle: true };
   }
 

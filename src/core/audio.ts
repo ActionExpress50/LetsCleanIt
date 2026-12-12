@@ -103,6 +103,11 @@ export const sfx = {
   neutral: () => tone(330, 0, 0.14, 'sine', 0.12),
   /** splněný úkol */
   taskDone: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.2, 'triangle', 0.2)),
+  /** vysavač vrní (krátký šum, volá se opakovaně při jízdě po koberci) */
+  vacuum: () => {
+    noise(0, 0.16, 420, 0.09);
+    tone(110 + Math.random() * 10, 0, 0.16, 'sawtooth', 0.025);
+  },
   /** drhnutí houbičkou */
   scrub: () => tone(900 + Math.random() * 300, 0, 0.05, 'sine', 0.05),
   /** zamčená místnost */
