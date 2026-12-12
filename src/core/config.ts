@@ -4,6 +4,7 @@
  *   ?hint=3           – nápověda už po 3 s místo 10 s
  *   ?room=kitchen     – rovnou do místnosti (přeskočí úvod a mapu)
  *   ?mute             – bez zvuku a hlasu
+ *   ?voice            – zapne mluvené komentáře (zatím jsou ve výchozím stavu vypnuté)
  *   ?seed=42          – pevné rozmístění nepořádku (opakovatelné testy)
  *   ?renderer=webgl   – vykreslování přes WebGL (`auto` = nech vybrat Phaser); výchozí je canvas
  */
@@ -20,6 +21,8 @@ export interface RuntimeConfig {
   hintDelayMs: number;
   startRoom: string | null;
   mute: boolean;
+  /** Mluvené komentáře (úvod místnosti, instrukce, pochvala). Zatím vypnuté, zapne je `?voice`. */
+  voice: boolean;
   seed: number | null;
   renderer: RendererChoice;
 }
@@ -41,6 +44,7 @@ export function parseConfig(search: string): RuntimeConfig {
     hintDelayMs: hint !== null && hint > 0 ? hint * 1000 : 10_000,
     startRoom: p.get('room'),
     mute: p.has('mute'),
+    voice: p.has('voice'),
     seed: num('seed'),
   };
 }
