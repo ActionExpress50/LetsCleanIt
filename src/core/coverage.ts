@@ -1,6 +1,6 @@
 /**
  * Mřížka pro měření "kolik už je umyto / vysáto".
- * Používá ji `scrub` (špína na pánvi) a později `cover` (vysávání, hrabání).
+ * Používá ji `scrub` (špína na pánvi) a `cover` (vysávání koberce, později hrabání).
  * Souřadnice jsou lokální v px vůči levému hornímu rohu plochy.
  */
 export class CoverageGrid {
@@ -36,6 +36,21 @@ export class CoverageGrid {
   markAllDirty(): void {
     this.dirty.fill(1);
     this.dirtyCount = this.dirty.length;
+  }
+
+  /** Celá elipsa je "špinavá" – koberec (buňky, jejichž střed leží v elipse). */
+  markEllipseDirty(cx: number, cy: number, rx: number, ry: number): void {
+    for (let row = 0; row < this.rows; row++) {
+      for (let col = 0; col < this.cols; col++) {
+        const dx = ((col + 0.5) * this.cellSize - cx) / rx;
+        const dy = ((row + 0.5) * this.cellSize - cy) / ry;
+        const i = row * this.cols + col;
+        if (dx * dx + dy * dy <= 1 && !this.dirty[i]) {
+          this.dirty[i] = 1;
+          this.dirtyCount++;
+        }
+      }
+    }
   }
 
   /** Vyčistí buňky v kruhu. Vrací aktuální podíl vyčištěného (0–1). */

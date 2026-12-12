@@ -18,6 +18,22 @@ describe('herní data', () => {
     expect(ROOMS.kitchen.tasks.map((t) => t.type).sort()).toEqual(['drag', 'scrub', 'sort']);
   });
 
+  it('obývák pokrývá cover, sort, drag a scrub', () => {
+    expect(ROOMS.livingroom.tasks.map((t) => t.type).sort()).toEqual(['cover', 'drag', 'scrub', 'sort']);
+  });
+
+  it('validátor odhalí chyby v obýváku (místa na gauči, nástroj)', () => {
+    const broken = structuredClone(ROOMS.livingroom) as RoomDef;
+    const pillows = broken.tasks.find((t) => t.id === 'pillows')!;
+    if (pillows.type === 'drag') pillows.targets[0].slots = [{ x: 2000, y: 450 }];
+    const vacuum = broken.tasks.find((t) => t.type === 'cover')!;
+    if (vacuum.type === 'cover') vacuum.tool.origin = [0.5, 3];
+    const errors = validateRoom(broken);
+    expect(errors.some((e) => e.includes('míst pro 3'))).toBe(true);
+    expect(errors.some((e) => e.includes('mimo cíl sofa'))).toBe(true);
+    expect(errors.some((e) => e.includes('origin'))).toBe(true);
+  });
+
   it('validátor odhalí chyby', () => {
     const broken = structuredClone(ROOMS.kitchen) as RoomDef;
     const drag = broken.tasks.find((t) => t.type === 'drag')!;

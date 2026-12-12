@@ -39,7 +39,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 |---|---|
 | `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta a stav hlasu |
 | `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
-| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy |
+| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`?room=livingroom` = obývák) |
 | `?mute` | bez zvuku a hlasu |
 | `?voice` | zapne mluvené komentáře – zatím jsou ve výchozím stavu utlumené, hrají jen zvukové efekty |
 | `?seed=42` | nepořádek pokaždé na stejném místě |
@@ -59,14 +59,14 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 npm test
 ```
 
-Unit testy (Vitest): postup a ukládání, měření umytí, validace herních dat, nápověda.
+Unit testy (Vitest): postup a ukládání, měření umytí a vysátí, validace herních dat, nápověda.
 
 ```bash
 npm run test:e2e
 ```
 
-E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň jen „prstem“
-(tažení, drhnutí), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
+E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň i obývák jen „prstem“
+(tažení, drhnutí, vysávání), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
 uložení postupu po znovuotevření, offline režim a manifest.
 
 ```bash
@@ -82,11 +82,14 @@ src/
   data/               ← OBSAH HRY (JSON), bez kódu
     house.json        mapa domu: místnosti, pořadí odemykání, samolepky
     rooms/kitchen.json úkoly kuchyně (pozice, cíle, hlasové věty)
+    rooms/livingroom.json úkoly obýváku
     types.ts          datový model
   tasks/              ← herní mechaniky, znovupoužitelné
     Task.ts           společný základ (nápověda, dokončení)
     DragTask.ts       drag + sort (přetahování na cíl / do více cílů)
-    ScrubTask.ts      scrub (drhnutí špíny)
+    ScrubTask.ts      scrub (drhnutí špíny, utírání prachu)
+    CoverTask.ts      cover (přejet celou plochu: vysávání koberce)
+    tool.ts           nástroj, se kterým se pracuje (houbička, prachovka, vysavač)
     registry.ts       typ z JSONu → komponenta
   scenes/             Boot → Title → Map → Room
   ui/                 lišta úkolů, ručička s nápovědou, efekty, tlačítka, mraky a maskot
@@ -103,7 +106,13 @@ tests/e2e/            Playwright
   Unit test `data.test.ts` hned zkontroluje, že JSON dává smysl (cíle existují, nic není mimo obrazovku, plochy ≥ 80 px).
   Cíl přetahování může mít `"behavior"`: `"lid"` = koš s víkem (předmět propadne dovnitř),
   `"appliance"` = spotřebič, který se po naplnění zavře a pustí (myčka; oslava místnosti počká),
-  bez něj předměty zůstanou vidět na cíli.
+  `"box"` = otevřená krabice (hračka zapadne dovnitř a kouká z ní),
+  bez něj předměty zůstanou vidět na cíli. `"slots"` = přesná místa, kam se předměty popořadě postaví
+  (polštáře na gauči).
+  - `scrub` a `cover` můžou mít `"tool"` (houbička, prachovka, vysavač): prst sám nic neumyje, dítě musí nástroj sebrat.
+    `"origin": [0.5, 0.92]` = kterým bodem obrázku nástroj čistí (vysavač hubicí dole). `scrub` má `"dirt"`:
+    `"grime"` (jídlo, bublinky) nebo `"dust"` (prach, obláčky). `cover` potřebuje texturu `<objekt>_dirt`
+    (zašpiněná vrstva přes celý objekt).
 - **Hlas:** každá věta je MP3 nahrávka v `public/audio/`. Syntéza řeči prohlížeče je jen záloha,
   protože na řadě zařízení (BlueStacks, tablety bez českého hlasu) vůbec nemluví.
   - Po změně nebo přidání textu přegeneruj nahrávky (Piper TTS, běží offline):

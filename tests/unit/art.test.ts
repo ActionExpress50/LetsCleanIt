@@ -5,9 +5,10 @@ import { UI } from '../../src/art/ui';
 import { BACKDROPS } from '../../src/art/backdrops';
 import { mix } from '../../src/art/paint';
 import { DW_ZONES, KITCHEN, PAN } from '../../src/art/kitchen';
+import { LIVINGROOM, LIVINGROOM_ART } from '../../src/art/livingroom';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node.
-const ART = { ...OBJECTS, ...UI, ...BACKDROPS };
+const ART = { ...OBJECTS, ...UI, ...BACKDROPS, ...LIVINGROOM_ART };
 
 describe('grafika', () => {
   for (const room of Object.values(ROOMS)) {
@@ -19,9 +20,18 @@ describe('grafika', () => {
           t.targets.forEach((x) => used.add(x.sprite));
           t.items.forEach((x) => used.add(x.sprite));
         }
-        if (t.type === 'scrub') used.add(t.object.sprite);
+        if (t.type === 'scrub') {
+          used.add(t.object.sprite);
+          used.add(t.dirt ?? 'grime');
+        }
+        if (t.type === 'cover') {
+          used.add(t.object.sprite);
+          used.add(`${t.object.sprite}_dirt`);
+        }
+        if ((t.type === 'scrub' || t.type === 'cover') && t.tool) used.add(t.tool.sprite);
       }
       expect([...used].filter((k) => !ART[k])).toEqual([]);
+      expect(ART[`room_${room.id}`]).toBeDefined();
     });
   }
 
@@ -31,7 +41,9 @@ describe('grafika', () => {
         if (t.type !== 'drag' && t.type !== 'sort') continue;
         for (const target of t.targets) {
           const need =
-            target.behavior === 'lid' ? ['_lid', '_inside'] : target.behavior === 'appliance' ? ['_door'] : [];
+            target.behavior === 'lid' ? ['_lid', '_inside']
+              : target.behavior === 'appliance' ? ['_door']
+                : target.behavior === 'box' ? ['_inside'] : [];
           expect(need.map((n) => target.sprite + n).filter((k) => !ART[k])).toEqual([]);
           // ze spotřebiče vyjde čisté nádobí (prádlo…)
           if (target.behavior === 'appliance') {
@@ -57,10 +69,40 @@ describe('grafika', () => {
     }
   });
 
+  it('obývák v datech sedí s kresbou (gauč, koberec, televize)', () => {
+    const room = ROOMS.livingroom;
+    const pillows = room.tasks.find((t) => t.id === 'pillows')!;
+    const vacuum = room.tasks.find((t) => t.id === 'vacuum')!;
+    const dust = room.tasks.find((t) => t.id === 'dust')!;
+    if (pillows.type !== 'drag' || vacuum.type !== 'cover' || dust.type !== 'scrub') throw new Error('špatné typy úkolů');
+    const sofa = pillows.targets[0];
+    const at = (o: { x: number; y: number; w: number; h: number }) => [o.x, o.y, o.w, o.h];
+    expect(at(sofa)).toEqual(at(LIVINGROOM.sofa));
+    expect(at(vacuum.object)).toEqual(at(LIVINGROOM.rug));
+    expect(at(dust.object)).toEqual(at(LIVINGROOM.tv));
+    for (const k of ['cx', 'cy', 'rx', 'ry'] as const) expect(dust.object.area?.[k]).toBeCloseTo(LIVINGROOM.tvDust[k], 2);
+    // televize stojí na skříňce
+    const c = LIVINGROOM.cabinet;
+    expect(LIVINGROOM.tv.y + LIVINGROOM.tv.h / 2).toBeCloseTo(c.y, -1);
+    expect(LIVINGROOM.tv.x).toBeGreaterThan(c.x);
+    expect(LIVINGROOM.tv.x).toBeLessThan(c.x + c.w);
+  });
+
+  it('cover: vrstva špíny má rozměr objektu', () => {
+    for (const room of Object.values(ROOMS)) {
+      for (const t of room.tasks) {
+        if (t.type !== 'cover') continue;
+        for (const key of [t.object.sprite, `${t.object.sprite}_dirt`]) {
+          expect([ART[key].w, ART[key].h]).toEqual([t.object.w, t.object.h]);
+        }
+      }
+    }
+  });
+
   it('scény mají svoje textury', () => {
     const needed = ['room_kitchen', 'bg_outdoor', 'house', 'cottage', 'mascot', 'mascot_blink', 'mascot_joy',
       'pan_clean', 'shadow', 'bubble', 'rays', 'cloud', 'bucket', 'grime', 'sparkle', 'confetti', 'brush',
-      'sponge', 'hand', 'home', 'lock', 'play', 'star'];
+      'sponge', 'hand', 'home', 'lock', 'play', 'star', 'dustpuff', 'crumbs'];
     expect(needed.filter((k) => !ART[k])).toEqual([]);
   });
 

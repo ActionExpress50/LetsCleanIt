@@ -45,8 +45,17 @@ export function validateRoom(room: RoomDef): string[] {
           const inTarget = Math.abs(z.x - t.x) <= t.w / 2 && Math.abs(z.y - t.y) <= t.h / 2;
           if (!inTarget) errors.push(`${where(task)}: zóna ${z.id} leží mimo cíl ${t.id}`);
         }
-        if (t.behavior !== undefined && !['open', 'lid', 'appliance'].includes(t.behavior)) {
+        if (t.behavior !== undefined && !['open', 'lid', 'appliance', 'box'].includes(t.behavior)) {
           errors.push(`${where(task)}: cíl ${t.id} má neznámé chování ${t.behavior}`);
+        }
+        if (t.slots) {
+          const into = task.items.filter((i) => i.target === t.id).length;
+          if (t.slots.length < into) errors.push(`${where(task)}: cíl ${t.id} má ${t.slots.length} míst pro ${into} předmětů`);
+          for (const s of t.slots) {
+            if (Math.abs(s.x - t.x) > t.w / 2 || Math.abs(s.y - t.y) > t.h / 2) {
+              errors.push(`${where(task)}: místo (${s.x}, ${s.y}) leží mimo cíl ${t.id}`);
+            }
+          }
         }
       }
       const usedTargets = new Set<string>();
@@ -61,11 +70,17 @@ export function validateRoom(room: RoomDef): string[] {
       if (task.items.length < 1) errors.push(`${where(task)}: chybí předměty`);
     }
 
-    if (task.type === 'scrub') {
+    if (task.type === 'scrub' || task.type === 'cover') {
       inside(task.object.x, task.object.y, 'objekt');
       if (task.threshold <= 0 || task.threshold > 1) errors.push(`${where(task)}: threshold musí být v (0, 1]`);
       if (task.object.w < MIN_TOUCH || task.object.h < MIN_TOUCH) errors.push(`${where(task)}: objekt je menší než ${MIN_TOUCH} px`);
+      if (task.tool) {
+        inside(task.tool.x, task.tool.y, 'nástroj');
+        const [ox, oy] = task.tool.origin ?? [0.5, 0.5];
+        if (ox < 0 || ox > 1 || oy < 0 || oy > 1) errors.push(`${where(task)}: origin nástroje musí být v [0, 1]`);
+      }
     }
+    if (task.type === 'cover' && !task.tool) errors.push(`${where(task)}: cover potřebuje nástroj`);
   }
   return errors;
 }

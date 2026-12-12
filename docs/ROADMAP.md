@@ -29,7 +29,8 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 
 - **RoomScene** je jedna obecná scéna. Z JSONu vytvoří lištu úkolů a pro každý úkol komponentu podle `type`.
 - **Task** (abstraktní): `create()`, `getHint()`, `forceComplete()`, `describe()`; hlásí `onActivity` a `onComplete`.
-- **Mechaniky** jsou samostatné třídy: `DragTask` (drag i sort), `ScrubTask`. Další typy přibydou jako nové třídy.
+- **Mechaniky** jsou samostatné třídy: `DragTask` (drag i sort), `ScrubTask`, `CoverTask`. Další typy přibydou jako nové třídy.
+  Nástroj (houbička, prachovka, vysavač) je společný `ToolView`.
 - **core/** neobsahuje Phaser, proto se dá testovat v Node: `progress`, `coverage` (měření umytí/vysátí),
   `idle` (nápověda), `validate` (kontrola dat), `random` (nepořádek s „semínkem“).
 
@@ -83,11 +84,14 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 - Případně „magnet“: předmět blízko správného cíle se přitáhne sám
 - Hlasitost hudby/hlasu, jemná podkresová hudba
 
-## Fáze 3: Nové mechaniky a místnosti ⬜
+## Fáze 3: Nové mechaniky a místnosti 🟡
 
-- `cover`: vysávání / zametání / hrabání (využije `CoverageGrid.markAllDirty`)
-- `hold`: podrž prst, něco se plní (konev, vana, pumpička)
-- Obývák (cover, sort, drag, scrub)
+- ✅ `cover`: vysávání koberce vysavačem (měří se celá elipsa koberce, `CoverageGrid.markEllipseDirty`);
+  stejná mechanika poslouží pro zametání a hrabání listí
+- ⬜ `hold`: podrž prst, něco se plní (konev, vana, pumpička)
+- ✅ **Obývák**: hračky do krabic podle barvy (`sort`, krabice `box`), polštáře na gauč (`drag` s místy `slots`),
+  prachovkou utřít prach z televize (`scrub` s `dirt: dust`), vysát koberec (`cover`). Odemkne se po kuchyni.
+  - ⬜ Otestovat s dcerou: pozná barvy krabic? Nebaví vysávání moc dlouho? (→ `threshold`, `brushRadius` v JSONu)
 - Zahrada (hold, drag, cover, count), velká odměna na konci
 - Pak: `sequence` (ustlat postel), `count` (prostřít pro 4), Koupelna, Dětský pokoj, Prádelna, Garáž
 

@@ -3,6 +3,7 @@ import type { DropTarget, DropZone } from '../data/types';
 import { sfx } from '../core/audio';
 import { BIN_HINGE, BIN_SCALE } from '../art/objects';
 import { DW_DOOR } from '../art/kitchen';
+import { BOX_RIM } from '../art/livingroom';
 import { bubbles, sparkleBurst, steam } from '../ui/effects';
 
 type Img = Phaser.GameObjects.Image;
@@ -51,12 +52,18 @@ export class OpenTarget extends TargetView {
   }
 
   hover(on: boolean, _zone?: string): void {
-    this.img.setScale(on ? 1.05 : 1);
+    // velký cíl (gauč) se nafoukne méně, ať "neuskočí"
+    this.img.setScale(on ? 1 + Math.min(0.05, 12 / this.def.w) : 1);
   }
 
-  /** Pozice "uvnitř" cíle – předměty se skládají vedle sebe, ať je vidět, že tam jsou. */
-  protected slot(_img: Img, _zone: string): { x: number; y: number; scale: number } {
+  /**
+   * Pozice "uvnitř" cíle: místa z dat (`slots`, polštáře na gauči) popořadě,
+   * jinak se předměty skládají vedle sebe, ať je vidět, že tam jsou.
+   */
+  protected slot(img: Img, _zone: string): { x: number; y: number; scale: number; angle?: number } {
     const i = this.placed.length;
+    const fixed = this.def.slots?.[i];
+    if (fixed) return { x: fixed.x, y: fixed.y, scale: fixed.scale ?? (img.getData('scale') as number) ?? 1, angle: fixed.angle };
     const col = i % 3;
     const row = Math.floor(i / 3) % 2;
     const { x, y, w, h } = this.def;
@@ -72,7 +79,7 @@ export class OpenTarget extends TargetView {
       x: slot.x,
       y: slot.y,
       scale: slot.scale,
-      angle: 0,
+      angle: slot.angle ?? 0,
       duration: 250,
       ease: 'Back.easeOut',
       onComplete: () => img.setDepth(10),
@@ -351,6 +358,75 @@ export class LidTarget extends TargetView {
   }
 }
 
+/**
+ * Otevřená krabice na hračky. Vrstvy: zadní stěna a dno `<sprite>_inside` (4) < hračka (5)
+ * < přední stěna `<sprite>` (6). Hračka zapadne dovnitř a kouká horní půlkou, ať dítě vidí,
+ * co v krabici už je. `BOX_RIM` = kde je horní hrana přední stěny (zlomek výšky textury).
+ */
+export class BoxTarget extends TargetView {
+  private front: Img;
+  private back: Img;
+  private count = 0;
+  private hovered = false;
+  private hoverTween: Phaser.Tweens.Tween | null = null;
+  private readonly expected: number;
+
+  constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
+    super(scene, def);
+    this.back = scene.add.image(def.x, def.y, `${def.sprite}_inside`).setDepth(4);
+    this.front = scene.add.image(def.x, def.y, def.sprite).setDepth(6);
+    this.expected = Math.max(1, expected[def.id] ?? 1);
+  }
+
+  /** Krabice chytá i kousek nad sebou: hračka se do ní pouští shora. */
+  contains(x: number, y: number): boolean {
+    const { x: tx, y: ty, w, h } = this.def;
+    return Math.abs(x - tx) <= w / 2 + 10 && y >= ty - h / 2 - 50 && y <= ty + h / 2 + 10;
+  }
+
+  hover(on: boolean): void {
+    if (on === this.hovered) return;
+    this.hovered = on;
+    const s = on ? 1.06 : 1;
+    // jen vlastní tween velikosti, ať se nezastaví poskočení krabice
+    this.hoverTween?.stop();
+    this.hoverTween = this.scene.tweens.add({ targets: [this.front, this.back], scale: s, duration: 120, ease: 'Sine.easeOut' });
+  }
+
+  private hop(): void {
+    const y = this.def.y;
+    this.scene.tweens.add({ targets: [this.front, this.back], y: { from: y, to: y - 8 }, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+  }
+
+  accept(img: Img, _zone: string): void {
+    this.hover(false);
+    const { scene } = this;
+    const i = this.count++;
+    const n = this.expected;
+    const w = this.front.width;
+    const rim = this.def.y - this.front.height / 2 + this.front.height * BOX_RIM;
+    // hračky vedle sebe přes šířku otvoru, každá zmenšená tak, aby se vešla
+    const base = (img.getData('scale') as number) ?? 1;
+    const fit = Math.min(base * 0.85, ((w * 0.8) / n / img.width) * 1.25);
+    const x = this.def.x - w * 0.4 + (w * 0.8 * (i + 0.5)) / n;
+    // nad okraj kouká asi dvě třetiny hračky
+    const y = rim - img.height * fit * 0.18;
+    const angle = (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
+    img.setDepth(5);
+    scene.tweens.chain({
+      targets: img,
+      tweens: [
+        { x, y: rim - img.height * fit * 0.6, scale: fit, angle, duration: 180, ease: 'Sine.easeOut' },
+        { y, duration: 200, ease: 'Quad.easeIn', onStart: () => sfx.drop() },
+      ],
+      onComplete: () => {
+        sparkleBurst(scene, x, rim, 10);
+        this.hop();
+      },
+    });
+  }
+}
+
 /** `expected`: kolik předmětů patří do které zóny (pro rozestupy v koši). */
 export function createTarget(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number> = {}): TargetView {
   switch (def.behavior) {
@@ -359,6 +435,9 @@ export function createTarget(scene: Phaser.Scene, def: DropTarget, expected: Rec
       return new OpenTarget(scene, def);
     case 'appliance':
       return new ApplianceTarget(scene, def, expected);
+    case 'box':
+      if (scene.textures.exists(`${def.sprite}_inside`)) return new BoxTarget(scene, def, expected);
+      return new OpenTarget(scene, def);
     default:
       return new OpenTarget(scene, def);
   }
