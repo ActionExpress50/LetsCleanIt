@@ -7,10 +7,9 @@ import {
   rrect, rshade, shine, vshade,
 } from './paint';
 import type { ArtDef } from './types';
-import { KITCHEN_ART, PAN } from './kitchen';
+import { KITCHEN_ART } from './kitchen';
 
 const STEEL = '#c3ced8';
-const DARK_WOOD = '#9c6435';
 const BLUE = '#5aa9e6';
 const RED = '#e8574f';
 const YELLOW = '#ffd23f';
@@ -118,33 +117,6 @@ function miniBin(ctx: Ctx, x: number, color: string): void {
   paint(ctx, vshade(ctx, lighten(color, 0.1), 24, 38), { line: 4 });
   circle(ctx, x + 22, 68, 12);
   paint(ctx, 'rgba(255,255,255,0.9)', { line: false });
-}
-
-function panBase(ctx: Ctx): void {
-  // rukojeť
-  rrect(ctx, 196, 70, 100, 28, 14);
-  paint(ctx, vshade(ctx, DARK_WOOD, 70, 98, 0.3), { line: 6 });
-  circle(ctx, 276, 84, 6);
-  paint(ctx, '#4a2e17', { line: false });
-  rrect(ctx, 186, 76, 22, 16, 5);
-  paint(ctx, vshade(ctx, '#5c636b', 76, 92), { line: 4 });
-  // pánev
-  ellipse(ctx, 105, 85, 100, 80);
-  paint(ctx, rshade(ctx, '#3a3f45', 105, 85, 100, 0.35), { line: 6 });
-  ellipse(ctx, 105, 89, 82, 63);
-  const g = ctx.createRadialGradient(90, 75, 10, 105, 89, 85);
-  g.addColorStop(0, '#727a83');
-  g.addColorStop(1, '#40464d');
-  paint(ctx, g, { line: 3, stroke: 'rgba(0,0,0,0.35)' });
-  // odlesk na okraji
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(105, 85, 92, 72, 0, Math.PI * 1.05, Math.PI * 1.45);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.restore();
 }
 
 function sparkleStar(ctx: Ctx, x: number, y: number, r: number, color = '#ffffff'): void {
@@ -317,7 +289,7 @@ export const OBJECTS: Record<string, ArtDef> = {
     // odloupnuté víčko
     rrect(ctx, 5, 10, 90, 14, 5);
     paint(ctx, vshade(ctx, '#d7dee5', 10, 24, 0.35), { line: 4 });
-    poly(ctx, [[66, 12], [94, 0], [96, 14], [80, 16]], 3);
+    poly(ctx, [[66, 13], [93, 4], [95, 17], [80, 18]], 3);
     paint(ctx, vshade(ctx, '#eef2f6', 0, 16, 0.3), { line: 3.5 });
     shine(ctx, 18, 30, 5, 50, 0.6);
   } },
@@ -420,35 +392,6 @@ export const OBJECTS: Record<string, ArtDef> = {
     shine(ctx, 16, 44, 5, 30, 0.6);
   } },
 
-  pan: { w: PAN.w, h: PAN.h, draw: (ctx) => {
-    ctx.scale(PAN.sx, PAN.sy);
-    panBase(ctx);
-  } },
-
-  /** Umytá pánev: lesk a úsměv (vymění se po dokončení drhnutí). */
-  pan_clean: { w: PAN.w, h: PAN.h, draw: (ctx) => {
-    ctx.scale(PAN.sx, PAN.sy);
-    panBase(ctx);
-    // obličej světlými barvami, ať je na tmavé pánvi vidět
-    for (const sx of [-1, 1]) {
-      circle(ctx, 105 + sx * 24, 80, 11);
-      paint(ctx, '#ffffff', { line: false });
-      circle(ctx, 105 + sx * 24 + 2, 82, 6);
-      paint(ctx, '#2b2b2b', { line: false });
-      circle(ctx, 105 + sx * 24, 79, 2.4);
-      paint(ctx, '#ffffff', { line: false });
-      ellipse(ctx, 105 + sx * 44, 98, 10, 6);
-      paint(ctx, 'rgba(255,130,140,0.65)', { line: false });
-    }
-    ctx.beginPath();
-    ctx.arc(105, 96, 18, Math.PI * 0.15, Math.PI * 0.85);
-    outline(ctx, 5, '#ffffff');
-    gloss(ctx, 70, 60, 22, 9, 0.35);
-    sparkleStar(ctx, 150, 50, 12);
-    sparkleStar(ctx, 52, 118, 8);
-    sparkleStar(ctx, 168, 118, 7);
-  } },
-
   /** Vodní vír v kolečku na dvířkách – točí se, když myčka myje. */
   swirl: { w: 64, h: 64, draw: (ctx) => {
     circle(ctx, 32, 32, 29);
@@ -496,7 +439,7 @@ export const OBJECTS: Record<string, ArtDef> = {
   bin_paper_inside: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'inside') },
 
   bins: { w: 110, h: 110, draw: (ctx) => {
-    miniBin(ctx, 6, YELLOW);
-    miniBin(ctx, 60, PAPER_BLUE);
+    miniBin(ctx, 8, YELLOW);
+    miniBin(ctx, 58, PAPER_BLUE);
   } },
 };

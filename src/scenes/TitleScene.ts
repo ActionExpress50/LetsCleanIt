@@ -24,7 +24,7 @@ export class TitleScene extends Phaser.Scene {
     this.add.image(905, 664, 'cottage').setOrigin(0.5, 1).setScale(0.95);
 
     const title = this.add
-      .text(DESIGN_W / 2, 210, 'Pomocníček doma', {
+      .text(DESIGN_W / 2, 210, 'Malý pomocníček', {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '84px',
         fontStyle: 'bold',

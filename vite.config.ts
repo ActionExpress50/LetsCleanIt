@@ -16,7 +16,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.svg'],
       manifest: {
-        name: 'Pomocníček doma',
+        name: 'Malý pomocníček',
         short_name: 'Pomocníček',
         description: 'Dětská hra o uklízení domu',
         lang: 'cs',

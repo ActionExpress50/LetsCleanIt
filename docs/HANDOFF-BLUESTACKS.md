@@ -15,7 +15,7 @@ Předchozí session běžela v cloudu a k BlueStacks se nedostala. Tenhle dokume
 
 ## Kontext projektu
 
-- Hra **Pomocníček doma**: dítě uklízí místnosti domu. Neumí číst, takže vše je obrázkem a hlasem (česky).
+- Hra **Malý pomocníček**: dítě uklízí místnosti domu. Neumí číst, takže vše je obrázkem a hlasem (česky).
   Žádné prohrávání, časové limity, reklamy. Detaily v `docs/KONCEPT.md`.
 - Repo: https://github.com/ActionExpress50/LetsCleanIt (veřejné), větev `main` se sama nasazuje.
 - **Hra běží na:** https://actionexpress50.github.io/LetsCleanIt/

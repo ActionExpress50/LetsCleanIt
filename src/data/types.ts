@@ -78,7 +78,11 @@ export interface DragTaskDef extends TaskBase {
 
 export interface ScrubTaskDef extends TaskBase {
   type: 'scrub';
-  object: Placed & { w: number; h: number };
+  /**
+   * `area` = kde je špína: elipsa jako zlomky šířky a výšky objektu (vnitřek pánve).
+   * Bez ní levé ~2/3 objektu (stará kulatá pánev).
+   */
+  object: Placed & { w: number; h: number; area?: { cx: number; cy: number; rx: number; ry: number } };
   /** Kolik špíny (0–1) musí zmizet, aby byl úkol splněný. */
   threshold: number;
   brushRadius?: number;

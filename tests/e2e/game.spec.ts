@@ -258,3 +258,30 @@ test('manifest umožní přidat na plochu', async ({ page, request }) => {
   expect(manifest.display).toBe('fullscreen');
   expect(manifest.icons.length).toBeGreaterThan(0);
 });
+
+test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
+  // Neprůhledný pixel na okraji = kresba přesahuje texturu a je useknutá (madlo kbelíku,
+  // ruka Pomocníčka, pánev na nálepce…). Výjimky vyplňují celou plochu záměrně.
+  const fullBleed = ['room_kitchen', 'bg_outdoor', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush'];
+  await page.goto('/?mute');
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  const clipped = await page.evaluate((skip) => {
+    const tm = window.__pomocnicek!.game.textures;
+    const out: string[] = [];
+    for (const key of tm.getTextureKeys()) {
+      const src = tm.get(key).getSourceImage();
+      // UUID = textura, kterou si Phaser vyrobí sám (text, render texture), ne naše kresba
+      const generated = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(key);
+      if (generated || skip.includes(key) || !(src instanceof HTMLCanvasElement)) continue;
+      const { width: w, height: h } = src;
+      const d = src.getContext('2d')!.getImageData(0, 0, w, h).data;
+      const opaque = (x: number, y: number) => d[(y * w + x) * 4 + 3] > 200;
+      let edge = false;
+      for (let x = 0; x < w && !edge; x++) edge = opaque(x, 0) || opaque(x, h - 1);
+      for (let y = 0; y < h && !edge; y++) edge = opaque(0, y) || opaque(w - 1, y);
+      if (edge) out.push(key);
+    }
+    return out;
+  }, fullBleed);
+  expect(clipped).toEqual([]);
+});

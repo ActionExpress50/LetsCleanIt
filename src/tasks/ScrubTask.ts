@@ -42,18 +42,21 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     // Fleky špíny – uvnitř elipsy pánve (levá ~2/3 obrázku), nikdy přes rukojeť.
     // Kreslí se razítkem textury `grime` (poloměr ~28 px), měří se jako kruh o poloměru r.
     const spots = this.def.dirtSpots ?? 12;
-    // fleky jsou navržené pro pánev 300×170, menší pánev = menší fleky
-    const k = o.h / 170;
-    const cx = o.w * 0.35;
-    const cy = o.h / 2;
+    const area = o.area ?? { cx: 0.35, cy: 0.5, rx: 0.26, ry: 0.36 };
+    // fleky jsou navržené pro pánev 300 px širokou; na ploché (zboku viděné) pánvi se zploští
+    const k = o.w / 300;
+    const flat = Math.min(1, (area.ry * o.h) / (area.rx * o.w));
+    const cx = o.w * area.cx;
+    const cy = o.h * area.cy;
     for (let i = 0; i < spots; i++) {
       const a = this.rng() * Math.PI * 2;
       const d = Math.sqrt(this.rng()) * 0.75;
-      const x = cx + Math.cos(a) * d * o.w * 0.26;
-      const y = cy + Math.sin(a) * d * o.h * 0.36;
+      const x = cx + Math.cos(a) * d * o.w * area.rx;
+      const y = cy + Math.sin(a) * d * o.h * area.ry;
       const r = (14 + this.rng() * 14) * k;
-      this.dirt.stamp('grime', `g${i % 3}`, x, y, { scale: (r * 1.08) / 28, angle: this.rng() * 360 });
-      this.grid.markDirty(x, y, r);
+      const s = (r * 1.08) / 28;
+      this.dirt.stamp('grime', `g${i % 3}`, x, y, { scaleX: s, scaleY: s * flat, angle: (this.rng() - 0.5) * 30 });
+      this.grid.markDirty(x, y, r * (1 + flat) / 2);
     }
 
     // Štětec pro gumování – kruh o poloměru brushRadius, vykreslený se středem v bodě dotyku.
