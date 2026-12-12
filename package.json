@@ -2,7 +2,7 @@
   "name": "lets-clean-it",
   "private": true,
   "version": "0.1.0",
-  "description": "Pomocníček doma – dětská hra o uklízení (PWA, Phaser 3)",
+  "description": "Malý pomocníček – dětská hra o uklízení (PWA, Phaser 3)",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

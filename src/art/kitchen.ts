@@ -13,7 +13,7 @@ import type { ArtDef } from './types';
 /** Rozvržení linky v návrhových souřadnicích 1280×800. */
 export const KITCHEN = {
   /** pravý konec linky */
-  counterRight: 960,
+  counterRight: 975,
   /** zadní a přední hrana pracovní desky (deska je vidět shora) */
   topBack: 360,
   topFront: 450,
@@ -63,10 +63,14 @@ function sparkle(ctx: Ctx, x: number, y: number, r: number): void {
 /** Talíř ležící na desce: elipsa (vidět trochu shora) se spodním okrajem. */
 function plateFlat(ctx: Ctx, clean: boolean): void {
   softShadow(ctx, 52, 42, 48, 12, 0.3);
-  ellipse(ctx, 52, 34, 47, 22);
-  paint(ctx, '#c9d6e3', { line: 4 });
-  ellipse(ctx, 52, 29, 48, 22);
-  paint(ctx, vshade(ctx, '#f7f9fc', 7, 51, 0.12), { line: 4 });
+  // Jedna elipsa s jedním obrysem. (Spodní okraj jako druhá elipsa dělal dole
+  // zdvojenou čáru, stejně jako dřív tlačítko domečku.) Tloušťku naznačí stín uvnitř.
+  ellipse(ctx, 52, 30, 48, 22);
+  const rim = ctx.createLinearGradient(0, 8, 0, 52);
+  rim.addColorStop(0, '#ffffff');
+  rim.addColorStop(0.75, '#eef3f8');
+  rim.addColorStop(1, '#c9d6e3');
+  paint(ctx, rim, { line: 4 });
   ellipse(ctx, 52, 31, 30, 13);
   const g = ctx.createLinearGradient(0, 18, 0, 44);
   g.addColorStop(0, '#dbe4ee');
@@ -227,8 +231,77 @@ function dishwasherDoor(ctx: Ctx): void {
 
 // ---------- pánev ----------
 
-/** Pánev ležící na desce, vidět trochu shora. Kreslí se v rozměru 300×170 a zmenší se. */
-export const PAN = { w: 210, h: 106, sx: 0.7, sy: 0.625 } as const;
+/**
+ * Pánev ležící na desce, vidět trochu shora – stejně jako talíře: okraj je plochá elipsa
+ * (poměr výšky a šířky jako u talíře), pod ním je vidět bok pánve, rukojeť míří doprava.
+ * `area` = vnitřek pánve (kde je špína) jako zlomky šířky a výšky textury.
+ */
+export const PAN = {
+  w: 230,
+  h: 96,
+  area: { cx: 80 / 230, cy: 43 / 96, rx: 60 / 230, ry: 23 / 96 },
+} as const;
+
+function panSide(ctx: Ctx, clean: boolean): void {
+  const cx = 80;
+  const rimY = 40;
+  const rx = 74;
+  const ry = 32;
+  const wall = 16;
+  softShadow(ctx, cx + 8, rimY + wall + ry - 6, rx + 10, 12, 0.3);
+  // rukojeť (za pánví, ať spoj zakryje bok)
+  ctx.save();
+  ctx.translate(cx + rx - 6, rimY + 6);
+  ctx.rotate(-0.16);
+  rrect(ctx, 6, -9, 78, 18, 9);
+  paint(ctx, vshade(ctx, '#9c6435', -9, 9, 0.3), { line: 5 });
+  circle(ctx, 70, 0, 4.5);
+  paint(ctx, '#4a2e17', { line: false });
+  rrect(ctx, -4, -7, 20, 14, 4);
+  paint(ctx, vshade(ctx, '#5c636b', -7, 7), { line: 3.5 });
+  ctx.restore();
+  // bok pánve: od okraje dolů o tloušťku stěny
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, rimY);
+  ctx.lineTo(cx - rx, rimY + wall);
+  ctx.ellipse(cx, rimY + wall, rx, ry, 0, Math.PI, 0, true);
+  ctx.lineTo(cx + rx, rimY);
+  ctx.ellipse(cx, rimY, rx, ry, 0, 0, Math.PI, true);
+  ctx.closePath();
+  paint(ctx, vshade(ctx, '#3a3f45', rimY, rimY + wall + ry, 0.3), { line: 5 });
+  // horní okraj a vnitřek
+  ellipse(ctx, cx, rimY, rx, ry);
+  paint(ctx, '#50575e', { line: 5 });
+  ellipse(ctx, cx, rimY + 3, rx - 12, ry - 9);
+  const g = ctx.createLinearGradient(0, rimY - ry + 9, 0, rimY + ry - 6);
+  g.addColorStop(0, '#3f454c');
+  g.addColorStop(1, '#727a83');
+  paint(ctx, g, { line: 2.5, stroke: 'rgba(0,0,0,0.4)' });
+  // odlesk na okraji
+  ctx.beginPath();
+  ctx.ellipse(cx, rimY, rx - 5, ry - 4, 0, Math.PI * 1.05, Math.PI * 1.5);
+  outline(ctx, 4, 'rgba(255,255,255,0.35)');
+  if (!clean) return;
+  // umytá pánev se usměje (obličej na dně, zploštělý jako dno)
+  ctx.save();
+  ctx.translate(cx, rimY + 4);
+  ctx.scale(1, 0.62);
+  for (const sx of [-1, 1]) {
+    circle(ctx, sx * 18, -6, 8);
+    paint(ctx, '#ffffff', { line: false });
+    circle(ctx, sx * 18 + 1.5, -4.5, 4.5);
+    paint(ctx, '#2b2b2b', { line: false });
+    ellipse(ctx, sx * 33, 8, 7, 4.5);
+    paint(ctx, 'rgba(255,130,140,0.65)', { line: false });
+  }
+  ctx.beginPath();
+  ctx.arc(0, 4, 13, Math.PI * 0.15, Math.PI * 0.85);
+  outline(ctx, 4, '#ffffff');
+  ctx.restore();
+  gloss(ctx, cx - 30, rimY - 12, 16, 5, 0.35, -0.1);
+  sparkle(ctx, cx + 44, rimY - 14, 9);
+  sparkle(ctx, cx - 48, rimY + 14, 6);
+}
 
 // ---------- pozadí ----------
 
@@ -376,6 +449,8 @@ export const KITCHEN_ART: Record<string, ArtDef> = {
   plate_rack_clean: { w: 36, h: 104, draw: (ctx) => plateRack(ctx, true) },
   spoon: { w: 50, h: 120, draw: (ctx) => spoon(ctx, false) },
   spoon_clean: { w: 50, h: 120, draw: (ctx) => spoon(ctx, true) },
+  pan: { w: PAN.w, h: PAN.h, draw: (ctx) => panSide(ctx, false) },
+  pan_clean: { w: PAN.w, h: PAN.h, draw: (ctx) => panSide(ctx, true) },
   dishwasher: { w: 250, h: 176, draw: dishwasherInside },
   dishwasher_flap: { w: 250, h: 56, draw: dishwasherFlap },
   dishwasher_door: { w: 250, h: 176, draw: dishwasherDoor },

@@ -4,7 +4,7 @@ import { OBJECTS } from '../../src/art/objects';
 import { UI } from '../../src/art/ui';
 import { BACKDROPS } from '../../src/art/backdrops';
 import { mix } from '../../src/art/paint';
-import { DW_ZONES, KITCHEN } from '../../src/art/kitchen';
+import { DW_ZONES, KITCHEN, PAN } from '../../src/art/kitchen';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node.
 const ART = { ...OBJECTS, ...UI, ...BACKDROPS };
@@ -70,6 +70,10 @@ describe('grafika', () => {
         if (t.type !== 'scrub') continue;
         const art = ART[t.object.sprite];
         expect([art.w, art.h]).toEqual([t.object.w, t.object.h]);
+        // špína leží uvnitř nakreslené pánve
+        if (t.object.sprite === 'pan') {
+          for (const k of ['cx', 'cy', 'rx', 'ry'] as const) expect(t.object.area?.[k]).toBeCloseTo(PAN.area[k], 2);
+        }
       }
     }
   });

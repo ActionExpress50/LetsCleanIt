@@ -1,4 +1,4 @@
-# Dětská hra na tablet – „Pomocníček doma“ (pracovní název)
+# Dětská hra na tablet – „Malý pomocníček“
 
 Koncept a zadání prvního prototypu. Dokument slouží jako vstup pro implementaci v Claude Code.
 

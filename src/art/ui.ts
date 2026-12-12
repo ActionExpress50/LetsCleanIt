@@ -30,7 +30,7 @@ function mascot(ctx: Ctx, pose: 'idle' | 'blink' | 'joy'): void {
   // ruce (za tělem)
   const arms: [number, number, number, number][] =
     pose === 'joy'
-      ? [[44, 120, 10, 70], [156, 120, 190, 70]]
+      ? [[44, 120, 22, 70], [156, 120, 178, 70]] // ruce nahoře, ruka celá v textuře (200 px)
       : [[44, 122, 12, 82], [156, 126, 184, 160]];
   for (const [x0, y0, x1, y1] of arms) {
     ctx.beginPath();

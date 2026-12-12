@@ -37,8 +37,11 @@
       "type": "scrub",
       "icon": "pan",
       "voice": { "text": "Pánev do myčky nesmí. Vezmi houbičku a umyj ji!" },
-      "object": { "sprite": "pan", "x": 845, "y": 404, "w": 210, "h": 106 },
-      "tool": { "sprite": "sponge", "x": 736, "y": 368, "scale": 0.6 },
+      "object": {
+        "sprite": "pan", "x": 860, "y": 404, "w": 230, "h": 96,
+        "area": { "cx": 0.348, "cy": 0.448, "rx": 0.261, "ry": 0.24 }
+      },
+      "tool": { "sprite": "sponge", "x": 732, "y": 368, "scale": 0.6 },
       "threshold": 0.9,
       "brushRadius": 20,
       "dirtSpots": 12
