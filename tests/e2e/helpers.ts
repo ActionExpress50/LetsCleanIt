@@ -45,6 +45,27 @@ export async function scrub(page: Page, center: Pt, w: number, h: number, step =
   await page.mouse.up();
 }
 
+/** Sebere nástroj (houbičku) v `tool` a klikatě s ním drhne přes obdélník, pak ho pustí. */
+export async function scrubWith(page: Page, tool: Pt, center: Pt, w: number, h: number, step = 14): Promise<void> {
+  const box = (await page.locator('canvas').boundingBox())!;
+  const s = box.width / 1280;
+  const P = (x: number, y: number) => ({ x: box.x + x * s, y: box.y + y * s });
+  const a = P(tool.x, tool.y);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 5, a.y + 5, { steps: 2 });
+  let leftToRight = true;
+  for (let y = center.y - h / 2; y <= center.y + h / 2; y += step) {
+    const start = P(leftToRight ? center.x - w / 2 : center.x + w / 2, y);
+    const end = P(leftToRight ? center.x + w / 2 : center.x - w / 2, y);
+    await page.mouse.move(start.x, start.y, { steps: 3 });
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+    leftToRight = !leftToRight;
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+}
+
 export type RoomInfo = {
   room: string;
   celebrated: boolean;

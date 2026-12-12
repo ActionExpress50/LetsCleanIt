@@ -32,18 +32,33 @@ export interface Placed {
  */
 export type TargetBehavior = 'open' | 'lid' | 'appliance';
 
+/** Část cíle, kam patří jen některé předměty (koše v myčce: talíře dolů, hrnky nahoru). */
+export interface DropZone {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface DropTarget extends Placed {
   id: string;
   /** Velikost "přistávací" plochy pro předměty. */
   w: number;
   h: number;
   behavior?: TargetBehavior;
+  /** Přesná místa uvnitř cíle. Předmět pak míří na id zóny, ne na id cíle. */
+  zones?: DropZone[];
 }
 
 export interface DragItem extends Placed {
   id: string;
-  /** id cílového místa, kam předmět patří */
+  /** id cílového místa (nebo zóny cíle), kam předmět patří */
   target: string;
+  /** zmenšení obrázku (předměty mají odpovídat velikosti kuchyně) */
+  scale?: number;
+  /** natočení ve stupních (vidlička ležící na boku) */
+  angle?: number;
 }
 
 interface TaskBase {
@@ -69,6 +84,11 @@ export interface ScrubTaskDef extends TaskBase {
   brushRadius?: number;
   /** Počet fleků špíny. */
   dirtSpots?: number;
+  /**
+   * Čím se drhne (houbička). Když je zadaný, prst sám nic neumyje: dítě musí houbičku
+   * sebrat a drhnout s ní. Po puštění se houbička vrátí na své místo.
+   */
+  tool?: Placed & { scale?: number };
 }
 
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */

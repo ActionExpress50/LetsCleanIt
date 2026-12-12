@@ -1,12 +1,13 @@
 /**
  * Velká pozadí (1280×800): kuchyň, venku (úvod + mapa) a dům na mapě.
- * Pozadí kuchyně počítá s rozmístěním dekorací z kitchen.json (dřez, linka, police).
+ * Pozadí kuchyně kreslí i linku s dřezem (rozvržení v `kitchen.ts`).
  */
 import {
   type Ctx, blob, circle, clipped, darken, ellipse, gloss, lighten, outline, paint, poly, rand, rrect, rshade, shine,
   vshade,
 } from './paint';
 import { heart } from './objects';
+import { KITCHEN, kitchenCounter, kitchenUpper } from './kitchen';
 import type { ArtDef } from './types';
 
 const W = 1280;
@@ -202,11 +203,12 @@ function mix3(base: string, t: number): string {
 
 function kitchen(ctx: Ctx): void {
   const wall = '#fbe3b8';
+  const K = KITCHEN;
   // zeď s jemnými proužky
-  ctx.fillStyle = vshade(ctx, wall, 0, 580, 0.12);
-  ctx.fillRect(0, 0, W, 580);
+  ctx.fillStyle = vshade(ctx, wall, 0, K.floorSeam, 0.12);
+  ctx.fillRect(0, 0, W, K.floorSeam);
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  for (let x = 0; x < W; x += 48) ctx.fillRect(x, 0, 20, 580);
+  for (let x = 0; x < W; x += 48) ctx.fillRect(x, 0, 20, K.floorSeam);
   // stín u stropu
   const top = ctx.createLinearGradient(0, 0, 0, 60);
   top.addColorStop(0, 'rgba(120,80,40,0.18)');
@@ -214,64 +216,20 @@ function kitchen(ctx: Ctx): void {
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, 60);
 
-  // obložení spodní části zdi
-  ctx.fillStyle = vshade(ctx, '#f3cf9a', 470, 580, 0.1);
-  ctx.fillRect(0, 470, W, 110);
-  ctx.fillStyle = 'rgba(150,95,45,0.18)';
-  for (let x = 20; x < W; x += 56) ctx.fillRect(x, 476, 3, 104);
-  rrect(ctx, -10, 462, W + 20, 14, 5);
-  paint(ctx, vshade(ctx, '#e0a45c', 462, 476), { line: 4 });
+  // okno nad dřezem, hodiny, obrázek od dítěte
+  const sinkCx = K.sink.x + K.sink.w / 2;
+  kitchenWindow(ctx, sinkCx - 105, 164, 210, 86);
+  clock(ctx, 1010, 120, 50);
+  drawing(ctx, 1090, 230, 140, 118);
 
-  // obklad za dřezem
-  const tx = 356;
-  const ty = 150;
-  const tw = 492;
-  const th = 340;
-  rrect(ctx, tx, ty, tw, th, 8);
-  paint(ctx, '#e4f4f0', { line: 5 });
-  clipped(ctx, () => rrect(ctx, tx, ty, tw, th, 8), () => {
-    const s = 41;
-    for (let row = 0; row * s < th; row++) {
-      for (let col = 0; col * s < tw; col++) {
-        const x = tx + col * s;
-        const y = ty + row * s;
-        const alt = (row + col) % 2 === 0;
-        rrect(ctx, x + 2, y + 2, s - 4, s - 4, 5);
-        ctx.fillStyle = alt ? '#ffffff' : '#cdeee6';
-        ctx.fill();
-        gloss(ctx, x + 12, y + 10, 7, 3, alt ? 0.6 : 0.35, -0.5);
-      }
-    }
-  });
+  // lišta u podlahy a podlaha
+  rrect(ctx, -10, K.floorSeam - 14, W + 20, 16, 4);
+  paint(ctx, vshade(ctx, '#ffffff', K.floorSeam - 14, K.floorSeam + 2, 0.15), { line: 4 });
+  woodFloor(ctx, K.floorSeam, '#d9a86c');
 
-  // odtok dřezu do linky
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#5b3a29';
-  ctx.lineWidth = 22;
-  ctx.beginPath();
-  ctx.moveTo(600, 400);
-  ctx.lineTo(600, 432);
-  ctx.quadraticCurveTo(600, 458, 626, 458);
-  ctx.quadraticCurveTo(650, 458, 650, 480);
-  ctx.lineTo(650, 492);
-  ctx.stroke();
-  ctx.strokeStyle = '#c3ced8';
-  ctx.lineWidth = 13;
-  ctx.stroke();
-
-  kitchenWindow(ctx, 78, 160, 220, 216);
-  clock(ctx, 960, 250, 60);
-  drawing(ctx, 1088, 186, 150, 128);
-
-  // lišta u podlahy
-  rrect(ctx, -10, 570, W + 20, 16, 4);
-  paint(ctx, vshade(ctx, '#ffffff', 570, 586, 0.15), { line: 4 });
-  woodFloor(ctx, 584, '#d9a86c');
-
-  // sluneční paprsek z okna
-  ctx.fillStyle = 'rgba(255,245,200,0.13)';
-  poly(ctx, [[298, 168], [298, 376], [760, 800], [1040, 800]]);
-  ctx.fill();
+  // linka s deskou, dřezem a skříňkami; horní skříňky
+  kitchenCounter(ctx);
+  kitchenUpper(ctx);
 
   // jemná vinětace
   const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.45, W / 2, H * 0.45, W * 0.75);

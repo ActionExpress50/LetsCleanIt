@@ -3,13 +3,13 @@
  * (střed obrázku = souřadnice v datech), proto je neměň bez kontroly rozmístění.
  */
 import {
-  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly, rand,
+  type Ctx, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly,
   rrect, rshade, shine, vshade,
 } from './paint';
 import type { ArtDef } from './types';
+import { KITCHEN_ART, PAN } from './kitchen';
 
 const STEEL = '#c3ced8';
-const WOOD = '#c98b4f';
 const DARK_WOOD = '#9c6435';
 const BLUE = '#5aa9e6';
 const RED = '#e8574f';
@@ -49,9 +49,14 @@ function bottlePath(ctx: Ctx, x: number, y: number, s: number): void {
  *  - `lid` = víko, otáčí se kolem pantu vlevo (BIN_HINGE).
  * Předmět padá mezi `inside` a `body`, takže zmizí uvnitř.
  */
-export const BIN_HINGE = { x: 6, y: 38 };
+/** Koše jsou nakreslené pro 180×200 a zmenšené (stojí na zemi vedle linky). */
+export const BIN_SCALE = 0.8;
+const BIN_W = Math.round(180 * BIN_SCALE);
+const BIN_H = Math.round(200 * BIN_SCALE);
+export const BIN_HINGE = { x: 6 * BIN_SCALE, y: 38 * BIN_SCALE };
 
 function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper', part: 'body' | 'lid' | 'inside'): void {
+  ctx.scale(BIN_SCALE, BIN_SCALE);
   if (part === 'inside') {
     rrect(ctx, 18, 24, 144, 30, 12);
     const g = ctx.createLinearGradient(0, 24, 0, 54);
@@ -157,38 +162,6 @@ function sparkleStar(ctx: Ctx, x: number, y: number, r: number, color = '#ffffff
 export { sparkleStar };
 
 /** Nádobí: špinavé (zbytky jídla), nebo čisté s leskem (po umytí v myčce, klíč `<jméno>_clean`). */
-function drawPlate(ctx: Ctx, clean: boolean): void {
-  circle(ctx, 55, 55, 50);
-  paint(ctx, rshade(ctx, '#f7f9fc', 55, 55, 50, 0.15));
-  circle(ctx, 55, 57, 32);
-  const g = ctx.createRadialGradient(55, 62, 4, 55, 57, 34);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(1, '#dfe7f0');
-  paint(ctx, g, { line: 2.5, stroke: '#b9c7d6' });
-  ctx.fillStyle = BLUE;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    circle(ctx, 55 + Math.cos(a) * 42, 55 + Math.sin(a) * 42, i % 2 ? 2.5 : 3.6);
-    ctx.fill();
-  }
-  if (clean) {
-    sparkleStar(ctx, 70, 40, 9);
-    sparkleStar(ctx, 42, 70, 6);
-  } else {
-    // zbytky jídla
-    const r = rand(7);
-    blob(ctx, 48, 54, 11, r, 8, 0.4);
-    paint(ctx, '#e3a35c', { line: false });
-    blob(ctx, 47, 52, 5, r, 6, 0.4);
-    paint(ctx, '#f6c98a', { line: false });
-    circle(ctx, 67, 66, 5);
-    paint(ctx, '#c8794a', { line: false });
-    circle(ctx, 64, 45, 4);
-    paint(ctx, '#7cc96b', { line: 1.5, stroke: '#4f9a42' });
-  }
-  gloss(ctx, 30, 30, 13, 6, 0.7);
-}
-
 function drawBowl(ctx: Ctx, clean: boolean): void {
   rrect(ctx, 42, 74, 36, 12, 5);
   paint(ctx, vshade(ctx, darken(RED, 0.15), 74, 86), { line: 4 });
@@ -272,8 +245,7 @@ function drawFork(ctx: Ctx, clean: boolean): void {
 }
 
 export const OBJECTS: Record<string, ArtDef> = {
-  plate: { w: 110, h: 110, draw: (ctx) => drawPlate(ctx, false) },
-  plate_clean: { w: 110, h: 110, draw: (ctx) => drawPlate(ctx, true) },
+  ...KITCHEN_ART,
   bowl: { w: 120, h: 90, draw: (ctx) => drawBowl(ctx, false) },
   bowl_clean: { w: 120, h: 90, draw: (ctx) => drawBowl(ctx, true) },
   cup: { w: 110, h: 110, draw: (ctx) => drawCup(ctx, false) },
@@ -448,10 +420,14 @@ export const OBJECTS: Record<string, ArtDef> = {
     shine(ctx, 16, 44, 5, 30, 0.6);
   } },
 
-  pan: { w: 300, h: 170, draw: panBase },
+  pan: { w: PAN.w, h: PAN.h, draw: (ctx) => {
+    ctx.scale(PAN.sx, PAN.sy);
+    panBase(ctx);
+  } },
 
   /** Umytá pánev: lesk a úsměv (vymění se po dokončení drhnutí). */
-  pan_clean: { w: 300, h: 170, draw: (ctx) => {
+  pan_clean: { w: PAN.w, h: PAN.h, draw: (ctx) => {
+    ctx.scale(PAN.sx, PAN.sy);
     panBase(ctx);
     // obličej světlými barvami, ať je na tmavé pánvi vidět
     for (const sx of [-1, 1]) {
@@ -471,101 +447,6 @@ export const OBJECTS: Record<string, ArtDef> = {
     sparkleStar(ctx, 150, 50, 12);
     sparkleStar(ctx, 52, 118, 8);
     sparkleStar(ctx, 168, 118, 7);
-  } },
-
-  dishwasher: { w: 250, h: 260, draw: (ctx) => {
-    rrect(ctx, 4, 4, 242, 252, 16);
-    paint(ctx, hshade(ctx, '#ccd6df', 4, 246, 0.2), { line: 6 });
-    rrect(ctx, 16, 14, 218, 36, 10);
-    paint(ctx, vshade(ctx, '#7d8a96', 14, 50, 0.25), { line: 3, stroke: '#5f6b76' });
-    // tlačítka a kontrolka
-    for (const x of [120, 146, 172]) {
-      circle(ctx, x, 32, 7);
-      paint(ctx, vshade(ctx, '#e8eef3', 25, 39), { line: 2.5, stroke: '#4a5560' });
-    }
-    const glow = ctx.createRadialGradient(208, 32, 2, 208, 32, 16);
-    glow.addColorStop(0, 'rgba(160,255,140,0.9)');
-    glow.addColorStop(1, 'rgba(160,255,140,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(190, 14, 36, 36);
-    circle(ctx, 208, 32, 7);
-    paint(ctx, '#7cff6b', { line: 2.5, stroke: '#2f7a28' });
-    // ikona kapek (myčka = voda)
-    for (const [x, s] of [[36, 1], [56, 0.75]] as const) {
-      ctx.beginPath();
-      ctx.moveTo(x, 20 + (1 - s) * 6);
-      ctx.quadraticCurveTo(x + 10 * s, 34, x, 42);
-      ctx.quadraticCurveTo(x - 10 * s, 34, x, 20 + (1 - s) * 6);
-      ctx.closePath();
-      paint(ctx, '#8fd3ff', { line: 2, stroke: '#2e6fa8' });
-    }
-    // otevřený vnitřek
-    rrect(ctx, 18, 60, 214, 184, 12);
-    const inside = ctx.createLinearGradient(0, 60, 0, 244);
-    inside.addColorStop(0, '#5d6c7a');
-    inside.addColorStop(1, '#8b9aa8');
-    paint(ctx, inside, { line: 4, stroke: '#4a5560' });
-    // drátěné koše
-    ctx.strokeStyle = '#eef3f7';
-    ctx.lineCap = 'round';
-    for (const [top, bottom] of [[78, 146], [160, 230]] as const) {
-      ctx.lineWidth = 4;
-      for (let i = 0; i < 9; i++) {
-        const x = 34 + i * 23;
-        ctx.beginPath();
-        ctx.moveTo(x, top);
-        ctx.lineTo(x, bottom);
-        ctx.stroke();
-      }
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(26, bottom);
-      ctx.lineTo(224, bottom);
-      ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(26, (top + bottom) / 2 + 10);
-      ctx.lineTo(224, (top + bottom) / 2 + 10);
-      ctx.stroke();
-    }
-    // bublinky
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = 2;
-    for (const [x, y, r] of [[200, 90, 7], [214, 112, 4], [40, 200, 6], [58, 186, 3.5]] as const) {
-      circle(ctx, x, y, r);
-      ctx.stroke();
-    }
-    shine(ctx, 10, 60, 5, 150, 0.35);
-  } },
-
-  /**
-   * Dvířka myčky: zakryjí otevřený vnitřek (214×184, v textuře myčky od bodu DOOR_AT).
-   * Zavírají se zespodu nahoru (origin dole, scaleY 0 → 1).
-   */
-  dishwasher_door: { w: 214, h: 184, draw: (ctx) => {
-    rrect(ctx, 3, 3, 208, 178, 12);
-    paint(ctx, hshade(ctx, '#dde5ec', 3, 211, 0.22), { line: 5, stroke: '#4a5560' });
-    // kartáčovaný kov
-    clipped(ctx, () => rrect(ctx, 3, 3, 208, 178, 12), () => {
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      for (let y = 40; y < 180; y += 9) ctx.fillRect(0, y, 214, 2);
-    });
-    // madlo
-    rrect(ctx, 32, 14, 150, 16, 8);
-    paint(ctx, vshade(ctx, '#8a96a1', 14, 30, 0.35), { line: 4, stroke: '#4a5560' });
-    shine(ctx, 42, 17, 120, 4, 0.6);
-    // znak: talíř s bublinkami
-    circle(ctx, 107, 104, 30);
-    paint(ctx, 'rgba(255,255,255,0.55)', { line: 3, stroke: '#9aa8b4' });
-    circle(ctx, 107, 104, 18);
-    paint(ctx, 'rgba(143,211,255,0.6)', { line: 2.5, stroke: '#6fa8d6' });
-    ctx.strokeStyle = 'rgba(111,168,214,0.9)';
-    ctx.lineWidth = 2.5;
-    for (const [x, y, r] of [[142, 82, 7], [152, 98, 4.5], [70, 124, 5]] as const) {
-      circle(ctx, x, y, r);
-      ctx.stroke();
-    }
-    shine(ctx, 10, 40, 6, 120, 0.4);
   } },
 
   /** Vodní vír v kolečku na dvířkách – točí se, když myčka myje. */
@@ -607,96 +488,15 @@ export const OBJECTS: Record<string, ArtDef> = {
     },
   },
 
-  bin_plastic: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'body') },
-  bin_plastic_lid: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'lid') },
-  bin_plastic_inside: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'inside') },
-  bin_paper: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'body') },
-  bin_paper_lid: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'lid') },
-  bin_paper_inside: { w: 180, h: 200, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'inside') },
+  bin_plastic: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'body') },
+  bin_plastic_lid: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'lid') },
+  bin_plastic_inside: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'inside') },
+  bin_paper: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'body') },
+  bin_paper_lid: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'lid') },
+  bin_paper_inside: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'inside') },
 
   bins: { w: 110, h: 110, draw: (ctx) => {
     miniBin(ctx, 6, YELLOW);
     miniBin(ctx, 60, PAPER_BLUE);
   } },
-
-  counter: { w: 760, h: 92, draw: (ctx) => {
-    // dvířka linky pod pracovní deskou
-    rrect(ctx, 6, 16, 748, 74, 4);
-    paint(ctx, vshade(ctx, '#9fd3c7', 16, 90, 0.15), { line: 5 });
-    const doors = 4;
-    const dw = (748 - 20) / doors;
-    for (let i = 0; i < doors; i++) {
-      const x = 16 + i * dw;
-      rrect(ctx, x, 26, dw - 12, 56, 6);
-      paint(ctx, vshade(ctx, '#b4e0d6', 26, 82, 0.12), { line: 3, stroke: '#5e9a8c' });
-      rrect(ctx, x + dw / 2 - 26, 34, 40, 7, 3.5);
-      paint(ctx, hshade(ctx, STEEL, x + dw / 2 - 26, x + dw / 2 + 14), { line: 2.5 });
-    }
-    // pracovní deska
-    rrect(ctx, 0, 2, 760, 22, 6);
-    paint(ctx, vshade(ctx, '#e7b77d', 2, 24, 0.25), { line: 5 });
-    shine(ctx, 10, 6, 740, 4, 0.4);
-  } },
-
-  sink: { w: 420, h: 230, draw: (ctx) => {
-    // kohoutek
-    const spout = () => {
-      ctx.beginPath();
-      ctx.moveTo(210, 60);
-      ctx.lineTo(210, 26);
-      ctx.quadraticCurveTo(210, 8, 232, 8);
-      ctx.quadraticCurveTo(256, 8, 256, 30);
-      ctx.lineTo(256, 44);
-    };
-    spout();
-    outline(ctx, 20);
-    spout();
-    ctx.lineWidth = 11;
-    ctx.strokeStyle = hshade(ctx, STEEL, 200, 266, 0.4);
-    ctx.lineCap = 'round';
-    ctx.stroke();
-    for (const [x, c] of [[160, '#ff8a80'], [260, '#80c8ff']] as const) {
-      rrect(ctx, x - 14, 40, 28, 18, 7);
-      paint(ctx, vshade(ctx, c, 40, 58, 0.3), { line: 4 });
-    }
-    rrect(ctx, 180, 50, 60, 16, 6);
-    paint(ctx, vshade(ctx, STEEL, 50, 66, 0.3), { line: 4 });
-    // kapka
-    ctx.beginPath();
-    ctx.moveTo(256, 54);
-    ctx.quadraticCurveTo(263, 64, 256, 68);
-    ctx.quadraticCurveTo(249, 64, 256, 54);
-    paint(ctx, '#9fd8ff', { line: 2, stroke: '#2e6fa8' });
-    // umyvadlo
-    rrect(ctx, 10, 62, 400, 160, 26);
-    paint(ctx, vshade(ctx, '#eef3f7', 62, 222, 0.2), { line: 6 });
-    rrect(ctx, 30, 80, 360, 126, 20);
-    const inner = ctx.createLinearGradient(0, 80, 0, 206);
-    inner.addColorStop(0, '#a9bccb');
-    inner.addColorStop(1, '#d4e0ea');
-    paint(ctx, inner, { line: 3, stroke: '#8fa3b4' });
-    // voda s pěnou
-    clipped(ctx, () => rrect(ctx, 30, 80, 360, 126, 20), () => {
-      ctx.fillStyle = 'rgba(143,211,255,0.75)';
-      ctx.fillRect(30, 150, 360, 60);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      const r = rand(11);
-      for (let i = 0; i < 26; i++) {
-        circle(ctx, 40 + r() * 340, 150 + r() * 10 - 4, 5 + r() * 9);
-        ctx.fill();
-      }
-    });
-    shine(ctx, 40, 68, 340, 5, 0.6);
-  } },
-
-  shelf: { w: 480, h: 44, draw: (ctx) => {
-    for (const x of [40, 440]) {
-      poly(ctx, [[x - 14, 22], [x + 14, 22], [x, 42]], 3);
-      paint(ctx, vshade(ctx, DARK_WOOD, 22, 42), { line: 4 });
-    }
-    rrect(ctx, 2, 4, 476, 22, 6);
-    paint(ctx, vshade(ctx, WOOD, 4, 26, 0.25), { line: 5 });
-    shine(ctx, 10, 8, 460, 4, 0.35);
-  } },
 };
-

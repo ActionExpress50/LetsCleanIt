@@ -32,7 +32,8 @@ export function validateRoom(room: RoomDef): string[] {
     };
 
     if (task.type === 'drag' || task.type === 'sort') {
-      const targetIds = new Set(task.targets.map((t) => t.id));
+      // předmět může mířit na cíl, nebo na zónu uvnitř cíle (koš v myčce)
+      const targetIds = new Set(task.targets.flatMap((t) => (t.zones?.length ? t.zones.map((z) => z.id) : [t.id])));
       if (task.targets.length === 0) errors.push(`${where(task)}: chybí cíl`);
       if (task.type === 'sort' && task.targets.length < 2) {
         errors.push(`${where(task)}: sort potřebuje aspoň 2 cíle`);
@@ -40,6 +41,10 @@ export function validateRoom(room: RoomDef): string[] {
       for (const t of task.targets) {
         inside(t.x, t.y, `cíl ${t.id}`);
         if (t.w < MIN_TOUCH || t.h < MIN_TOUCH) errors.push(`${where(task)}: cíl ${t.id} je menší než ${MIN_TOUCH} px`);
+        for (const z of t.zones ?? []) {
+          const inTarget = Math.abs(z.x - t.x) <= t.w / 2 && Math.abs(z.y - t.y) <= t.h / 2;
+          if (!inTarget) errors.push(`${where(task)}: zóna ${z.id} leží mimo cíl ${t.id}`);
+        }
         if (t.behavior !== undefined && !['open', 'lid', 'appliance'].includes(t.behavior)) {
           errors.push(`${where(task)}: cíl ${t.id} má neznámé chování ${t.behavior}`);
         }

@@ -32,9 +32,9 @@ Návrhové rozlišení je **1280×800** a hra se do okna škáluje se zachován�
 | Úvod | velké zelené tlačítko ▶ (640, 540). Ťuknutí odemkne zvuk a na dotykovém zařízení zapne celou obrazovku |
 | Mapa | karty místností: kuchyň (210, 290), obývák (490, 290)… Zamčené mají zámek. Zahrada vpravo (1110, 450). Samolepky dole |
 | Kuchyň | domeček (70, 66), lišta úkolů nahoře uprostřed (3 ikony kolem x = 508 / 640 / 772, y = 66) |
-| | **Myčka** (190, 590): sem nádobí (talíře, hrnek, miska, vidlička na lince a na zemi) |
-| | **Pánev** (600, 280): drhnout prstem, dokud špína nezmizí (90 %) |
-| | **Koše**: žlutý = plast (950, 660), modrý = papír (1150, 660). Odpadky na polici vpravo a na zemi |
+| | **Myčka** vestavěná vlevo pod deskou (147, 558), otevřená: talíře do dolního koše (122, 598), hrnek a miska do horního (147, 516), vidlička a lžíce do košíčku (238, 600). Nádobí leží na lince, v dřezu a na zemi |
+| | **Pánev** na lince vpravo od dřezu (845, 404): sebrat **houbičku** (736, 368) a drhnout s ní, prst sám nic neumyje (90 %) |
+| | **Koše** na zemi: žlutý = plast (1052, 690), modrý = papír (1200, 690). Odpadky na lince a na zemi |
 
 Chování:
 - Při vstupu do kuchyně zazní úvodní věta a postupně všechny tři úkoly (ikony v liště při tom „hupsnou“).

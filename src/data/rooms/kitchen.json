@@ -5,37 +5,43 @@
   "floor": "#d9a86c",
   "intro": { "text": "Jejda, kuchyň je vzhůru nohama! Pomůžeš mi uklidit?" },
   "done": { "text": "Hurá! Kuchyň je krásně uklizená. Tady máš samolepku!" },
-  "decor": [
-    { "sprite": "counter", "x": 560, "y": 535 },
-    { "sprite": "sink",    "x": 600, "y": 300 },
-    { "sprite": "shelf",   "x": 1040, "y": 470 }
-  ],
+  "decor": [],
   "tasks": [
     {
       "id": "dishwasher",
       "type": "drag",
       "icon": "dishwasher",
-      "voice": { "text": "Dej nádobí do myčky!" },
+      "voice": { "text": "Dej nádobí do myčky! Talíře dolů, hrnek a misku nahoru a příbory do košíčku." },
       "targets": [
-        { "id": "dishwasher", "sprite": "dishwasher", "x": 190, "y": 590, "w": 250, "h": 260, "behavior": "appliance" }
+        {
+          "id": "dishwasher", "sprite": "dishwasher", "x": 147, "y": 558, "w": 250, "h": 176, "behavior": "appliance",
+          "zones": [
+            { "id": "upper",   "x": 147, "y": 516, "w": 230, "h": 72 },
+            { "id": "lower",   "x": 122, "y": 598, "w": 176, "h": 80 },
+            { "id": "cutlery", "x": 238, "y": 600, "w": 52,  "h": 76 }
+          ]
+        }
       ],
       "items": [
-        { "id": "plate1", "sprite": "plate", "x": 430, "y": 470, "target": "dishwasher" },
-        { "id": "plate2", "sprite": "plate", "x": 560, "y": 700, "target": "dishwasher" },
-        { "id": "cup1",   "sprite": "cup",   "x": 560, "y": 465, "target": "dishwasher" },
-        { "id": "bowl1",  "sprite": "bowl",  "x": 680, "y": 475, "target": "dishwasher" },
-        { "id": "fork1",  "sprite": "fork",  "x": 420, "y": 700, "target": "dishwasher" }
+        { "id": "plate1", "sprite": "plate", "x": 568, "y": 414, "target": "lower", "scale": 0.9 },
+        { "id": "plate2", "sprite": "plate", "x": 650, "y": 408, "target": "lower", "scale": 0.9 },
+        { "id": "plate3", "sprite": "plate", "x": 330, "y": 414, "target": "lower", "scale": 0.9 },
+        { "id": "cup1",   "sprite": "cup",   "x": 215, "y": 392, "target": "upper", "scale": 0.6 },
+        { "id": "bowl1",  "sprite": "bowl",  "x": 95,  "y": 398, "target": "upper", "scale": 0.65 },
+        { "id": "fork1",  "sprite": "fork",  "x": 492, "y": 412, "target": "cutlery", "scale": 0.65, "angle": 90 },
+        { "id": "spoon1", "sprite": "spoon", "x": 330, "y": 742, "target": "cutlery", "scale": 0.65, "angle": 70 }
       ]
     },
     {
       "id": "pan",
       "type": "scrub",
       "icon": "pan",
-      "voice": { "text": "Pánev do myčky nesmí. Umyj ji houbičkou!" },
-      "object": { "sprite": "pan", "x": 600, "y": 280, "w": 300, "h": 170 },
+      "voice": { "text": "Pánev do myčky nesmí. Vezmi houbičku a umyj ji!" },
+      "object": { "sprite": "pan", "x": 845, "y": 404, "w": 210, "h": 106 },
+      "tool": { "sprite": "sponge", "x": 736, "y": 368, "scale": 0.6 },
       "threshold": 0.9,
-      "brushRadius": 34,
-      "dirtSpots": 14
+      "brushRadius": 20,
+      "dirtSpots": 12
     },
     {
       "id": "trash",
@@ -43,15 +49,15 @@
       "icon": "bins",
       "voice": { "text": "Roztřiď odpadky! Plast do žlutého koše, papír do modrého." },
       "targets": [
-        { "id": "plastic", "sprite": "bin_plastic", "x": 950,  "y": 660, "w": 180, "h": 200, "behavior": "lid" },
-        { "id": "paper",   "sprite": "bin_paper",   "x": 1150, "y": 660, "w": 180, "h": 200, "behavior": "lid" }
+        { "id": "plastic", "sprite": "bin_plastic", "x": 1052, "y": 690, "w": 150, "h": 170, "behavior": "lid" },
+        { "id": "paper",   "sprite": "bin_paper",   "x": 1200, "y": 690, "w": 150, "h": 170, "behavior": "lid" }
       ],
       "items": [
-        { "id": "bottle",    "sprite": "bottle",    "x": 870,  "y": 400, "target": "plastic" },
-        { "id": "yogurt",    "sprite": "yogurt",    "x": 975,  "y": 415, "target": "plastic" },
-        { "id": "newspaper", "sprite": "newspaper", "x": 1085, "y": 410, "target": "paper" },
-        { "id": "box",       "sprite": "box",       "x": 1200, "y": 400, "target": "paper" },
-        { "id": "bag",       "sprite": "bag",       "x": 780,  "y": 700, "target": "plastic" }
+        { "id": "bottle",    "sprite": "bottle",    "x": 610, "y": 742, "target": "plastic", "scale": 0.75, "angle": 80 },
+        { "id": "yogurt",    "sprite": "yogurt",    "x": 410, "y": 396, "target": "plastic", "scale": 0.6 },
+        { "id": "newspaper", "sprite": "newspaper", "x": 470, "y": 738, "target": "paper", "scale": 0.8 },
+        { "id": "box",       "sprite": "box",       "x": 760, "y": 722, "target": "paper", "scale": 0.8 },
+        { "id": "bag",       "sprite": "bag",       "x": 890, "y": 738, "target": "plastic", "scale": 0.75 }
       ]
     }
   ],
