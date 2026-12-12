@@ -289,7 +289,7 @@ export const OBJECTS: Record<string, ArtDef> = {
     // odloupnuté víčko
     rrect(ctx, 5, 10, 90, 14, 5);
     paint(ctx, vshade(ctx, '#d7dee5', 10, 24, 0.35), { line: 4 });
-    poly(ctx, [[66, 12], [94, 0], [96, 14], [80, 16]], 3);
+    poly(ctx, [[66, 13], [93, 4], [95, 17], [80, 18]], 3);
     paint(ctx, vshade(ctx, '#eef2f6', 0, 16, 0.3), { line: 3.5 });
     shine(ctx, 18, 30, 5, 50, 0.6);
   } },
@@ -439,7 +439,7 @@ export const OBJECTS: Record<string, ArtDef> = {
   bin_paper_inside: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'inside') },
 
   bins: { w: 110, h: 110, draw: (ctx) => {
-    miniBin(ctx, 6, YELLOW);
-    miniBin(ctx, 60, PAPER_BLUE);
+    miniBin(ctx, 8, YELLOW);
+    miniBin(ctx, 58, PAPER_BLUE);
   } },
 };

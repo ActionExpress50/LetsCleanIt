@@ -31,7 +31,7 @@ function mascot(ctx: Ctx, pose: 'idle' | 'blink' | 'joy'): void {
   const arms: [number, number, number, number][] =
     pose === 'joy'
       ? [[44, 120, 22, 70], [156, 120, 178, 70]] // ruce nahoře, ruka celá v textuře (200 px)
-      : [[44, 122, 12, 82], [156, 126, 184, 160]];
+      : [[44, 122, 22, 82], [156, 126, 178, 160]];
   for (const [x0, y0, x1, y1] of arms) {
     ctx.beginPath();
     ctx.moveTo(x0, y0);
@@ -85,7 +85,7 @@ function mascot(ctx: Ctx, pose: 'idle' | 'blink' | 'joy'): void {
   // bublinky kolem
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = 'rgba(120,190,240,0.9)';
-  for (const [x, y, rr] of [[176, 34, 12], [192, 12, 7], [20, 30, 8]] as const) {
+  for (const [x, y, rr] of [[176, 34, 12], [188, 12, 7], [20, 30, 8]] as const) {
     circle(ctx, x, y, rr);
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.fill();
@@ -303,7 +303,7 @@ export const UI: Record<string, ArtDef> = {
     ctx.fill();
   } },
 
-  cloud: { w: 240, h: 120, draw: (ctx) => {
+  cloud: { w: 240, h: 128, draw: (ctx) => {
     const g = vshade(ctx, '#ffffff', 20, 110, 0.05);
     const parts: [number, number, number][] = [[60, 76, 34], [104, 56, 44], [154, 64, 38], [190, 82, 28], [120, 86, 34], [40, 92, 22]];
     // jemný obrys pod mraky
@@ -329,11 +329,12 @@ export const UI: Record<string, ArtDef> = {
   /** Kbelík s pěnou (úvodní obrazovka). */
   bucket: { w: 190, h: 180, draw: (ctx) => {
     softShadow(ctx, 95, 168, 80, 10, 0.25);
+    // madlo: vrchol oblouku (66 − 54 = 12) i s obrysem 12 px zůstane uvnitř textury
     ctx.beginPath();
-    ctx.ellipse(95, 66, 74, 64, 0, Math.PI, 0);
+    ctx.ellipse(95, 66, 74, 54, 0, Math.PI, 0);
     outline(ctx, 12);
     ctx.beginPath();
-    ctx.ellipse(95, 66, 74, 64, 0, Math.PI, 0);
+    ctx.ellipse(95, 66, 74, 54, 0, Math.PI, 0);
     outline(ctx, 5, '#c3ced8');
     poly(ctx, [[22, 66], [168, 66], [150, 166], [40, 166]], 10);
     paint(ctx, vshade(ctx, '#5aa9e6', 66, 166, 0.3), { line: 6 });

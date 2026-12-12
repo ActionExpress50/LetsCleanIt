@@ -253,9 +253,9 @@ function panSide(ctx: Ctx, clean: boolean): void {
   ctx.save();
   ctx.translate(cx + rx - 6, rimY + 6);
   ctx.rotate(-0.16);
-  rrect(ctx, 6, -9, 78, 18, 9);
+  rrect(ctx, 6, -9, 70, 18, 9);
   paint(ctx, vshade(ctx, '#9c6435', -9, 9, 0.3), { line: 5 });
-  circle(ctx, 70, 0, 4.5);
+  circle(ctx, 63, 0, 4.5);
   paint(ctx, '#4a2e17', { line: false });
   rrect(ctx, -4, -7, 20, 14, 4);
   paint(ctx, vshade(ctx, '#5c636b', -7, 7), { line: 3.5 });
