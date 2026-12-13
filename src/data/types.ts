@@ -6,7 +6,7 @@
  * a označují STŘED objektu.
  */
 
-export const TASK_TYPES = ['drag', 'sort', 'scrub', 'wash', 'cover', 'hold', 'sequence', 'count'] as const;
+export const TASK_TYPES = ['drag', 'sort', 'scrub', 'wash', 'cover', 'flatten', 'hold', 'sequence', 'count'] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 /** Co hra řekne. `text` se čte syntézou řeči (TTS), dokud neexistuje nahrávka `file`. */
@@ -93,6 +93,11 @@ interface TaskBase {
   /** Klíč textury pro ikonu v liště úkolů. */
   icon: string;
   voice: Voice;
+  /**
+   * Úkol jde dělat, až jsou hotové tyto úkoly (id dřívějších úkolů místnosti).
+   * Vysavač počká, až z koberce zmizí hračky a polštáře a koberec bude narovnaný.
+   */
+  after?: string[];
 }
 
 /**
@@ -137,6 +142,11 @@ export interface ScrubTaskDef extends TaskBase {
    * sebrat a drhnout s ní. Po puštění se houbička vrátí na své místo.
    */
   tool?: ToolDef;
+  /**
+   * Kolikrát je potřeba každé místo přejet (zaschlý prach). Špína po každém tahu zesvětlá.
+   * Bez něj (1) zmizí na první přejetí.
+   */
+  passes?: number;
 }
 
 /**
@@ -152,8 +162,28 @@ export interface CoverTaskDef extends TaskBase {
   threshold: number;
   /** Poloměr stopy nástroje v px. */
   brushRadius?: number;
-  /** Počet drobků navíc (náhodně rozházených, ať koberec pokaždé vypadá jinak). */
+  /**
+   * Počet drobků a chuchvalců prachu (náhodně rozházených, ať koberec pokaždé vypadá jinak).
+   * Vysavač je nasaje, když přes ně přejede, a úkol je hotový, až zmizí všechny.
+   */
   crumbs?: number;
+  /** Kolikrát je potřeba každé místo koberce přejet. Bez něj (1) stačí jednou. */
+  passes?: number;
+}
+
+/**
+ * `flatten`: narovnat shrnutý kraj (koberec). Přeložený kus `flap` leží vlevo od přehybu
+ * (origin vpravo uprostřed = přehyb v `x`, `y`), pod ním je vidět `under` (podlaha,
+ * origin vlevo uprostřed). Dítě chytí přeložený kus a táhne ho doprava, přes přehyb:
+ * kus se zvedne, překlopí a koberec se rozvine až do kraje.
+ */
+export interface FlattenTaskDef extends TaskBase {
+  type: 'flatten';
+  flap: Placed;
+  /** Co je vidět tam, odkud se kus přeložil (textura o rozměru přeloženého kusu). */
+  under: string;
+  /** Kolik px je potřeba táhnout doprava na úplné narovnání. */
+  pull: number;
 }
 
 export interface Rect {
@@ -201,7 +231,7 @@ export interface PlannedTaskDef extends TaskBase {
   [key: string]: unknown;
 }
 
-export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | PlannedTaskDef;
+export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | FlattenTaskDef | PlannedTaskDef;
 
 export interface RoomDef {
   id: string;

@@ -404,8 +404,9 @@ test('manifest umožní přidat na plochu', async ({ page, request }) => {
 
 test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
   // Neprůhledný pixel na okraji = kresba přesahuje texturu a je useknutá (madlo kbelíku,
-  // ruka Pomocníčka, pánev na nálepce…). Výjimky vyplňují celou plochu záměrně.
-  const fullBleed = ['room_kitchen', 'room_livingroom', 'bg_outdoor', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush'];
+  // ruka Pomocníčka, pánev na nálepce…). Výjimky vyplňují celou plochu záměrně
+  // (podlaha pod shrnutým koncem koberce je useknutá v přehybu).
+  const fullBleed = ['room_kitchen', 'room_livingroom', 'bg_outdoor', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush', 'rug_under'];
   await page.goto('/?mute');
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
   const clipped = await page.evaluate((skip) => {
@@ -427,4 +428,34 @@ test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
     return out;
   }, fullBleed);
   expect(clipped).toEqual([]);
+});
+
+test('dokončená místnost zůstane po návratu uklizená, šipka ji rozhází znovu', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).debugCompleteAll());
+  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 15_000 }).toBe(true);
+
+  // zpátky do kuchyně: všechno je hotové a uklizené, žádná oslava ani nápověda
+  await page.reload();
+  await expect.poll(async () => (await roomInfo(page)).tidyReady).toBe(true);
+  let info = await roomInfo(page);
+  expect(info.tidy).toBe(true);
+  expect(Object.values(info.tasks).every((t: any) => t.done)).toBe(true);
+  const plays = await page.evaluate(() => window.__pomocnicek!.state.progress.plays.kitchen);
+  await page.waitForTimeout(800);
+  expect((await roomInfo(page)).hintActive).toBe(false);
+
+  // šipka vpravo nahoře: místnost je zase rozházená a dá se uklidit znovu
+  const replay = await page.evaluate(() => {
+    const b = (window.__pomocnicek!.game.scene.getScene('Room') as any).children.getByName('replay');
+    return { x: b.x, y: b.y };
+  });
+  await tap(page, replay);
+  await expect.poll(async () => (await roomInfo(page)).tidy).toBe(false);
+  info = await roomInfo(page);
+  expect(Object.values(info.tasks).some((t: any) => t.done)).toBe(false);
+  expect(await page.evaluate(() => window.__pomocnicek!.state.progress.plays.kitchen)).toBe(plays);
+  expect(errors).toEqual([]);
 });

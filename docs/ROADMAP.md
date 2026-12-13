@@ -88,9 +88,12 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 
 - ✅ `cover`: vysávání koberce vysavačem (měří se celá elipsa koberce, `CoverageGrid.markEllipseDirty`);
   stejná mechanika poslouží pro zametání a hrabání listí
+- ✅ `flatten`: narovnat shrnutý kraj tahem přes přehyb (koberec; později ubrus, deka)
 - ⬜ `hold`: podrž prst, něco se plní (konev, vana, pumpička)
 - ✅ **Obývák**: hračky do krabic podle barvy (`sort`, krabice `box`), polštáře na gauč (`drag` s místy `slots`),
   prachovkou utřít prach z televize (`scrub` s `dirt: dust`), vysát koberec (`cover`). Odemkne se po kuchyni.
+  - ✅ Ovladač od televize na skříňku (`drag`), shrnutý koberec narovnat tahem (`flatten`).
+  - ✅ Vysavač čeká, až z koberce zmizí hračky a polštáře a koberec je narovnaný (`after` v datech úkolu).
   - ⬜ Otestovat s dcerou: pozná barvy krabic? Nebaví vysávání moc dlouho? (→ `threshold`, `brushRadius` v JSONu)
 - ✅ **Kuchyň, delší úklid**: umyté nádobí z myčky se uklízí dál (`drag` s druhou fází `then`: talíře a miska
   do skříňky `cupboard`, hrnky na věšáček, příbory do šuplíku `drawer`); pánev se myje krok za krokem

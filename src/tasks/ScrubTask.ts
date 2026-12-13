@@ -4,6 +4,7 @@ import { sfx } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
+import { WipeStroke } from './wipe';
 import { bubbles, dustPuff, sparkleBurst } from '../ui/effects';
 
 /**
@@ -24,6 +25,8 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   private lastSound = 0;
   /** houbička / prachovka, kterou se drhne (když má úkol `tool`) */
   protected tool: ToolView | null = null;
+  /** utírání na víc tahů (`passes`), bez něj je místo čisté hned */
+  private stroke!: WipeStroke;
 
   /** Prach se utírá (obláček prachu), jídlo myje (bublinky). */
   private get dusty(): boolean {
@@ -48,6 +51,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     // Štětec pro gumování – kruh o poloměru brushRadius, vykreslený se středem v bodě dotyku.
     this.brush = this.scene.make.image({ key: 'brush', add: false });
     this.brush.setScale((this.radius * 2) / this.brush.width);
+    this.stroke = new WipeStroke(this.radius, this.radius, this.def.passes);
     this.sponge = this.scene.add.image(0, 0, 'sponge').setDepth(90).setVisible(false);
 
     if (this.def.tool) {
@@ -121,13 +125,20 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   protected scrubAt(x: number, y: number): void {
     if (this.done) return;
     this.events.onActivity();
-    const lx = x - this.dirt.x;
-    const ly = y - this.dirt.y;
     const { w, h } = this.def.object;
-    if (lx < -this.radius || ly < -this.radius || lx > w + this.radius || ly > h + this.radius) return;
-
-    this.dirt.erase(this.brush, lx, ly);
-    const ratio = this.grid.paint(lx, ly, this.radius);
+    const r = this.radius;
+    let ratio = this.grid.ratio();
+    let touched = false;
+    for (const s of this.stroke.move(x, y, this.scene.time.now)) {
+      const lx = s.x - this.dirt.x;
+      const ly = s.y - this.dirt.y;
+      if (lx < -r || ly < -r || lx > w + r || ly > h + r) continue;
+      this.brush.setAlpha(s.alpha);
+      this.dirt.erase(this.brush, lx, ly);
+      ratio = this.grid.paint(lx, ly, r, s.amount);
+      touched = true;
+    }
+    if (!touched) return;
 
     const now = this.scene.time.now;
     if (now - this.lastSound > 120) {

@@ -15,8 +15,8 @@ export function validateRoom(room: RoomDef): string[] {
   const where = (t: TaskDef) => `${room.id}/${t.id}`;
   const ids = new Set<string>();
 
-  if (room.tasks.length < 1 || room.tasks.length > 5) {
-    errors.push(`${room.id}: místnost má mít 1–5 úkolů, má ${room.tasks.length}`);
+  if (room.tasks.length < 1 || room.tasks.length > 6) {
+    errors.push(`${room.id}: místnost má mít 1–6 úkolů, má ${room.tasks.length}`);
   }
 
   for (const task of room.tasks) {
@@ -24,6 +24,10 @@ export function validateRoom(room: RoomDef): string[] {
     ids.add(task.id);
     if (!TASK_TYPES.includes(task.type)) errors.push(`${where(task)}: neznámý typ ${task.type}`);
     if (!task.voice?.text) errors.push(`${where(task)}: chybí hlasová instrukce`);
+    // čekat jde jen na úkol, který je v liště dřív (nápověda jde popořadě a nesmí se zaseknout)
+    for (const a of task.after ?? []) {
+      if (!ids.has(a) || a === task.id) errors.push(`${where(task)}: after míří na ${a}, který není mezi předchozími úkoly`);
+    }
 
     const inside = (x: number, y: number, what: string) => {
       if (x < 0 || x > DESIGN_W || y < 0 || y > DESIGN_H) {
@@ -95,6 +99,9 @@ export function validateRoom(room: RoomDef): string[] {
       inside(task.object.x, task.object.y, 'objekt');
       if (task.threshold <= 0 || task.threshold > 1) errors.push(`${where(task)}: threshold musí být v (0, 1]`);
       if (task.object.w < MIN_TOUCH || task.object.h < MIN_TOUCH) errors.push(`${where(task)}: objekt je menší než ${MIN_TOUCH} px`);
+      if (task.passes !== undefined && (!Number.isInteger(task.passes) || task.passes < 1 || task.passes > 5)) {
+        errors.push(`${where(task)}: passes musí být celé číslo 1–5`);
+      }
       if (task.tool) checkTool(task.tool, 'nástroj');
     }
     if (task.type === 'wash') {
@@ -120,6 +127,11 @@ export function validateRoom(room: RoomDef): string[] {
           errors.push(`${where(task)}: místo (${slot.x}, ${slot.y}) leží mimo cíl ${t.id}`);
         }
       }
+    }
+    if (task.type === 'flatten') {
+      inside(task.flap.x, task.flap.y, 'přehyb');
+      inside(task.flap.x + task.pull, task.flap.y, 'konec tahu');
+      if (task.pull < MIN_TOUCH) errors.push(`${where(task)}: tah na narovnání je kratší než ${MIN_TOUCH} px`);
     }
     if (task.type === 'cover' && !task.tool) errors.push(`${where(task)}: cover potřebuje nástroj`);
   }

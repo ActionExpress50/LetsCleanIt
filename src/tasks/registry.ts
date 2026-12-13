@@ -4,6 +4,7 @@ import type { Rng } from '../core/random';
 import { DragTask } from './DragTask';
 import { ScrubTask } from './ScrubTask';
 import { CoverTask } from './CoverTask';
+import { FlattenTask } from './FlattenTask';
 import { WashTask } from './WashTask';
 import type { Task, TaskEvents } from './Task';
 
@@ -19,6 +20,8 @@ export function createTask(scene: Phaser.Scene, def: TaskDef, events: TaskEvents
       return new WashTask(scene, def, events, rng);
     case 'cover':
       return new CoverTask(scene, def, events, rng);
+    case 'flatten':
+      return new FlattenTask(scene, def, events, rng);
     default:
       throw new Error(`Typ úkolu "${def.type}" zatím není implementovaný (viz docs/ROADMAP.md).`);
   }
