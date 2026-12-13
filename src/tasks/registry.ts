@@ -14,6 +14,7 @@ export function createTask(scene: Phaser.Scene, def: TaskDef, events: TaskEvents
   switch (def.type) {
     case 'drag':
     case 'sort':
+    case 'sequence':
       return new DragTask(scene, def, events, rng);
     case 'scrub':
       return new ScrubTask(scene, def, events, rng);

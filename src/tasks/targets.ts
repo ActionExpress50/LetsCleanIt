@@ -180,9 +180,12 @@ export class ZonedTarget extends OpenTarget {
     const rack = `${img.texture.key}_rack`;
     const swap = this.scene.textures.exists(rack);
     if (swap) img.setTexture(rack);
-    const fit = Math.min(1, (z.h * 0.95) / img.height, ((z.w / n) * 1.6) / img.width);
-    const scale = swap ? fit : Math.min(0.6, fit);
-    const y = this.standOnBottom ? z.y + z.h / 2 - (img.height * scale) / 2 : z.y + 4;
+    const fitted = Boolean(img.getData('fitted'));
+    const fit = Math.min(1, (z.h * 0.95) / img.height, ((z.w / n) * (fitted ? 1.15 : 1.6)) / img.width);
+    const scale = swap || fitted ? fit : Math.min(0.6, fit);
+    const y = z.hang
+      ? z.y - z.h / 2 + (img.height * scale) / 2
+      : this.standOnBottom ? z.y + z.h / 2 - (img.height * scale) / 2 : z.y + 4;
     return { x: z.x - z.w / 2 + (z.w * (i + 0.5)) / n, y, scale };
   }
 }

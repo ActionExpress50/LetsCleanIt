@@ -1,4 +1,4 @@
-import type { RoomDef, Voice } from './types';
+import { isDragTask, type RoomDef, type Voice } from './types';
 import phrasesJson from './phrases.json';
 
 export const PHRASES: Record<string, Voice> = phrasesJson;
@@ -13,7 +13,7 @@ export function collectVoices(rooms: RoomDef[], phrases: Record<string, Voice> =
     out.push(r.intro, r.done);
     for (const t of r.tasks) {
       out.push(t.voice);
-      if ((t.type === 'drag' || t.type === 'sort') && t.then) out.push(t.then.voice);
+      if (isDragTask(t) && t.then) out.push(t.then.voice);
       if (t.type === 'wash') out.push(t.rinse.voice, t.dry.voice, t.store.voice);
     }
   }

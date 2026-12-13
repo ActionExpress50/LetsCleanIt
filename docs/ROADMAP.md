@@ -103,8 +103,13 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
   do skříňky `cupboard`, hrnky na věšáček, příbory do šuplíku `drawer`); pánev se myje krok za krokem
   (`wash`: houbička → opláchnout pěnu s bylinkami pod kohoutkem → utřít kapky utěrkou → pověsit na háček)
   - Nové věty kroků zatím nemají nahrávku (nahrávky jsou doplněk, ne povinnost: bez nich se čte syntézou)
+- ✅ `sequence`: předměty jdou na místo popořadě (ustlat postel); jinak se vrátí a správný poskočí
+- ✅ **Dětský pokoj**: ustlat postel popořadě (prostěradlo, polštář, peřina, zajíček), knížky do poličky (postaví se
+  hřbetem), oblečení do otevřené skříně (šaty a tričko na tyč na ramínka, kalhoty a svetr složené do police; skříň
+  se pak zavře), pastelky do krabičky na stolku, houbičkou smýt čmáranice ze zdi. Noční lampička na ťuknutí
+  ztmaví pokoj, rozsvítí hvězdičky a zahraje ukolébavku.
 - Zahrada (hold, drag, cover, count), velká odměna na konci
-- Pak: `sequence` (ustlat postel), `count` (prostřít pro 4), Dětský pokoj, Prádelna, Garáž
+- Pak: `count` (prostřít pro 4), Prádelna, Garáž
 
 ## Fáze 4: Postavička a motivace ⬜
 

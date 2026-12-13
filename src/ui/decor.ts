@@ -3,6 +3,7 @@ import type { Placed } from '../data/types';
 import { addWallClock } from './WallClock';
 import { WallPicture } from './WallPicture';
 import { Toilet } from './Toilet';
+import { NightLamp } from './NightLamp';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
@@ -18,5 +19,9 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   /** záchod v koupelně, na ťuknutí se spláchne; x, y = střed obrázku */
   toilet: (scene, d) => {
     scene.data.set('toilet', new Toilet(scene, d.x, d.y));
+  },
+  /** noční lampička v dětském pokoji: rozsvítí hvězdičky; x, y = střed lampičky */
+  nightlamp: (scene, d) => {
+    scene.data.set('nightlamp', new NightLamp(scene, d.x, d.y));
   },
 };

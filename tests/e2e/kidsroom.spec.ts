@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test';
+import { activeScenes, collectErrors, drag, roomInfo, scrubWith, tap } from './helpers';
+
+// ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
+const KIDSROOM = '/?mute&seed=1&room=kidsroom';
+
+type Spot = { id: string; x: number; y: number };
+const targetOf = (task: { targets: Spot[] }, item: { target: string }): Spot =>
+  task.targets.find((t) => t.id === item.target)!;
+
+test('celý dětský pokoj jde dohrát jen dotykem a odemkne prádelnu', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KIDSROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  let info = await roomInfo(page);
+  expect(Object.keys(info.tasks)).toEqual(['bed', 'books', 'clothes', 'crayons', 'wall']);
+
+  // 1) sequence: ustlat postel popořadě
+  const bed = info.tasks.bed;
+  for (const item of bed.items) await drag(page, item, targetOf(bed, item));
+  // 2) knížky do poličky (stojí hřbetem ven)
+  const books = info.tasks.books;
+  for (const item of books.items) await drag(page, item, targetOf(books, item));
+  // 3) oblečení do otevřené skříně: šaty a tričko na tyč, kalhoty a svetr do poličky
+  const clothes = info.tasks.clothes;
+  for (const item of clothes.items) await drag(page, item, targetOf(clothes, item));
+  // 4) pastelky do krabičky
+  const crayons = info.tasks.crayons;
+  for (const item of crayons.items) await drag(page, item, targetOf(crayons, item));
+  // 5) houbičkou smýt čmáranice ze zdi
+  const wall = info.tasks.wall;
+  for (let i = 0; i < 8 && !(await roomInfo(page)).tasks.wall.done; i++) {
+    await scrubWith(page, wall.tool, { x: wall.x, y: wall.y }, wall.w * 0.85, wall.h * 0.8);
+  }
+
+  info = await roomInfo(page);
+  for (const id of ['bed', 'books', 'clothes', 'crayons', 'wall']) expect(info.tasks[id].done).toBe(true);
+  expect(info.tasks.bed.items.map((i: { texture: string }) => i.texture)).toEqual(['sheet_spread', 'bed_pillow', 'duvet_spread', 'bunny']);
+  expect(info.tasks.clothes.items.map((i: { texture: string }) => i.texture)).toEqual([
+    'dress_hang', 'tshirt_hang', 'pants_folded', 'sweater_folded',
+  ]);
+  await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
+
+  await page.reload();
+  const progress = await page.evaluate(() => window.__pomocnicek!.state.progress);
+  expect(progress.stickers).toContain('sticker_kidsroom');
+  expect(await page.evaluate(() => window.__pomocnicek!.state.isUnlocked('laundry'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('postel se stele popořadě: peřina před prostěradlem se vrátí', async ({ page }) => {
+  await page.goto(KIDSROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const bed = (await roomInfo(page)).tasks.bed;
+  const duvet = bed.items.find((i: { id: string }) => i.id === 'duvet');
+  const sheet = bed.items.find((i: { id: string }) => i.id === 'sheet');
+  const item = async (id: string) => (await roomInfo(page)).tasks.bed.items.find((i: { id: string }) => i.id === id);
+
+  await drag(page, duvet, targetOf(bed, duvet));
+  await expect.poll(async () => {
+    const d = await item('duvet');
+    return !d.placed && Math.hypot(d.x - duvet.x, d.y - duvet.y) < 2;
+  }).toBe(true);
+  await drag(page, sheet, targetOf(bed, sheet));
+  await expect.poll(async () => (await item('sheet')).placed).toBe(true);
+});
+
+test('šaty do poličky nepatří, patří na tyč', async ({ page }) => {
+  await page.goto(KIDSROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const clothes = (await roomInfo(page)).tasks.clothes;
+  const dress = clothes.items.find((i: { id: string }) => i.id === 'dress');
+  const shelf = clothes.targets.find((t: Spot) => t.id === 'shelf');
+  await drag(page, dress, shelf);
+  const now = async () => (await roomInfo(page)).tasks.clothes.items.find((i: { id: string }) => i.id === 'dress');
+  await expect.poll(async () => {
+    const d = await now();
+    return !d.placed && Math.hypot(d.x - dress.x, d.y - dress.y) < 2;
+  }).toBe(true);
+  await drag(page, dress, targetOf(clothes, dress));
+  await expect.poll(async () => (await now()).placed).toBe(true);
+});
+
+test('noční lampička rozsvítí hvězdičky', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KIDSROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await tap(page, { x: 590, y: 498 });
+  await expect.poll(() =>
+    page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('nightlamp').lit),
+  ).toBe(1);
+  expect(errors).toEqual([]);
+});

@@ -1,5 +1,5 @@
 import type { DragItem, DropTarget, HouseDef, RoomDef, TaskDef, ToolDef } from '../data/types';
-import { TARGET_BEHAVIORS, TASK_TYPES } from '../data/types';
+import { TARGET_BEHAVIORS, TASK_TYPES, isDragTask } from '../data/types';
 
 /** Minimální velikost dotykové plochy v návrhových px (zadání: ~80 px). */
 export const MIN_TOUCH = 80;
@@ -77,7 +77,7 @@ export function validateRoom(room: RoomDef): string[] {
       if (ox < 0 || ox > 1 || oy < 0 || oy > 1) errors.push(`${where(task)}: origin nástroje musí být v [0, 1]`);
     };
 
-    if (task.type === 'drag' || task.type === 'sort') {
+    if (isDragTask(task)) {
       if (task.targets.length === 0) errors.push(`${where(task)}: chybí cíl`);
       if (task.type === 'sort' && task.targets.length < 2) {
         errors.push(`${where(task)}: sort potřebuje aspoň 2 cíle`);
@@ -85,6 +85,7 @@ export function validateRoom(room: RoomDef): string[] {
       for (const item of task.items) inside(item.x, item.y, `předmět ${item.id}`);
       checkTargets(task.targets, task.items, (i) => i.target);
       if (task.items.length < 1) errors.push(`${where(task)}: chybí předměty`);
+      if (task.type === 'sequence' && task.items.length < 2) errors.push(`${where(task)}: sequence potřebuje aspoň 2 kroky`);
       // druhá fáze: z myčky do skříňky
       if (task.then) {
         if (!task.then.voice?.text) errors.push(`${where(task)}: druhá fáze nemá hlasovou instrukci`);
