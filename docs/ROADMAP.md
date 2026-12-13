@@ -95,7 +95,7 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 - ✅ **Kuchyň, delší úklid**: umyté nádobí z myčky se uklízí dál (`drag` s druhou fází `then`: talíře a miska
   do skříňky `cupboard`, hrnky na věšáček, příbory do šuplíku `drawer`); pánev se myje krok za krokem
   (`wash`: houbička → opláchnout pěnu s bylinkami pod kohoutkem → utřít kapky utěrkou → pověsit na háček)
-  - ⬜ Namluvit nové věty kroků (`scripts/generate-voice.mjs`)
+  - Nové věty kroků zatím nemají nahrávku (nahrávky jsou doplněk, ne povinnost: bez nich se čte syntézou)
 - Zahrada (hold, drag, cover, count), velká odměna na konci
 - Pak: `sequence` (ustlat postel), `count` (prostřít pro 4), Koupelna, Dětský pokoj, Prádelna, Garáž
 
