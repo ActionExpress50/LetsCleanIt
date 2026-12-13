@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ROOMS } from '../../src/data/rooms';
 import { OBJECTS } from '../../src/art/objects';
 import { UI } from '../../src/art/ui';
-import { BACKDROPS } from '../../src/art/backdrops';
+import { BACKDROPS, KITCHEN_CLOCK, KITCHEN_PICTURE } from '../../src/art/backdrops';
 import { mix } from '../../src/art/paint';
 import { CUPBOARD, CUP_RAIL, DRAWER, DW_ZONES, KITCHEN, PAN, PAN_HANG, TOWEL, WALL_HOOKS } from '../../src/art/kitchen';
 import { LIVINGROOM, LIVINGROOM_ART } from '../../src/art/livingroom';
@@ -74,6 +74,18 @@ describe('grafika', () => {
       const art = DW_ZONES[z.id as keyof typeof DW_ZONES];
       expect([z.x, z.y, z.w, z.h]).toEqual([d.x + art.x, d.y + art.y, art.w, art.h]);
     }
+  });
+
+  it('ručičky hodin sedí na ciferníku v pozadí kuchyně', () => {
+    const pin = ROOMS.kitchen.decor.find((d) => d.sprite === 'clock_pin')!;
+    expect([pin.x, pin.y]).toEqual([KITCHEN_CLOCK.x, KITCHEN_CLOCK.y]);
+    expect(['clock_hour', 'clock_minute'].filter((k) => !ART[k])).toEqual([]);
+  });
+
+  it('obrázek na zdi: sluníčko a domeček sedí v rámečku z pozadí', () => {
+    const pic = ROOMS.kitchen.decor.find((d) => d.sprite === 'pic_sun')!;
+    expect([pic.x, pic.y]).toEqual([KITCHEN_PICTURE.x, KITCHEN_PICTURE.y]);
+    expect(['pic_sun_smile', 'pic_roof', 'pic_wall', 'pic_door'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('skříňka, šuplík, věšáček a háček na pánev v datech sedí s kresbou', () => {

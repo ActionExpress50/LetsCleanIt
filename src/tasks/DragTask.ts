@@ -26,7 +26,7 @@ interface ItemState {
 
 const HIT_PADDING = 20;
 /** šířka dotykové plochy nádobí v myčce (stojí natěsno vedle sebe) */
-const PACKED_TOUCH = 48;
+const PACKED_TOUCH = 40;
 
 /**
  * `drag` i `sort`: předměty se přetahují na cíl, kam patří.

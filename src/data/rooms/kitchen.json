@@ -5,7 +5,10 @@
   "floor": "#d9a86c",
   "intro": { "text": "Jejda, kuchyň je vzhůru nohama! Pomůžeš mi uklidit?" },
   "done": { "text": "Hurá! Kuchyň je krásně uklizená. Tady máš samolepku!" },
-  "decor": [],
+  "decor": [
+    { "sprite": "clock_pin", "x": 1010, "y": 120 },
+    { "sprite": "pic_sun", "x": 1090, "y": 184 }
+  ],
   "tasks": [
     {
       "id": "dishwasher",
@@ -17,8 +20,8 @@
           "id": "dishwasher", "sprite": "dishwasher", "x": 147, "y": 558, "w": 250, "h": 176, "behavior": "appliance",
           "zones": [
             { "id": "upper",   "x": 147, "y": 516, "w": 230, "h": 72 },
-            { "id": "lower",   "x": 122, "y": 598, "w": 176, "h": 80 },
-            { "id": "cutlery", "x": 238, "y": 600, "w": 52,  "h": 76 }
+            { "id": "lower",   "x": 117, "y": 598, "w": 166, "h": 80 },
+            { "id": "cutlery", "x": 233, "y": 600, "w": 48,  "h": 76 }
           ]
         }
       ],

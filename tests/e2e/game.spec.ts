@@ -281,6 +281,29 @@ test('forceComplete dovede kuchyň do uklizeného stavu (pánev na háčku, nád
   expect(errors).toEqual([]);
 });
 
+test('hodiny ukazují skutečný čas, obrázek na zdi na ťuknutí ožije', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 16, 30, 0));
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const hands = () =>
+    page.evaluate(() => {
+      const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+      const angle = (key: string) => (room.children.list.find((c: any) => c.texture?.key === key).angle + 360) % 360;
+      return { hour: angle('clock_hour'), minute: angle('clock_minute') };
+    });
+  // Phaser drží úhel v rozsahu -180..180, proto + 360 a modulo
+  expect(await hands()).toEqual({ hour: 135, minute: 180 });
+
+  const played = () =>
+    page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('picture').played);
+  await tap(page, { x: 1160, y: 243 });
+  expect(await played()).toBe(1);
+  await tap(page, { x: 1160, y: 243 }); // ještě hraje: nic
+  expect(await played()).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test('po nečinnosti se ukáže nápověda, dotyk ji schová', async ({ page }) => {
   await page.goto(`${KITCHEN}&hint=1`);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);

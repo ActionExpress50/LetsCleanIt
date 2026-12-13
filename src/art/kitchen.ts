@@ -36,8 +36,8 @@ export const KITCHEN = {
  */
 export const DW_ZONES = {
   upper: { x: 125, y: 46, w: 230, h: 72 },
-  lower: { x: 100, y: 128, w: 176, h: 80 },
-  cutlery: { x: 216, y: 130, w: 52, h: 76 },
+  lower: { x: 95, y: 128, w: 166, h: 80 },
+  cutlery: { x: 211, y: 130, w: 48, h: 76 },
 } as const;
 /** Horní skříňka na nádobí (tělo v návrhových souřadnicích). Textura má okraj 3 px. */
 export const CUPBOARD = { x: 150, y: 30, w: 270, h: 200 } as const;
@@ -194,7 +194,7 @@ function dishwasherInside(ctx: Ctx): void {
   rack(ctx, 14, 236, u.y - 26, u.y + 26, 22);
   // dolní koš: hrotíky na talíře
   const l = DW_ZONES.lower;
-  rack(ctx, 14, l.x + l.w / 2 + 4, l.y - 22, l.y + 32, 16);
+  rack(ctx, 14, l.x + l.w / 2 - 6, l.y - 22, l.y + 32, 16);
   // košík na příbory
   const c = DW_ZONES.cutlery;
   rrect(ctx, c.x - c.w / 2, c.y - 14, c.w, 50, 6);

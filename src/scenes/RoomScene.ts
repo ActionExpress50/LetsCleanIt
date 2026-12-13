@@ -12,6 +12,7 @@ import type { Task } from '../tasks/Task';
 import { TaskBar } from '../ui/TaskBar';
 import { HintHand } from '../ui/HintHand';
 import { iconButton } from '../ui/Button';
+import { LIVE_DECOR } from '../ui/decor';
 import { confetti, fadeIn, makeSticker, sparkleBurst } from '../ui/effects';
 
 /**
@@ -54,7 +55,12 @@ export class RoomScene extends Phaser.Scene {
       this.add.rectangle(DESIGN_W / 2, 690, DESIGN_W, 220, Phaser.Display.Color.HexStringToColor(room.floor).color).setDepth(0);
     }
     fadeIn(this);
-    for (const d of room.decor) this.add.image(d.x, d.y, d.sprite).setDepth(1);
+    for (const d of room.decor) {
+      // živé dekorace (hodiny, obrázek), jinak jen obrázek
+      const live = LIVE_DECOR[d.sprite];
+      if (live) live(this, d);
+      else this.add.image(d.x, d.y, d.sprite).setDepth(1);
+    }
 
     this.idle = new IdleTracker(config.hintDelayMs, this.now());
     this.hint = new HintHand(this);
