@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ROOMS } from '../../src/data/rooms';
-import { OBJECTS } from '../../src/art/objects';
-import { UI } from '../../src/art/ui';
-import { BACKDROPS, KITCHEN_CLOCK, KITCHEN_PICTURE } from '../../src/art/backdrops';
+import { ART } from '../../src/art/all';
+import { KITCHEN_CLOCK, KITCHEN_PICTURE } from '../../src/art/backdrops';
 import { mix } from '../../src/art/paint';
 import { CUPBOARD, CUP_RAIL, DRAWER, DW_ZONES, KITCHEN, PAN, PAN_HANG, TOWEL, WALL_HOOKS } from '../../src/art/kitchen';
-import { LIVINGROOM, LIVINGROOM_ART } from '../../src/art/livingroom';
+import { BOX_RIM, LIVINGROOM } from '../../src/art/livingroom';
+import { BATHROOM, MUG_RIM, TOWEL_HANG } from '../../src/art/bathroom';
 
-// Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node.
-const ART = { ...OBJECTS, ...UI, ...BACKDROPS, ...LIVINGROOM_ART };
+// Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
 
 describe('grafika', () => {
   for (const room of Object.values(ROOMS)) {
@@ -20,6 +19,19 @@ describe('grafika', () => {
           t.targets.forEach((x) => used.add(x.sprite));
           t.then?.targets.forEach((x) => used.add(x.sprite));
           t.items.forEach((x) => used.add(x.sprite));
+          t.items.forEach((x) => x.placedSprite && used.add(x.placedSprite));
+        }
+        if (t.type === 'hold') {
+          for (const s of t.spots) {
+            used.add(s.sprite);
+            if (s.done) used.add(s.done);
+          }
+          if (t.control) {
+            used.add(t.control.sprite);
+            if (t.control.part) used.add(t.control.part);
+          }
+          if (t.tool) used.add(t.tool.sprite);
+          if (t.stream) used.add(t.stream.sprite);
         }
         if (t.type === 'scrub' || t.type === 'wash') {
           used.add(t.object.sprite);
@@ -157,6 +169,52 @@ describe('grafika', () => {
     expect([ART.rug_flap.h, ART.rug_under.h]).toEqual([LIVINGROOM.rug.h, LIVINGROOM.rug.h]);
     // podlaha zakryje celý konec koberce až po třásně
     expect(f.hinge + f.underW).toBeGreaterThanOrEqual(LIVINGROOM.rug.x + LIVINGROOM.rug.w / 2);
+  });
+
+  it('koupelna v datech sedí s kresbou (vana, voda, kohoutek, věšák, kelímek, umyvadlo)', () => {
+    const room = ROOMS.bathroom;
+    const byId = (id: string) => room.tasks.find((t) => t.id === id)!;
+    const bath = byId('bath');
+    const ducks = byId('ducks');
+    const towels = byId('towels');
+    const brushes = byId('brushes');
+    const sink = byId('sink');
+    if (bath.type !== 'hold' || ducks.type !== 'drag' || towels.type !== 'drag' || brushes.type !== 'drag' || sink.type !== 'scrub') {
+      throw new Error('špatné typy úkolů');
+    }
+    const at = (o: { x: number; y: number; w: number; h: number }) => [o.x, o.y, o.w, o.h];
+    const B = BATHROOM;
+    // kachničky plavou ve vaně, voda je přesně v otvoru vany
+    expect(at(ducks.targets[0])).toEqual(at(B.tub));
+    const hole = B.tubHole;
+    const water = bath.spots[0];
+    expect(at(water)).toEqual([B.tub.x - B.tub.w / 2 + hole.x + hole.w / 2, B.tub.y - B.tub.h / 2 + hole.y + hole.h / 2, hole.w, hole.h]);
+    expect([ART.bath_water.w, ART.bath_water.h]).toEqual([hole.w, hole.h]);
+    // voda je za přední stěnou vany, kachničky mezi vodou a stěnou
+    for (const s of ducks.targets[0].slots!) {
+      expect(s.depth).toBeGreaterThan(water.depth!);
+      expect(s.depth).toBeLessThan(5);
+    }
+    // kohoutek: voda teče z hubice do vany
+    expect([bath.control!.x, bath.control!.y]).toEqual([B.tap.x, B.tap.y]);
+    expect([bath.stream!.x, bath.stream!.y]).toEqual([B.tap.x + B.spout.dx, B.tap.y + B.spout.dy]);
+    expect(bath.stream!.x).toBeGreaterThan(B.tub.x - B.tub.w / 2 + hole.x);
+    // ručníky visí poutkem na kolíčcích věšáku
+    expect(at(towels.targets[0])).toEqual(at(B.rail));
+    for (const s of towels.targets[0].slots!) {
+      expect(B.rail.pegs).toContain(s.x);
+      expect(Math.abs(s.y - TOWEL_HANG.h / 2 + TOWEL_HANG.loop.y - B.rail.tip)).toBeLessThanOrEqual(6);
+    }
+    // kelímek stojí na poličce a kartáčky v něm zapadnou jako hračky do krabice
+    const mug = brushes.targets[0];
+    expect(at(mug)).toEqual(at(B.mug));
+    expect(Math.abs(mug.y + mug.h / 2 - B.shelf.y)).toBeLessThanOrEqual(6);
+    expect(MUG_RIM).toBe(BOX_RIM);
+    // umyvadlo a pasta na něm
+    expect(at(sink.object)).toEqual(at(B.sink));
+    for (const k of ['cx', 'cy', 'rx', 'ry'] as const) expect(sink.object.area?.[k]).toBeCloseTo(B.sinkArea[k], 2);
+    const toilet = room.decor.find((d) => d.sprite === 'toilet')!;
+    expect([toilet.x, toilet.y]).toEqual([B.toilet.x, B.toilet.y]);
   });
 
   it('cover: vrstva špíny má rozměr objektu', () => {

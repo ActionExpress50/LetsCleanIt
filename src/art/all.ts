@@ -1,0 +1,18 @@
+import { OBJECTS } from './objects';
+import { UI } from './ui';
+import { BACKDROPS } from './backdrops';
+import { LIVINGROOM_ART } from './livingroom';
+import { BATHROOM_ART } from './bathroom';
+import type { ArtDef } from './types';
+
+/**
+ * Všechny kresby hry pod klíči textur. Bez Phaseru, takže je unit testy můžou zkontrolovat v Node.
+ * Novou místnost přidáš: `src/art/<místnost>.ts` s `<MÍSTNOST>_ART` + řádek sem.
+ */
+export const ART: Record<string, ArtDef> = {
+  ...OBJECTS,
+  ...UI,
+  ...BACKDROPS,
+  ...LIVINGROOM_ART,
+  ...BATHROOM_ART,
+};

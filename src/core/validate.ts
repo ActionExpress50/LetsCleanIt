@@ -134,6 +134,24 @@ export function validateRoom(room: RoomDef): string[] {
       if (task.pull < MIN_TOUCH) errors.push(`${where(task)}: tah na narovnání je kratší než ${MIN_TOUCH} px`);
     }
     if (task.type === 'cover' && !task.tool) errors.push(`${where(task)}: cover potřebuje nástroj`);
+    if (task.type === 'hold') {
+      if (!(task.ms >= 500 && task.ms <= 15_000)) errors.push(`${where(task)}: ms musí být 500–15000`);
+      if (!task.spots?.length) errors.push(`${where(task)}: hold potřebuje aspoň jedno místo (spots)`);
+      if (Boolean(task.control) === Boolean(task.tool)) errors.push(`${where(task)}: hold má mít buď control, nebo tool`);
+      for (const s of task.spots ?? []) {
+        inside(s.x, s.y, `místo ${s.id}`);
+        if (s.fill !== 'level' && s.fill !== 'fade') errors.push(`${where(task)}: místo ${s.id} má neznámé plnění ${s.fill}`);
+        if (s.fill === 'fade' && !s.done) errors.push(`${where(task)}: místo ${s.id} (fade) potřebuje done`);
+        if (task.tool && (s.w < MIN_TOUCH || s.h < MIN_TOUCH)) errors.push(`${where(task)}: místo ${s.id} je menší než ${MIN_TOUCH} px`);
+        if (s.from !== undefined && !(s.from > 0 && s.from <= 1)) errors.push(`${where(task)}: from místa ${s.id} musí být v (0, 1]`);
+      }
+      if (task.control) {
+        inside(task.control.x, task.control.y, 'ovládání');
+        if (task.control.w < MIN_TOUCH || task.control.h < MIN_TOUCH) errors.push(`${where(task)}: ovládání je menší než ${MIN_TOUCH} px`);
+      }
+      if (task.tool) checkTool(task.tool, 'nástroj');
+      if (task.stream) inside(task.stream.x, task.stream.y, 'proud vody');
+    }
   }
   return errors;
 }

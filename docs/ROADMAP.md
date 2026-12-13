@@ -89,7 +89,11 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 - ✅ `cover`: vysávání koberce vysavačem (měří se celá elipsa koberce, `CoverageGrid.markEllipseDirty`);
   stejná mechanika poslouží pro zametání a hrabání listí
 - ✅ `flatten`: narovnat shrnutý kraj tahem přes přehyb (koberec; později ubrus, deka)
-- ⬜ `hold`: podrž prst, něco se plní (konev, vana, pumpička)
+- ✅ `hold`: podrž prst, něco se plní. Ovládání (kohoutek napouští vanu, pumpička) nebo nástroj (konev nad kytkou);
+  hladina stoupá (`level`), nebo se objeví hotový obrázek (`fade`)
+- ✅ **Koupelna**: podržet kohoutek a napustit vanu (`hold`), kachničky do vany (`drag` s `after`, plavou a pohupují se),
+  kartáčky a pasta do kelímku na poličce (`drag`, kelímek jako krabice), ručníky na věšák (`drag` s `placedSprite`:
+  na háčku visí), houbičkou umýt zubní pastu z umyvadla (`scrub`, 2 tahy). Záchod se na ťuknutí spláchne.
 - ✅ **Obývák**: hračky do krabic podle barvy (`sort`, krabice `box`), polštáře na gauč (`drag` s místy `slots`),
   prachovkou utřít prach z televize (`scrub` s `dirt: dust`), vysát koberec (`cover`). Odemkne se po kuchyni.
   - ✅ Ovladač od televize na skříňku (`drag`), shrnutý koberec narovnat tahem (`flatten`).
@@ -100,7 +104,7 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
   (`wash`: houbička → opláchnout pěnu s bylinkami pod kohoutkem → utřít kapky utěrkou → pověsit na háček)
   - Nové věty kroků zatím nemají nahrávku (nahrávky jsou doplněk, ne povinnost: bez nich se čte syntézou)
 - Zahrada (hold, drag, cover, count), velká odměna na konci
-- Pak: `sequence` (ustlat postel), `count` (prostřít pro 4), Koupelna, Dětský pokoj, Prádelna, Garáž
+- Pak: `sequence` (ustlat postel), `count` (prostřít pro 4), Dětský pokoj, Prádelna, Garáž
 
 ## Fáze 4: Postavička a motivace ⬜
 

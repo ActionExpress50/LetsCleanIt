@@ -159,7 +159,11 @@ export class DragTask extends Task<DragTaskDef> {
       const ok = target && zone === this.goal(s);
       // Správný cíl si víko / animaci dořeší sám v accept(), ostatní se "uklidní".
       for (const t of this.active) if (!ok || t !== target) t.hover(false);
-      if (ok) this.place(s, target, zone);
+      if (ok && this.blocked) {
+        // ještě to nejde (kachničky do prázdné vany): vrátit a ukázat, co je potřeba dřív
+        this.returnHome(s);
+        for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
+      } else if (ok) this.place(s, target, zone);
       else this.returnHome(s);
     });
   }
@@ -182,6 +186,8 @@ export class DragTask extends Task<DragTaskDef> {
     s.placed = true;
     s.img.disableInteractive();
     sfx.correct();
+    // uložený předmět může vypadat jinak (ručník na háčku visí)
+    if (this.phase === 0 && s.def.placedSprite) s.img.setTexture(s.def.placedSprite).setAngle(0);
     target.accept(s.img, zone);
     if (!this.items.every((i) => i.placed)) return;
     // Závěrečná animace cílů (myčka se zavře a pustí, skříňka se zavře) – oslava místnosti na ni počká.
@@ -280,6 +286,7 @@ export class DragTask extends Task<DragTaskDef> {
     return {
       type: this.def.type,
       done: this.done,
+      blocked: this.blocked,
       phase: this.phase,
       finishMs: this.finishMs,
       items: this.items.map((s) => ({

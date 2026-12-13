@@ -46,7 +46,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(16);
     this.grid = new CoverageGrid(o.w, o.h, 8);
 
-    this.stampSpots(this.dirt, this.grid, this.def.dirt ?? 'grime', this.def.dirtSpots ?? 12);
+    this.stampSpots(this.dirt, this.grid, this.def.dirt ?? 'grime', this.def.dirtSpots ?? 12, this.def.dirtFlat ?? 0);
 
     // Štětec pro gumování – kruh o poloměru brushRadius, vykreslený se středem v bodě dotyku.
     this.brush = this.scene.make.image({ key: 'brush', add: false });
