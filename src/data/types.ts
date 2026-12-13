@@ -120,6 +120,11 @@ export interface ScrubTaskDef extends TaskBase {
    * sebrat a drhnout s ní. Po puštění se houbička vrátí na své místo.
    */
   tool?: ToolDef;
+  /**
+   * Kolikrát je potřeba každé místo přejet (zaschlý prach). Špína po každém tahu zesvětlá.
+   * Bez něj (1) zmizí na první přejetí.
+   */
+  passes?: number;
 }
 
 /**
@@ -135,8 +140,13 @@ export interface CoverTaskDef extends TaskBase {
   threshold: number;
   /** Poloměr stopy nástroje v px. */
   brushRadius?: number;
-  /** Počet drobků navíc (náhodně rozházených, ať koberec pokaždé vypadá jinak). */
+  /**
+   * Počet drobků a chuchvalců prachu (náhodně rozházených, ať koberec pokaždé vypadá jinak).
+   * Vysavač je nasaje, když přes ně přejede, a úkol je hotový, až zmizí všechny.
+   */
   crumbs?: number;
+  /** Kolikrát je potřeba každé místo koberce přejet. Bez něj (1) stačí jednou. */
+  passes?: number;
 }
 
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */

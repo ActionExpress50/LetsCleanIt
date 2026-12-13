@@ -95,3 +95,30 @@ test('koberec vysaje jen vysavač, prst sám ne', async ({ page }) => {
   expect(Math.hypot(vacuum.x - rug.tool.x, vacuum.y - rug.tool.y)).toBeLessThan(2);
   expect(errors).toEqual([]);
 });
+
+test('prach zmizí až po několika přejetích prachovkou, ne na první tah', async ({ page }) => {
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const tv = (await roomInfo(page)).tasks.dust;
+  // jedno řídké přejetí přes celou obrazovku televize nestačí
+  await scrubWith(page, tv.tool, { x: tv.x, y: tv.y - tv.h * 0.08 }, tv.w * 0.72, tv.h * 0.58, 40);
+  const after = (await roomInfo(page)).tasks.dust;
+  expect(after.done).toBe(false);
+  expect(after.ratio).toBeLessThan(0.3);
+  // s dalšími tahy prach postupně zmizí
+  for (let i = 0; i < 8 && !(await roomInfo(page)).tasks.dust.done; i++) {
+    await scrubWith(page, tv.tool, { x: tv.x, y: tv.y - tv.h * 0.08 }, tv.w * 0.72, tv.h * 0.58, 30);
+  }
+  expect((await roomInfo(page)).tasks.dust.done).toBe(true);
+});
+
+test('vysavač nasaje drobky z koberce', async ({ page }) => {
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const rug = (await roomInfo(page)).tasks.vacuum;
+  expect(rug.crumbs.length).toBe(12);
+  await vacuumRug(page);
+  const after = (await roomInfo(page)).tasks.vacuum;
+  expect(after.crumbs).toEqual([]);
+  expect(after.done).toBe(true);
+});
