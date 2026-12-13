@@ -94,6 +94,22 @@ describe('herní data', () => {
     expect(errors.some((e) => e.includes('ovládání je menší'))).toBe(true);
   });
 
+  it('dětský pokoj: postel se stele popořadě (sequence), oblečení do skříně se dvěma místy', () => {
+    const types = ROOMS.kidsroom.tasks.map((t) => t.type);
+    expect([...new Set(types)].sort()).toEqual(['drag', 'scrub', 'sequence']);
+    const clothes = ROOMS.kidsroom.tasks.find((t) => t.id === 'clothes')!;
+    if (clothes.type !== 'drag') throw new Error('oblečení má být drag');
+    expect(clothes.targets[0].behavior).toBe('cupboard');
+    expect(clothes.targets[0].zones!.map((z) => z.id)).toEqual(['rod', 'shelf']);
+  });
+
+  it('validátor odhalí sequence s jediným krokem', () => {
+    const broken = structuredClone(ROOMS.kidsroom) as RoomDef;
+    const bed = broken.tasks.find((t) => t.type === 'sequence')!;
+    if (bed.type === 'sequence') bed.items = bed.items.slice(0, 1);
+    expect(validateRoom(broken).some((e) => e.includes('sequence potřebuje'))).toBe(true);
+  });
+
   it('validátor odhalí chyby', () => {
     const broken = structuredClone(ROOMS.kitchen) as RoomDef;
     const drag = broken.tasks.find((t) => t.type === 'drag')!;

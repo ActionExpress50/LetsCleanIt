@@ -3,12 +3,14 @@ import houseJson from '../house.json';
 import kitchen from './kitchen.json';
 import livingroom from './livingroom.json';
 import bathroom from './bathroom.json';
+import kidsroom from './kidsroom.json';
 
 /** Registr místností. Novou místnost přidáš: JSON soubor + řádek sem. */
 export const ROOMS: Record<string, RoomDef> = {
   kitchen: kitchen as RoomDef,
   livingroom: livingroom as RoomDef,
   bathroom: bathroom as RoomDef,
+  kidsroom: kidsroom as RoomDef,
 };
 
 export const HOUSE: HouseDef = houseJson as HouseDef;

@@ -59,6 +59,8 @@ export class DragTask extends Task<DragTaskDef> {
     const expected: Record<string, number> = {};
     for (const item of this.def.items) expected[item.target] = (expected[item.target] ?? 0) + 1;
     for (const t of this.def.targets) this.targets.push(createTarget(this.scene, t, expected));
+    // skříň, do které se uklízí hned (oblečení), se otevře na začátku
+    for (const t of this.targets) if (t.def.behavior === 'cupboard') t.open();
     const expectedThen: Record<string, number> = {};
     for (const item of this.def.items) if (item.then) expectedThen[item.then] = (expectedThen[item.then] ?? 0) + 1;
     for (const t of this.def.then?.targets ?? []) this.thenTargets.push(createTarget(this.scene, t, expectedThen));
@@ -157,6 +159,14 @@ export class DragTask extends Task<DragTaskDef> {
       const target = this.targetUnder(img.x, img.y);
       const zone = target?.zoneAt(img.x, img.y);
       const ok = target && zone === this.goal(s);
+      // postel se stele popořadě: předmět, který ještě nepřišel na řadu, se vrátí a ten správný poskočí
+      const next = this.def.type === 'sequence' ? this.items.find((i) => !i.placed) : undefined;
+      if (ok && next && next !== s) {
+        for (const t of this.active) t.hover(false);
+        this.returnHome(s);
+        this.hop(next);
+        return;
+      }
       // Správný cíl si víko / animaci dořeší sám v accept(), ostatní se "uklidní".
       for (const t of this.active) if (!ok || t !== target) t.hover(false);
       if (ok && this.blocked) {
@@ -186,8 +196,10 @@ export class DragTask extends Task<DragTaskDef> {
     s.placed = true;
     s.img.disableInteractive();
     sfx.correct();
-    // uložený předmět může vypadat jinak (ručník na háčku visí)
-    if (this.phase === 0 && s.def.placedSprite) s.img.setTexture(s.def.placedSprite).setAngle(0);
+    // uložený předmět může vypadat jinak (ručník na háčku visí); má pak svou velikost
+    if (this.phase === 0 && s.def.placedSprite) {
+      s.img.setTexture(s.def.placedSprite).setAngle(0).setData('fitted', true);
+    }
     target.accept(s.img, zone);
     if (!this.items.every((i) => i.placed)) return;
     // Závěrečná animace cílů (myčka se zavře a pustí, skříňka se zavře) – oslava místnosti na ni počká.
@@ -246,6 +258,12 @@ export class DragTask extends Task<DragTaskDef> {
       ease: 'Back.easeOut',
       onComplete: () => s.img.setDepth(s.depth).setTexture(s.texture),
     });
+  }
+
+  /** Předmět poskočí: "teď já". */
+  private hop(s: ItemState): void {
+    if (s.dragging || this.scene.tweens.isTweening(s.img)) return;
+    this.scene.tweens.add({ targets: s.img, y: s.home.y - 24, duration: 170, yoyo: true, repeat: 1, ease: 'Sine.easeOut', delay: 300 });
   }
 
   nudgeLeftovers(): void {

@@ -31,8 +31,8 @@ export interface Placed {
  *    potřebuje `<sprite>_door`),
  *  - `box`: otevřená krabice – předmět zapadne dovnitř a kouká z ní horní půlkou
  *    (potřebuje `<sprite>_inside` = zadní stěna a dno, `<sprite>` = přední stěna),
- *  - `cupboard`: skříňka s policemi (zóny) – dvířka se otevřou, až se do ní dá uklízet,
- *    a po uložení všeho se zavřou (potřebuje `<sprite>_door`),
+ *  - `cupboard`: skříňka s policemi (zóny) – dvířka se otevřou, až se do ní dá uklízet
+ *    (hned na začátku úkolu, nebo ve druhé fázi), a po uložení všeho se zavřou (potřebuje `<sprite>_door`),
  *  - `drawer`: šuplík s přihrádkami (zóny) – vysune se, až se do něj dá uklízet, a po uložení
  *    všeho se zasune (`<sprite>` = čelo šuplíku, `<sprite>_inside` = vnitřek vidět shora).
  */
@@ -48,6 +48,8 @@ export interface DropZone {
   h: number;
   /** Předměty se v zóně skládají na sebe (talíře na polici), ne vedle sebe. */
   stack?: boolean;
+  /** Předměty v zóně visí z její horní hrany (šaty na tyči ve skříni). */
+  hang?: boolean;
 }
 
 export interface DropTarget extends Placed {
@@ -110,12 +112,13 @@ interface TaskBase {
 }
 
 /**
- * `drag` = jeden cíl, `sort` = více cílů podle vlastnosti. Obojí řeší stejná komponenta.
+ * `drag` = jeden cíl, `sort` = více cílů podle vlastnosti, `sequence` = předměty jdou na místo
+ * jen popořadě, jak jsou v `items` (ustlat postel: prostěradlo, polštář, peřina, zajíček). Obojí řeší stejná komponenta.
  * `then` = druhá fáze: až cíle doběhnou (myčka domyje), předměty s `then` se uklízí znovu
  * na nové cíle (skříňka, šuplík, věšáček). Úkol je hotový až po ní.
  */
 export interface DragTaskDef extends TaskBase {
-  type: 'drag' | 'sort';
+  type: 'drag' | 'sort' | 'sequence';
   targets: DropTarget[];
   items: DragItem[];
   then?: { voice: Voice; targets: DropTarget[] };
@@ -285,8 +288,14 @@ export interface HoldTaskDef extends TaskBase {
 
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */
 export interface PlannedTaskDef extends TaskBase {
-  type: 'sequence' | 'count';
+  type: 'count';
   [key: string]: unknown;
+}
+
+/** Úkoly, které řeší DragTask (přetahování předmětů na cíle). */
+export const DRAG_TYPES = ['drag', 'sort', 'sequence'] as const;
+export function isDragTask(t: { type: string }): t is DragTaskDef {
+  return (DRAG_TYPES as readonly string[]).includes(t.type);
 }
 
 export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | FlattenTaskDef | HoldTaskDef | PlannedTaskDef;

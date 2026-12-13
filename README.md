@@ -39,7 +39,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 |---|---|
 | `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta a stav hlasu |
 | `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
-| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`livingroom` = obývák, `bathroom` = koupelna) |
+| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`livingroom` = obývák, `bathroom` = koupelna, `kidsroom` = dětský pokoj) |
 | `?mute` | bez zvuku a hlasu |
 | `?voice` | zapne mluvené komentáře – zatím jsou ve výchozím stavu utlumené, hrají jen zvukové efekty |
 | `?seed=42` | nepořádek pokaždé na stejném místě |
@@ -65,7 +65,7 @@ Unit testy (Vitest): postup a ukládání, měření umytí a vysátí, validace
 npm run test:e2e
 ```
 
-E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák i koupelnu jen „prstem“
+E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák, koupelnu i dětský pokoj jen „prstem“
 (tažení, drhnutí, vysávání), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
 uložení postupu po znovuotevření, offline režim a manifest.
 
@@ -84,10 +84,11 @@ src/
     rooms/kitchen.json úkoly kuchyně (pozice, cíle, hlasové věty)
     rooms/livingroom.json úkoly obýváku
     rooms/bathroom.json úkoly koupelny
+    rooms/kidsroom.json úkoly dětského pokoje
     types.ts          datový model
   tasks/              ← herní mechaniky, znovupoužitelné
     Task.ts           společný základ (nápověda, dokončení)
-    DragTask.ts       drag + sort (přetahování na cíl / do více cílů)
+    DragTask.ts       drag + sort + sequence (přetahování na cíl / do více cílů / popořadě)
     ScrubTask.ts      scrub (drhnutí špíny, utírání prachu)
     CoverTask.ts      cover (přejet celou plochu: vysávání koberce)
     HoldTask.ts       hold (podrž prst, něco se plní: vana, kolo, konev)
@@ -112,6 +113,9 @@ tests/e2e/            Playwright
   bez něj předměty zůstanou vidět na cíli. `"slots"` = přesná místa, kam se předměty popořadě postaví
   (polštáře na gauči); místo může mít `"depth"` (kachnička mezi vodou a stěnou vany) a `"float": true`
   (pohupuje se na vodě). Předmět s `"placedSprite"` po uložení změní obrázek (ručník na háčku visí).
+  - `sequence` = předměty jdou na místo jen popořadě, jak jsou v `items` (ustlat postel); který ještě
+    nepřišel na řadu, se vrátí a ten správný poskočí. `"behavior": "cupboard"` u úkolu bez druhé fáze
+    (skříň na oblečení) se otevře hned a po uklizení zavře; zóna s `"hang": true` = věci visí z její horní hrany.
   - Úkol s `"after": ["jiný"]` počká: předmět se zatím vrátí a ukáže se, co je potřeba udělat dřív
     (kachničky až do napuštěné vany).
   - `hold`: podržet prst. Buď na ovládání (`"control"` s pohyblivým `"part"`: kohoutek se otočí,
