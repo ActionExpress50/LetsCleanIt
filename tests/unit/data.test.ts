@@ -103,6 +103,16 @@ describe('herní data', () => {
     expect(clothes.targets[0].zones!.map((z) => z.id)).toEqual(['rod', 'shelf']);
   });
 
+  it('prádelna: prášek (hold s nástrojem), pračka s druhou fází na šňůru, ponožky, žehlení', () => {
+    const types = ROOMS.laundry.tasks.map((t) => t.type);
+    expect(types).toEqual(['hold', 'drag', 'sort', 'cover']);
+    const wash = ROOMS.laundry.tasks.find((t) => t.id === 'wash')!;
+    if (wash.type !== 'drag') throw new Error('praní má být drag');
+    expect(wash.after).toEqual(['powder']);
+    expect(wash.targets[0].behavior).toBe('washer');
+    expect(wash.then!.targets[0].slots!.length).toBe(wash.items.length);
+  });
+
   it('validátor odhalí sequence s jediným krokem', () => {
     const broken = structuredClone(ROOMS.kidsroom) as RoomDef;
     const bed = broken.tasks.find((t) => t.type === 'sequence')!;

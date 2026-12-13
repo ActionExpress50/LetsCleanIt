@@ -61,6 +61,22 @@ export function dustPuff(scene: Phaser.Scene, x: number, y: number, count = 3, s
   scene.time.delayedCall(1000, () => p.destroy());
 }
 
+/** Malý obláček páry (žehlička). */
+export function puff(scene: Phaser.Scene, x: number, y: number): void {
+  const p = scene.add.particles(x, y, 'cloud', {
+    x: { min: -14, max: 14 },
+    speedY: { min: -70, max: -30 },
+    speedX: { min: -15, max: 15 },
+    scale: { start: 0.06, end: 0.2 },
+    alpha: { start: 0.8, end: 0 },
+    lifespan: { min: 500, max: 800 },
+    emitting: false,
+  });
+  p.setDepth(96);
+  p.explode(2);
+  scene.time.delayedCall(900, () => p.destroy());
+}
+
 /** Obláček páry (otevřená myčka, horká voda). */
 export function steam(scene: Phaser.Scene, x: number, y: number, count = 8): void {
   const p = scene.add.particles(x, y, 'cloud', {

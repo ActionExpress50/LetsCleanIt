@@ -181,6 +181,10 @@ export const sfx = {
   chirp: () => {
     for (let i = 0; i < 3; i++) sweep(2200, 3400, i * 0.12, 0.07, 'sine', 0.08);
   },
+  /** žehlička syčí */
+  hiss: () => noise(0, 0.18, 5200, 0.05),
+  /** koště / hrábě šustí */
+  sweep: () => noise(0, 0.12, 3200 + Math.random() * 800, 0.07),
   /** chroupání (králík jí mrkev) */
   munch: () => {
     for (let i = 0; i < 3; i++) noise(i * 0.11, 0.06, 2000, 0.1);

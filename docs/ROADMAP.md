@@ -108,8 +108,11 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
   hřbetem), oblečení do otevřené skříně (šaty a tričko na tyč na ramínka, kalhoty a svetr složené do police; skříň
   se pak zavře), pastelky do krabičky na stolku, houbičkou smýt čmáranice ze zdi. Noční lampička na ťuknutí
   ztmaví pokoj, rozsvítí hvězdičky a zahraje ukolébavku.
-- Zahrada (hold, drag, cover, count), velká odměna na konci
-- Pak: `count` (prostřít pro 4), Prádelna, Garáž
+- ✅ **Prádelna**: krabici s práškem podržet nad šuplíkem pračky (`hold` s nástrojem), špinavé prádlo do pračky
+  (cíl `washer`: dvířka se zavřou, za okénkem se točí prádlo v pěně, pračka se třese, cinkne) a vyprané pověsit na šňůru
+  na kolíčky (druhá fáze `then` s `thenSprite`), ponožky do párů na lavičce (`sort`), vyžehlit zmačkanou košili
+  (`cover` se `style: iron`: žehlička syčí a páří). Kočička v košíku se na ťuknutí probudí a mňoukne.
+- Garáž, Zahrada (hold, drag, cover, count), velká odměna na konci
 
 ## Fáze 4: Postavička a motivace ⬜
 

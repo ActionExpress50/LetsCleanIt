@@ -35,9 +35,12 @@ export interface Placed {
  *    (hned na začátku úkolu, nebo ve druhé fázi), a po uložení všeho se zavřou (potřebuje `<sprite>_door`),
  *  - `drawer`: šuplík s přihrádkami (zóny) – vysune se, až se do něj dá uklízet, a po uložení
  *    všeho se zasune (`<sprite>` = čelo šuplíku, `<sprite>_inside` = vnitřek vidět shora).
+ *  - `washer`: pračka s kulatým okénkem – prádlo zapadne do bubnu, dvířka se zavřou, buben
+ *    se točí, pračka se třese, cinkne a dvířka se otevřou (potřebuje `<sprite>_door` a `<sprite>_swirl`;
+ *    otvor bubnu je `WASHER_DRUM` v kresbě prádelny).
  */
-export type TargetBehavior = 'open' | 'lid' | 'appliance' | 'box' | 'cupboard' | 'drawer';
-export const TARGET_BEHAVIORS: readonly TargetBehavior[] = ['open', 'lid', 'appliance', 'box', 'cupboard', 'drawer'];
+export type TargetBehavior = 'open' | 'lid' | 'appliance' | 'box' | 'cupboard' | 'drawer' | 'washer';
+export const TARGET_BEHAVIORS: readonly TargetBehavior[] = ['open', 'lid', 'appliance', 'box', 'cupboard', 'drawer', 'washer'];
 
 /** Část cíle, kam patří jen některé předměty (koše v myčce: talíře dolů, hrnky nahoru). */
 export interface DropZone {
@@ -96,6 +99,8 @@ export interface DragItem extends Placed {
    * Bez něj zůstane stejný obrázek.
    */
   placedSprite?: string;
+  /** Jak předmět vypadá po uložení ve druhé fázi (čisté tričko na šňůře visí na kolíčcích). */
+  thenSprite?: string;
 }
 
 interface TaskBase {
@@ -186,6 +191,13 @@ export interface CoverTaskDef extends TaskBase {
   crumbs?: number;
   /** Kolikrát je potřeba každé místo koberce přejet. Bez něj (1) stačí jednou. */
   passes?: number;
+  /**
+   * Čím se pracuje: `vacuum` (výchozí: vrčí a práší se), `iron` (žehlička syčí a páří),
+   * `broom` (koště šustí a práší), `rake` (hrábě šustí). Mění jen zvuk a obláčky.
+   */
+  style?: 'vacuum' | 'iron' | 'broom' | 'rake';
+  /** Textura drobků (`crumbs` = drobky a prach, `leaves` = listí); výchozí `crumbs`. */
+  crumbSprite?: string;
 }
 
 /**
@@ -284,6 +296,8 @@ export interface HoldTaskDef extends TaskBase {
   tool?: ToolDef;
   /** proud vody z kohoutku, teče jen při držení (origin nahoře uprostřed = ústí kohoutku) */
   stream?: Placed;
+  /** co z nástroje padá: `water` (výchozí, bublinky a kapky) nebo `powder` (prášek na praní) */
+  pour?: 'water' | 'powder';
 }
 
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */

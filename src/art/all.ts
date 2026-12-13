@@ -4,6 +4,7 @@ import { BACKDROPS } from './backdrops';
 import { LIVINGROOM_ART } from './livingroom';
 import { BATHROOM_ART } from './bathroom';
 import { KIDSROOM_ART } from './kidsroom';
+import { LAUNDRY_ART } from './laundry';
 import type { ArtDef } from './types';
 
 /**
@@ -17,4 +18,5 @@ export const ART: Record<string, ArtDef> = {
   ...LIVINGROOM_ART,
   ...BATHROOM_ART,
   ...KIDSROOM_ART,
+  ...LAUNDRY_ART,
 };
