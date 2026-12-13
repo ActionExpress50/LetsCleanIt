@@ -23,6 +23,7 @@ export class CoverTask extends Task<CoverTaskDef> {
   private tool!: ToolView;
   private object!: Phaser.GameObjects.Image;
   private lastSound = 0;
+  private lastRefuse = -Infinity;
   /** vysávání na víc tahů (`passes`) */
   private stroke!: WipeStroke;
   /** drobky a chuchvalce na koberci: vysavač je nasaje, úkol je hotový, až zmizí všechny */
@@ -71,7 +72,7 @@ export class CoverTask extends Task<CoverTaskDef> {
     this.tool = new ToolView(
       this.scene,
       this.def.tool,
-      { onActivity: () => this.events.onActivity(), onMove: (x, y) => this.cleanAt(x, y) },
+      { onActivity: () => this.events.onActivity(), onMove: (x, y) => (this.blocked ? this.refuse(x, y) : this.cleanAt(x, y)) },
       4,
     );
 
@@ -148,6 +149,20 @@ export class CoverTask extends Task<CoverTaskDef> {
     this.complete();
   }
 
+  /**
+   * Na koberci ještě něco leží (hračky, polštáře, shrnutý kraj): vysavač nesaje.
+   * Jen "bum" a věci, které je potřeba uklidit, poskočí.
+   */
+  private refuse(x: number, y: number): void {
+    const { x: cx, y: cy, w, h } = this.def.object;
+    if (Math.abs(x - cx) > w / 2 || Math.abs(y - cy) > h / 2) return;
+    const now = this.scene.time.now;
+    if (now - this.lastRefuse < 1200) return;
+    this.lastRefuse = now;
+    sfx.neutral();
+    for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
+  }
+
   getHint(): Hint | null {
     if (this.done) return null;
     // nejdřív drobky (jsou vidět), pak ještě nevysátá místa
@@ -168,6 +183,6 @@ export class CoverTask extends Task<CoverTaskDef> {
     const { x, y, w, h } = this.def.object;
     const tool = { x: this.def.tool.x, y: this.def.tool.y };
     const crumbs = this.crumbs.map((c) => ({ x: c.x, y: c.y }));
-    return { type: 'cover', done: this.done, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool, crumbs };
+    return { type: 'cover', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool, crumbs };
   }
 }

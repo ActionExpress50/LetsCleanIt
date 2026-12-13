@@ -15,8 +15,8 @@ export function validateRoom(room: RoomDef): string[] {
   const where = (t: TaskDef) => `${room.id}/${t.id}`;
   const ids = new Set<string>();
 
-  if (room.tasks.length < 1 || room.tasks.length > 5) {
-    errors.push(`${room.id}: místnost má mít 1–5 úkolů, má ${room.tasks.length}`);
+  if (room.tasks.length < 1 || room.tasks.length > 6) {
+    errors.push(`${room.id}: místnost má mít 1–6 úkolů, má ${room.tasks.length}`);
   }
 
   for (const task of room.tasks) {
@@ -24,6 +24,10 @@ export function validateRoom(room: RoomDef): string[] {
     ids.add(task.id);
     if (!TASK_TYPES.includes(task.type)) errors.push(`${where(task)}: neznámý typ ${task.type}`);
     if (!task.voice?.text) errors.push(`${where(task)}: chybí hlasová instrukce`);
+    // čekat jde jen na úkol, který je v liště dřív (nápověda jde popořadě a nesmí se zaseknout)
+    for (const a of task.after ?? []) {
+      if (!ids.has(a) || a === task.id) errors.push(`${where(task)}: after míří na ${a}, který není mezi předchozími úkoly`);
+    }
 
     const inside = (x: number, y: number, what: string) => {
       if (x < 0 || x > DESIGN_W || y < 0 || y > DESIGN_H) {
@@ -82,6 +86,11 @@ export function validateRoom(room: RoomDef): string[] {
         const [ox, oy] = task.tool.origin ?? [0.5, 0.5];
         if (ox < 0 || ox > 1 || oy < 0 || oy > 1) errors.push(`${where(task)}: origin nástroje musí být v [0, 1]`);
       }
+    }
+    if (task.type === 'flatten') {
+      inside(task.flap.x, task.flap.y, 'přehyb');
+      inside(task.flap.x + task.pull, task.flap.y, 'konec tahu');
+      if (task.pull < MIN_TOUCH) errors.push(`${where(task)}: tah na narovnání je kratší než ${MIN_TOUCH} px`);
     }
     if (task.type === 'cover' && !task.tool) errors.push(`${where(task)}: cover potřebuje nástroj`);
   }

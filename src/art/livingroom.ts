@@ -19,6 +19,7 @@ const BLUE = '#4a8fe0';
 const YELLOW = '#ffd23f';
 const SOFA = '#5fb3a1';
 const WOOD = '#c98b4f';
+const FLOOR = '#d49b62';
 
 /** Rozvržení obýváku v návrhových souřadnicích 1280×800 (středy objektů). */
 export const LIVINGROOM = {
@@ -28,6 +29,13 @@ export const LIVINGROOM = {
   rug: { x: 520, y: 690, w: 560, h: 170 },
   /** skříňka pod televizí (levý horní roh, šířka, výška) */
   cabinet: { x: 770, y: 446, w: 320, h: 104 },
+  /** skříňka jako samostatný obrázek (cíl pro ovladač): střed a rozměr textury i se stínem */
+  cabinetSprite: { x: 930, y: 506, w: 372, h: 136 },
+  /**
+   * Shrnutý kraj koberce: přehyb ve svislé čáře `hinge`. Pravý konec koberce je přeložený
+   * rubem nahoru doleva (`flap`, široký `flapW`), kde byl, je vidět podlaha (`under`, `underW`).
+   */
+  rugFold: { hinge: 700, flapW: 124, underW: 112 },
   tv: { x: 930, y: 357, w: 260, h: 180 },
   /** kde je na obrazovce prach (elipsa jako zlomky textury televize) */
   tvDust: { cx: 0.5, cy: 0.42, rx: 0.37, ry: 0.3 },
@@ -534,6 +542,196 @@ function dustPuff(ctx: Ctx): void {
   ctx.fill();
 }
 
+// ---------- shrnutý koberec ----------
+
+/** Geometrie koberce v jeho textuře (stejná jako v `rug()`). */
+function rugShape(): { cx: number; cy: number; rx: number; ry: number } {
+  const { w, h } = LIVINGROOM.rug;
+  return { cx: w / 2, cy: h / 2, rx: w / 2 - 16, ry: h / 2 - 6 };
+}
+
+/** Kde koberec začíná (vlevo nahoře) v pokoji. */
+const RUG_LEFT = LIVINGROOM.rug.x - LIVINGROOM.rug.w / 2;
+const RUG_TOP = LIVINGROOM.rug.y - LIVINGROOM.rug.h / 2;
+
+/**
+ * Přeložený konec koberce rubem nahoru. Přehyb je na pravém okraji textury, konec koberce
+ * je zrcadlově otočený doleva. Rub je režný, prosvítá na něm jen červený okraj.
+ */
+function rugFlap(ctx: Ctx): void {
+  const { flapW, hinge } = LIVINGROOM.rugFold;
+  const { cx, cy, rx, ry } = rugShape();
+  const h = LIVINGROOM.rug.h;
+  // střed koberce zrcadlený přes přehyb
+  const mx = flapW + (hinge - (RUG_LEFT + cx));
+  const body = () => ellipse(ctx, mx, cy, rx, ry);
+  const left = () => {
+    ctx.beginPath();
+    ctx.rect(0, 0, flapW - 1, h);
+  };
+  clipped(ctx, left, () => {
+    // stín přeloženého kusu na koberci
+    ctx.save();
+    ctx.translate(-7, 7);
+    body();
+    ctx.fillStyle = 'rgba(60,35,20,0.25)';
+    ctx.fill();
+    ctx.restore();
+    // třásně na konci (zrcadlově)
+    ctx.strokeStyle = '#fff4dc';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (let i = -4; i <= 4; i++) {
+      const y = cy + i * 9;
+      const x0 = mx - (cx - 14) * Math.sqrt(1 - ((i * 9) / (cy - 6)) ** 2);
+      ctx.beginPath();
+      ctx.moveTo(x0, y);
+      ctx.lineTo(x0 - 9, y + 2);
+      ctx.stroke();
+    }
+    body();
+    paint(ctx, vshade(ctx, '#efe0c2', cy - ry, cy + ry, 0.15), { line: false });
+    clipped(ctx, body, () => {
+      // prosvítající okraj vzoru
+      ellipse(ctx, mx, cy, rx, ry);
+      ctx.fillStyle = 'rgba(233,137,126,0.45)';
+      ctx.fill();
+      ellipse(ctx, mx, cy, rx * 0.86, ry * 0.86);
+      ctx.fillStyle = '#efe0c2';
+      ctx.fill();
+      // tkanina rubu: jemná mřížka
+      ctx.strokeStyle = 'rgba(150,115,70,0.28)';
+      ctx.lineWidth = 1.5;
+      for (let x = 0; x < flapW; x += 8) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 8) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(flapW, y);
+        ctx.stroke();
+      }
+      // u přehybu tmavší (kus se tam ohýbá), na konci světlejší
+      const g = ctx.createLinearGradient(0, 0, flapW, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0.35)');
+      g.addColorStop(0.6, 'rgba(255,255,255,0)');
+      g.addColorStop(1, 'rgba(90,55,25,0.3)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, flapW, h);
+    });
+    body();
+    outline(ctx, 5);
+  });
+  // přehyb: obrys podél ohybu
+  const half = ry * Math.sqrt(1 - ((mx - flapW) / rx) ** 2);
+  ctx.beginPath();
+  ctx.moveTo(flapW - 3, cy - half + 3);
+  ctx.lineTo(flapW - 3, cy + half - 3);
+  outline(ctx, 5);
+  shine(ctx, 24, cy - 30, 10, 40, 0.35);
+}
+
+/** Podlaha tam, odkud se konec koberce přeložil (stejná prkna jako pozadí pokoje). */
+function rugUnder(ctx: Ctx): void {
+  const { underW, hinge } = LIVINGROOM.rugFold;
+  const { cx, cy, rx, ry } = rugShape();
+  clipped(
+    ctx,
+    () => {
+      // celý konec koberce i s obrysem a třásněmi
+      ctx.beginPath();
+      ctx.ellipse(RUG_LEFT + cx - hinge, cy, rx + 16, ry + 5, 0, 0, Math.PI * 2);
+    },
+    () => {
+      ctx.save();
+      ctx.translate(-hinge, -RUG_TOP);
+      woodFloor(ctx, LIVINGROOM.floorSeam, FLOOR);
+      ctx.restore();
+    },
+  );
+  // trocha prachu, který byl pod kobercem
+  const r = rand(41);
+  ctx.fillStyle = 'rgba(200,190,175,0.5)';
+  for (let i = 0; i < 6; i++) {
+    circle(ctx, 20 + r() * (underW - 50), cy - 30 + r() * 60, 2 + r() * 3);
+    ctx.fill();
+  }
+}
+
+/** Ikona: kulatý koberec s přeloženým koncem a šipkou "narovnej doprava". */
+function rugFoldIcon(ctx: Ctx): void {
+  const cy = 66;
+  const hinge = 70;
+  const body = () => ellipse(ctx, 52, cy, 46, 26);
+  clipped(ctx, () => { ctx.beginPath(); ctx.rect(0, 0, hinge, 110); }, () => {
+    const rings: [number, string][] = [[1, '#e9897e'], [0.82, '#fff4dc'], [0.68, '#8ccfc0'], [0.45, '#fff4dc'], [0.3, '#f7b955']];
+    for (const [k, c] of rings) {
+      ellipse(ctx, 52, cy, 46 * k, 26 * k);
+      paint(ctx, c, { line: false });
+    }
+    body();
+    outline(ctx, 4);
+    // přeložený kus rubem nahoru
+    const flap = () => ellipse(ctx, 2 * hinge - 52, cy, 46, 26);
+    ctx.save();
+    ctx.translate(-3, 3);
+    flap();
+    ctx.fillStyle = 'rgba(60,35,20,0.25)';
+    ctx.fill();
+    ctx.restore();
+    flap();
+    paint(ctx, '#efe0c2', { line: 4 });
+  });
+  ctx.beginPath();
+  ctx.moveTo(hinge - 1.5, cy - 20);
+  ctx.lineTo(hinge - 1.5, cy + 20);
+  outline(ctx, 4);
+  // šipka přes přehyb doprava
+  ctx.beginPath();
+  ctx.moveTo(50, 30);
+  ctx.quadraticCurveTo(78, 8, 96, 30);
+  outline(ctx, 11);
+  ctx.beginPath();
+  ctx.moveTo(50, 30);
+  ctx.quadraticCurveTo(78, 8, 96, 30);
+  outline(ctx, 5, YELLOW);
+  poly(ctx, [[104, 22], [102, 44], [84, 34]], 2);
+  paint(ctx, YELLOW, { line: 3.5 });
+}
+
+// ---------- ovladač ----------
+
+/** Ovladač od televize shora: tmavé tělo, červené tlačítko, kříž a barevné čudlíky. */
+function remote(ctx: Ctx): void {
+  softShadow(ctx, 65, 52, 58, 7, 0.3);
+  rrect(ctx, 6, 10, 118, 40, 18);
+  paint(ctx, vshade(ctx, '#4a4f5c', 10, 50, 0.3), { line: 4.5 });
+  // vysílač na konci
+  rrect(ctx, 112, 20, 9, 20, 4);
+  paint(ctx, '#e8574f', { line: 2.5 });
+  // zapínací tlačítko
+  circle(ctx, 24, 30, 7.5);
+  paint(ctx, rshade(ctx, '#e8574f', 24, 30, 7.5), { line: 2.5 });
+  // kříž
+  for (const [dx, dy] of [[0, -9], [0, 9], [-9, 0], [9, 0]] as const) {
+    circle(ctx, 54 + dx, 30 + dy, 5);
+    paint(ctx, '#c3ced8', { line: 2 });
+  }
+  circle(ctx, 54, 30, 5.5);
+  paint(ctx, '#ffffff', { line: 2 });
+  // barevné čudlíky
+  [['#ffd23f', 18], ['#7cc96b', 30], ['#5aa9e6', 42]].forEach(([c, y]) => {
+    rrect(ctx, 76, (y as number) - 4.5, 10, 9, 3);
+    paint(ctx, c as string, { line: 2 });
+    rrect(ctx, 91, (y as number) - 4.5, 10, 9, 3);
+    paint(ctx, c as string, { line: 2 });
+  });
+  shine(ctx, 16, 14, 60, 4, 0.35);
+}
+
 // ---------- pozadí ----------
 
 function picture(ctx: Ctx, x: number, y: number, w: number, h: number): void {
@@ -649,6 +847,9 @@ function shelf(ctx: Ctx, x: number, y: number, w: number): void {
 
 function cabinet(ctx: Ctx): void {
   const { x, y, w, h } = LIVINGROOM.cabinet;
+  const sp = LIVINGROOM.cabinetSprite;
+  // textura začíná vlevo nahoře od středu skříňky, kreslí se ale v souřadnicích pokoje
+  ctx.translate(-(sp.x - sp.w / 2), -(sp.y - sp.h / 2));
   softShadow(ctx, x + w / 2, y + h + 6, w / 2 + 20, 12, 0.3);
   for (const lx of [x + 16, x + w - 30]) {
     rrect(ctx, lx, y + h - 6, 14, 16, 4);
@@ -695,10 +896,10 @@ function livingroom(ctx: Ctx): void {
   // lišta a podlaha
   rrect(ctx, -10, L.floorSeam - 14, W + 20, 16, 4);
   paint(ctx, vshade(ctx, '#ffffff', L.floorSeam - 14, L.floorSeam + 2, 0.15), { line: 4 });
-  woodFloor(ctx, L.floorSeam, '#d49b62');
+  woodFloor(ctx, L.floorSeam, FLOOR);
 
   lamp(ctx, 668, 548);
-  cabinet(ctx);
+  // skříňka pod televizí je samostatný obrázek `cabinet` (ovladač se na ni pokládá)
 
   const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.45, W / 2, H * 0.45, W * 0.75);
   v.addColorStop(0, 'rgba(40,60,90,0)');
@@ -744,4 +945,9 @@ export const LIVINGROOM_ART: Record<string, ArtDef> = {
   toy_duck: { w: 100, h: 92, draw: duck },
   toy_star: { w: 96, h: 100, draw: starToy },
   toys: { w: 110, h: 110, draw: toysIcon },
+  cabinet: { w: LIVINGROOM.cabinetSprite.w, h: LIVINGROOM.cabinetSprite.h, draw: cabinet },
+  remote: { w: 130, h: 62, draw: remote },
+  rug_flap: { w: LIVINGROOM.rugFold.flapW, h: LIVINGROOM.rug.h, draw: rugFlap },
+  rug_under: { w: LIVINGROOM.rugFold.underW, h: LIVINGROOM.rug.h, draw: rugUnder },
+  rug_fold: { w: 110, h: 110, draw: rugFoldIcon },
 };

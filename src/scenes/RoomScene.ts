@@ -79,6 +79,7 @@ export class RoomScene extends Phaser.Scene {
       task.create();
       this.tasks.push(task);
     }
+    for (const t of this.tasks) t.blockers = this.tasks.filter((b) => t.def.after?.includes(b.def.id));
 
     this.bar = new TaskBar(this, room.tasks, DESIGN_W / 2, 66, () => this.poke());
     this.homeBtn = iconButton(this, 70, 66, 'home', () => this.goHome()).setName('home');
