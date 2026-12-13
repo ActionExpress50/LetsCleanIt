@@ -70,6 +70,10 @@ export type RoomInfo = {
   room: string;
   celebrated: boolean;
   hintActive: boolean;
+  /** dokončená místnost (má samolepku) se ukazuje uklizená */
+  tidy: boolean;
+  /** uklizená místnost je dokončená a odkrytá */
+  tidyReady: boolean;
   tasks: Record<string, any>;
 };
 

@@ -4,7 +4,7 @@ import type { RoomDef } from '../data/types';
 import { config } from '../core/config';
 import { IdleTracker } from '../core/idle';
 import { seededRng, type Rng } from '../core/random';
-import { isSpeaking, preloadVoices, sfx, speak, stopVoice, unlockAudio } from '../core/audio';
+import { isSpeaking, preloadVoices, setVolumes, sfx, speak, stopVoice, unlockAudio } from '../core/audio';
 import { state } from '../core/state';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
 import { createTask } from '../tasks/registry';
@@ -14,9 +14,14 @@ import { HintHand } from '../ui/HintHand';
 import { iconButton } from '../ui/Button';
 import { confetti, fadeIn, makeSticker, sparkleBurst } from '../ui/effects';
 
+/** Jak moc se zrychlí čas, když se dokončená místnost potichu "douklízí" (doběhne myčka…). */
+const TIDY_SPEED = 50;
+
 /**
  * Jedna místnost = jedna instance této scény s daty z JSONu.
  * Úkoly jdou plnit v libovolném pořadí; po splnění všech přijde oslava a samolepka.
+ * Místnost, za kterou už dítě má samolepku, zůstane uklizená; tlačítkem vpravo nahoře
+ * se dá rozházet a uklidit znovu.
  */
 export class RoomScene extends Phaser.Scene {
   room!: RoomDef;
@@ -28,16 +33,22 @@ export class RoomScene extends Phaser.Scene {
   private bar!: TaskBar;
   private hint!: HintHand;
   private idle!: IdleTracker;
+  /** Místnost už je hotová (má samolepku): ukáže se uklizená, bez úvodu a nápověd. */
+  tidy = false;
+  private tidyEnded = false;
 
   constructor() {
     super('Room');
   }
 
-  init(data: { roomId: string }): void {
+  /** `replay` = dokončenou místnost rozházet a uklidit znovu. */
+  init(data: { roomId: string; replay?: boolean }): void {
     this.room = ROOMS[data.roomId];
     this.tasks = [];
     this.celebrated = false;
     this.finishAt = 0;
+    this.tidy = state.isCompleted(data.roomId) && !data.replay;
+    this.tidyEnded = false;
   }
 
   create(): void {
@@ -79,6 +90,12 @@ export class RoomScene extends Phaser.Scene {
       this.poke();
     });
 
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stopVoice());
+    if (this.tidy) {
+      this.restoreTidy();
+      return;
+    }
+
     // Úvod: věta místnosti, pak postupně všechny úkoly (ikona "hupsne", když se o ní mluví).
     speak(room.intro);
     // Časovač nápovědy běží až od poslední řečené věty, ať nápověda neskočí do úvodu.
@@ -91,8 +108,69 @@ export class RoomScene extends Phaser.Scene {
         },
       });
     }
+  }
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stopVoice());
+  /**
+   * Dokončená místnost zůstane uklizená. Všechny úkoly se potichu dokončí (forceComplete),
+   * čas scény se zrychlí, ať doběhnou závěrečné animace (myčka umyje a otevře se), a teprve
+   * pak se místnost ukáže. Funguje pro jakýkoli typ úkolu, který umí forceComplete().
+   */
+  private restoreTidy(): void {
+    this.celebrated = true; // žádná nápověda ani nová oslava
+    setVolumes({ ...state.progress.settings, sfxVolume: 0 });
+    const cover = this.add
+      .rectangle(DESIGN_W / 2, DESIGN_H / 2, DESIGN_W, DESIGN_H, 0xfff8e6)
+      .setDepth(1000)
+      .setName('tidy-cover');
+    this.tweens.timeScale = TIDY_SPEED;
+    this.time.timeScale = TIDY_SPEED;
+    // třpytky a pára z dokončování běží ve skutečném čase: po odkrytí místnosti je uklidíme
+    const before = new Set(this.children.list);
+    const end = () => {
+      if (this.tidyEnded) return;
+      for (const o of [...this.children.list]) {
+        if (!before.has(o) && o instanceof Phaser.GameObjects.Particles.ParticleEmitter) o.destroy();
+      }
+      this.endTidy(cover);
+    };
+    // pojistka: kdyby některý úkol nikdy neskončil, ukaž místnost i tak (1,2 s ve skutečném čase)
+    this.time.delayedCall(60_000, end);
+    this.events.once('tidy-settled', end);
+    for (const t of this.tasks) t.forceComplete();
+  }
+
+  /**
+   * Všechny úkoly jsou hotové: počkej na jejich závěrečné animace (ve zrychleném čase)
+   * a pak ještě, než doběhnou všechny konečné tweeny (řetězy tweenů postoupí jen o krok
+   * za snímek, i když je čas zrychlený).
+   */
+  private settleTidy(): void {
+    if (!this.tasks.every((t) => t.done)) return;
+    const wait = Math.max(0, ...this.tasks.map((t) => t.finishMs)) + 800;
+    this.time.delayedCall(wait, () => {
+      let frames = 0;
+      const poll = () => {
+        const busy = this.tweens.getTweens().some((t) => !(t as Phaser.Tweens.Tween).isInfinite);
+        if (busy && ++frames < 120) return;
+        this.events.off(Phaser.Scenes.Events.UPDATE, poll);
+        this.events.emit('tidy-settled');
+      };
+      this.events.on(Phaser.Scenes.Events.UPDATE, poll);
+    });
+  }
+
+  private endTidy(cover: Phaser.GameObjects.Rectangle): void {
+    if (this.tidyEnded) return;
+    this.tidyEnded = true;
+    this.tweens.timeScale = 1;
+    this.time.timeScale = 1;
+    setVolumes(state.progress.settings);
+    this.tweens.add({ targets: cover, alpha: 0, duration: 300, onComplete: () => cover.destroy() });
+    // "Ještě jednou!": rozházet a uklidit znovu
+    const replay = iconButton(this, DESIGN_W - 70, 66, 'replay', () =>
+      this.scene.restart({ roomId: this.room.id, replay: true }),
+    ).setName('replay');
+    this.tweens.add({ targets: replay, scale: 1.12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 1500 });
   }
 
   update(): void {
@@ -126,6 +204,10 @@ export class RoomScene extends Phaser.Scene {
 
   private onTaskComplete(task: Task): void {
     this.bar.markDone(task.def.id);
+    if (this.tidy) {
+      this.settleTidy();
+      return;
+    }
     this.time.delayedCall(250, () => sfx.taskDone());
     // Oslava až doběhnou závěrečné animace (např. myčka domyje).
     this.finishAt = Math.max(this.finishAt, this.now() + task.finishMs);
@@ -195,6 +277,8 @@ export class RoomScene extends Phaser.Scene {
     return {
       room: this.room.id,
       celebrated: this.celebrated,
+      tidy: this.tidy,
+      tidyReady: this.tidyEnded,
       hintActive: this.hint?.active ?? false,
       tasks: Object.fromEntries(this.tasks.map((t) => [t.def.id, t.describe()])),
     };

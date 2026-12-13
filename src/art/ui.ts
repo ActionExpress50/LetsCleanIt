@@ -263,6 +263,33 @@ export const UI: Record<string, ArtDef> = {
     paint(ctx, vshade(ctx, '#ffffff', 56, 140, 0.1), { line: 5 });
   } },
 
+  /** "Ještě jednou": zelená kruhová šipka – uklizenou místnost rozházet a uklidit znovu. */
+  replay: { w: 104, h: 104, draw: (ctx) => {
+    roundButton(ctx, 52, 48, 43, '#fff8e6', 6);
+    const a0 = -Math.PI * 0.95;
+    const a1 = Math.PI * 0.55;
+    const arc = () => {
+      ctx.beginPath();
+      ctx.arc(52, 48, 22, a0, a1);
+    };
+    ctx.lineCap = 'round';
+    arc();
+    outline(ctx, 15);
+    arc();
+    outline(ctx, 8, GREEN);
+    // hrot šipky na konci oblouku, ve směru pohybu (po směru hodinových ručiček)
+    const hx = 52 + Math.cos(a1) * 22;
+    const hy = 48 + Math.sin(a1) * 22;
+    const tx = -Math.sin(a1);
+    const ty = Math.cos(a1);
+    poly(ctx, [
+      [hx + tx * 15, hy + ty * 15],
+      [hx - tx * 4 + ty * 14, hy - ty * 4 - tx * 14],
+      [hx - tx * 4 - ty * 14, hy - ty * 4 + tx * 14],
+    ], 3);
+    paint(ctx, GREEN, { line: 4 });
+  } },
+
   /** Stín pod předměty (přizpůsobí se šířce předmětu). */
   shadow: { w: 120, h: 36, draw: (ctx) => softShadow(ctx, 60, 18, 58, 16, 0.45) },
 

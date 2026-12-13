@@ -8,6 +8,8 @@ export class CoverageGrid {
   readonly rows: number;
   private readonly dirty: Uint8Array;
   private readonly clean: Uint8Array;
+  /** Jak moc už je buňka vydrhnutá (0–1). Buňka je čistá, až dosáhne 1. */
+  private readonly wear: Float32Array;
   private dirtyCount = 0;
   private cleanCount = 0;
 
@@ -20,6 +22,7 @@ export class CoverageGrid {
     this.rows = Math.ceil(height / cellSize);
     this.dirty = new Uint8Array(this.cols * this.rows);
     this.clean = new Uint8Array(this.cols * this.rows);
+    this.wear = new Float32Array(this.cols * this.rows);
   }
 
   /** Označí buňky v kruhu jako špinavé (= je potřeba je vyčistit). */
@@ -53,10 +56,15 @@ export class CoverageGrid {
     }
   }
 
-  /** Vyčistí buňky v kruhu. Vrací aktuální podíl vyčištěného (0–1). */
-  paint(cx: number, cy: number, r: number): number {
+  /**
+   * Vydrhne buňky v kruhu o `amount` (1 = hned čisté). Menší `amount` = místo se musí
+   * přejet víckrát (zaschlý prach). Vrací aktuální podíl vyčištěného (0–1).
+   */
+  paint(cx: number, cy: number, r: number, amount = 1): number {
     this.forCells(cx, cy, r, (i) => {
-      if (this.dirty[i] && !this.clean[i]) {
+      if (!this.dirty[i] || this.clean[i]) return;
+      this.wear[i] += amount;
+      if (this.wear[i] >= 0.999) {
         this.clean[i] = 1;
         this.cleanCount++;
       }

@@ -301,3 +301,33 @@ test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
   }, fullBleed);
   expect(clipped).toEqual([]);
 });
+
+test('dokončená místnost zůstane po návratu uklizená, šipka ji rozhází znovu', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).debugCompleteAll());
+  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 15_000 }).toBe(true);
+
+  // zpátky do kuchyně: všechno je hotové a uklizené, žádná oslava ani nápověda
+  await page.reload();
+  await expect.poll(async () => (await roomInfo(page)).tidyReady).toBe(true);
+  let info = await roomInfo(page);
+  expect(info.tidy).toBe(true);
+  expect(Object.values(info.tasks).every((t: any) => t.done)).toBe(true);
+  const plays = await page.evaluate(() => window.__pomocnicek!.state.progress.plays.kitchen);
+  await page.waitForTimeout(800);
+  expect((await roomInfo(page)).hintActive).toBe(false);
+
+  // šipka vpravo nahoře: místnost je zase rozházená a dá se uklidit znovu
+  const replay = await page.evaluate(() => {
+    const b = (window.__pomocnicek!.game.scene.getScene('Room') as any).children.getByName('replay');
+    return { x: b.x, y: b.y };
+  });
+  await tap(page, replay);
+  await expect.poll(async () => (await roomInfo(page)).tidy).toBe(false);
+  info = await roomInfo(page);
+  expect(Object.values(info.tasks).some((t: any) => t.done)).toBe(false);
+  expect(await page.evaluate(() => window.__pomocnicek!.state.progress.plays.kitchen)).toBe(plays);
+  expect(errors).toEqual([]);
+});

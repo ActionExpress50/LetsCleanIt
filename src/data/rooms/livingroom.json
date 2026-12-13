@@ -82,9 +82,10 @@
       },
       "dirt": "dust",
       "tool": { "sprite": "duster", "x": 1150, "y": 430, "origin": [0.5, 0.26] },
-      "threshold": 0.85,
+      "threshold": 0.88,
       "brushRadius": 26,
-      "dirtSpots": 14
+      "dirtSpots": 20,
+      "passes": 3
     },
     {
       "id": "vacuum",
@@ -94,9 +95,10 @@
       "voice": { "text": "Na koberci jsou drobky. Vezmi vysavač a vysaj celý koberec!" },
       "object": { "sprite": "rug", "x": 520, "y": 690, "w": 560, "h": 170 },
       "tool": { "sprite": "vacuum", "x": 95, "y": 760, "origin": [0.5, 0.92] },
-      "threshold": 0.85,
+      "threshold": 0.9,
       "brushRadius": 52,
-      "crumbs": 10
+      "crumbs": 12,
+      "passes": 2
     }
   ],
   "reward": "sticker_livingroom"

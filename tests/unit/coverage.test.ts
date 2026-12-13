@@ -52,3 +52,13 @@ describe('CoverageGrid', () => {
     expect(g.ratio()).toBe(1);
   });
 });
+
+describe('CoverageGrid: víc tahů', () => {
+  it('s menším amount je potřeba místo přejet víckrát', () => {
+    const g = new CoverageGrid(100, 100, 10);
+    g.markDirty(50, 50, 20);
+    expect(g.paint(50, 50, 30, 0.34)).toBe(0);
+    expect(g.paint(50, 50, 30, 0.34)).toBe(0);
+    expect(g.paint(50, 50, 30, 0.34)).toBe(1);
+  });
+});

@@ -78,6 +78,9 @@ export function validateRoom(room: RoomDef): string[] {
       inside(task.object.x, task.object.y, 'objekt');
       if (task.threshold <= 0 || task.threshold > 1) errors.push(`${where(task)}: threshold musí být v (0, 1]`);
       if (task.object.w < MIN_TOUCH || task.object.h < MIN_TOUCH) errors.push(`${where(task)}: objekt je menší než ${MIN_TOUCH} px`);
+      if (task.passes !== undefined && (!Number.isInteger(task.passes) || task.passes < 1 || task.passes > 5)) {
+        errors.push(`${where(task)}: passes musí být celé číslo 1–5`);
+      }
       if (task.tool) {
         inside(task.tool.x, task.tool.y, 'nástroj');
         const [ox, oy] = task.tool.origin ?? [0.5, 0.5];
