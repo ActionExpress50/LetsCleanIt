@@ -14,8 +14,34 @@ describe('herní data', () => {
     expect(validateHouse(HOUSE, ROOMS)).toEqual([]);
   });
 
-  it('MVP kuchyň pokrývá drag, scrub a sort', () => {
-    expect(ROOMS.kitchen.tasks.map((t) => t.type).sort()).toEqual(['drag', 'scrub', 'sort']);
+  it('kuchyň pokrývá drag (s druhou fází), wash a sort', () => {
+    expect(ROOMS.kitchen.tasks.map((t) => t.type).sort()).toEqual(['drag', 'sort', 'wash']);
+    const dw = ROOMS.kitchen.tasks.find((t) => t.id === 'dishwasher')!;
+    if (dw.type !== 'drag') throw new Error('myčka má být drag');
+    // všechno nádobí z myčky se po umytí uklízí dál
+    expect(dw.items.every((i) => i.then)).toBe(true);
+    expect(dw.then?.targets.map((t) => t.behavior ?? 'open').sort()).toEqual(['cupboard', 'drawer', 'open']);
+  });
+
+  it('validátor odhalí chyby v druhé fázi a v mytí pánve', () => {
+    const broken = structuredClone(ROOMS.kitchen) as RoomDef;
+    const dw = broken.tasks.find((t) => t.id === 'dishwasher')!;
+    if (dw.type === 'drag') {
+      dw.items[0].then = 'neexistuje';
+      dw.then!.targets[0].behavior = 'kouzlo' as never;
+    }
+    const pan = broken.tasks.find((t) => t.type === 'wash')!;
+    if (pan.type === 'wash') {
+      pan.rinse.spout.y = 900;
+      pan.dry.tool.origin = [2, 0];
+      pan.store.target.slots = [];
+    }
+    const errors = validateRoom(broken);
+    expect(errors.some((e) => e.includes('neexistující cíl neexistuje'))).toBe(true);
+    expect(errors.some((e) => e.includes('neznámé chování kouzlo'))).toBe(true);
+    expect(errors.some((e) => e.includes('kohoutek'))).toBe(true);
+    expect(errors.some((e) => e.includes('origin'))).toBe(true);
+    expect(errors.some((e) => e.includes('nemá místo'))).toBe(true);
   });
 
   it('obývák pokrývá cover, sort, drag, scrub a flatten', () => {

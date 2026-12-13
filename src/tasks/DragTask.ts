@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import type { DragItem, DragTaskDef } from '../data/types';
-import { sfx } from '../core/audio';
+import { sfx, speak } from '../core/audio';
 import { jitter } from '../core/random';
 import { MIN_TOUCH } from '../core/validate';
+import type { Voice } from '../data/types';
 import { Task, type Hint } from './Task';
 import { createTarget, type TargetView } from './targets';
 
@@ -15,25 +16,52 @@ interface ItemState {
   /** velikost a natočení v klidu (na lince, na zemi) */
   scale: number;
   angle: number;
+  /** vrstva a textura v klidu (ve druhé fázi leží v myčce: talíř stojí v koši) */
+  depth: number;
+  texture: string;
   placed: boolean;
   dragging: boolean;
 }
 
 
 const HIT_PADDING = 20;
+/** šířka dotykové plochy nádobí v myčce (stojí natěsno vedle sebe) */
+const PACKED_TOUCH = 40;
 
 /**
  * `drag` i `sort`: předměty se přetahují na cíl, kam patří.
  * Špatně položený předmět se jemně vrátí na místo – žádný trest.
+ *
+ * S `then` má úkol druhou fázi: až cíle doběhnou (myčka domyje a otevře se), předměty s `then`
+ * jdou znovu sebrat a uklízí se na cíle druhé fáze (skříňka, šuplík, věšáček).
  */
 export class DragTask extends Task<DragTaskDef> {
   private items: ItemState[] = [];
   private targets: TargetView[] = [];
+  /** cíle druhé fáze (`then`); do té doby jsou jen kulisa (zavřená skříňka) */
+  private thenTargets: TargetView[] = [];
+  /** 0 = do myčky, 1 = z myčky do skříňky */
+  private phase: 0 | 1 = 0;
+  /** forceComplete: druhou fázi dokončit hned, jak začne */
+  private forced = false;
+
+  /** Cíle, na které se teď dá pokládat. */
+  private get active(): TargetView[] {
+    return this.phase === 0 ? this.targets : this.thenTargets;
+  }
+
+  /** Kam předmět teď patří. */
+  private goal(s: ItemState): string {
+    return this.phase === 0 ? s.def.target : s.def.then!;
+  }
 
   create(): void {
     const expected: Record<string, number> = {};
     for (const item of this.def.items) expected[item.target] = (expected[item.target] ?? 0) + 1;
     for (const t of this.def.targets) this.targets.push(createTarget(this.scene, t, expected));
+    const expectedThen: Record<string, number> = {};
+    for (const item of this.def.items) if (item.then) expectedThen[item.then] = (expectedThen[item.then] ?? 0) + 1;
+    for (const t of this.def.then?.targets ?? []) this.thenTargets.push(createTarget(this.scene, t, expectedThen));
 
     for (const item of this.def.items) {
       // na lince jen málo (ať nádobí nepřepadá přes hranu), na zemi víc
@@ -43,17 +71,11 @@ export class DragTask extends Task<DragTaskDef> {
       const img = this.scene.add.image(home.x, home.y, item.sprite).setDepth(20).setScale(scale).setAngle(angle);
       // velikost v klidu: cíle podle ní předmět zmenší (krabice) nebo postaví (gauč)
       img.setData('scale', scale);
-      // Dotyková plocha (v px obrazovky) aspoň MIN_TOUCH + rezerva, i když je předmět malý (vidlička).
-      const w = Math.max(img.width, (MIN_TOUCH + HIT_PADDING) / scale);
-      const h = Math.max(img.height, (MIN_TOUCH + HIT_PADDING) / scale);
-      img.setInteractive({
-        hitArea: new Phaser.Geom.Rectangle((img.width - w) / 2, (img.height - h) / 2, w, h),
-        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-        draggable: true,
-        useHandCursor: true,
-      });
+      this.makeDraggable(img, scale);
       const shadow = this.scene.add.image(home.x, home.y, 'shadow').setDepth(19);
-      const state: ItemState = { def: item, img, shadow, home, scale, angle, placed: false, dragging: false };
+      const state: ItemState = {
+        def: item, img, shadow, home, scale, angle, depth: 20, texture: item.sprite, placed: false, dragging: false,
+      };
       this.items.push(state);
       this.bindDrag(state);
     }
@@ -64,11 +86,34 @@ export class DragTask extends Task<DragTaskDef> {
     });
   }
 
+  /**
+   * Dotyková plocha (v px obrazovky) aspoň MIN_TOUCH + rezerva, i když je předmět malý (vidlička).
+   * V myčce stojí nádobí natěsno (vidlička vedle lžíce), tam je plocha užší, ať se dá chytit to,
+   * na co dítě ukáže: šířka aspoň `minW`, výška aspoň MIN_TOUCH.
+   */
+  private makeDraggable(img: Phaser.GameObjects.Image, scale: number, minW = MIN_TOUCH + HIT_PADDING): void {
+    const w = Math.max(img.width, minW / scale);
+    const h = Math.max(img.height, (minW > MIN_TOUCH ? minW : MIN_TOUCH) / scale);
+    // už interaktivní předmět (druhá fáze): setInteractive by jen zapnul starou plochu, změň ji
+    if (img.input) {
+      (img.input.hitArea as Phaser.Geom.Rectangle).setTo((img.width - w) / 2, (img.height - h) / 2, w, h);
+      img.setInteractive();
+      return;
+    }
+    img.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle((img.width - w) / 2, (img.height - h) / 2, w, h),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      draggable: true,
+      useHandCursor: true,
+    });
+  }
+
   /** Stíny sledují předměty (i během animací a pulzování nápovědy). */
   private syncShadows(): void {
     for (const s of this.items) {
       const { img, shadow } = s;
-      if (s.placed) {
+      // uložené nebo ležící v myčce (druhá fáze): stín jen při tažení
+      if (s.placed || (this.phase === 1 && !s.dragging)) {
         shadow.setVisible(false);
         continue;
       }
@@ -91,35 +136,41 @@ export class DragTask extends Task<DragTaskDef> {
       this.events.onActivity();
       this.scene.tweens.killTweensOf(img);
       s.dragging = true;
-      img.setDepth(100).setScale(s.scale * 1.15).setAngle(0);
+      // z myčky se zvedá umytý předmět v obvyklé podobě (talíř naplocho, ne na hraně v koši)
+      if (this.phase === 1) {
+        const clean = `${s.def.sprite}_clean`;
+        img.setTexture(this.scene.textures.exists(clean) ? clean : s.def.sprite);
+      }
+      const base = (img.getData('scale') as number) ?? s.scale;
+      img.setDepth(100).setScale(base * 1.15).setAngle(0);
       sfx.pick();
     });
     img.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
       img.setPosition(x, y);
       this.events.onActivity();
       const under = this.targetUnder(img.x, img.y);
-      for (const t of this.targets) t.hover(under === t, under === t ? t.zoneAt(img.x, img.y) : undefined);
+      for (const t of this.active) t.hover(under === t, under === t ? t.zoneAt(img.x, img.y) : undefined);
     });
     img.on('dragend', () => {
       s.dragging = false;
       this.events.onActivity();
       const target = this.targetUnder(img.x, img.y);
       const zone = target?.zoneAt(img.x, img.y);
-      const ok = target && zone === s.def.target;
+      const ok = target && zone === this.goal(s);
       // Správný cíl si víko / animaci dořeší sám v accept(), ostatní se "uklidní".
-      for (const t of this.targets) if (!ok || t !== target) t.hover(false);
+      for (const t of this.active) if (!ok || t !== target) t.hover(false);
       if (ok) this.place(s, target, zone);
       else this.returnHome(s);
     });
   }
 
   private targetUnder(x: number, y: number): TargetView | undefined {
-    return this.targets.find((t) => t.contains(x, y));
+    return this.active.find((t) => t.contains(x, y));
   }
 
   /** Cíl, který obsahuje zónu (nebo je) `id`, a střed toho místa. */
   private spotOf(id: string): { target: TargetView; x: number; y: number } {
-    for (const t of this.targets) {
+    for (const t of this.active) {
       const z = t.def.zones?.find((q) => q.id === id);
       if (z) return { target: t, x: z.x, y: z.y };
       if (t.def.id === id) return { target: t, x: t.def.x, y: t.def.y };
@@ -132,11 +183,49 @@ export class DragTask extends Task<DragTaskDef> {
     s.img.disableInteractive();
     sfx.correct();
     target.accept(s.img, zone);
-    if (this.items.every((i) => i.placed)) {
-      // Závěrečná animace cílů (myčka se zavře a pustí) – oslava místnosti na ni počká.
-      this.finishMs = Math.max(0, ...this.targets.map((t) => t.finish()));
-      this.complete();
+    if (!this.items.every((i) => i.placed)) return;
+    // Závěrečná animace cílů (myčka se zavře a pustí, skříňka se zavře) – oslava místnosti na ni počká.
+    const finishMs = Math.max(0, ...this.active.map((t) => t.finish()));
+    if (this.phase === 0 && this.def.then) {
+      // druhá fáze začne, až myčka domyje a otevře se
+      this.scene.time.delayedCall(finishMs, () => this.startThen());
+      return;
     }
+    this.finishMs = finishMs;
+    this.complete();
+  }
+
+  /** Druhá fáze: umyté nádobí jde z myčky sebrat a uklidit (skříňka se otevře, šuplík vysune). */
+  private startThen(): void {
+    if (this.phase === 1 || this.done) return;
+    this.phase = 1;
+    for (const t of this.thenTargets) t.open();
+    for (const s of this.items) {
+      if (!s.def.then) continue;
+      const { img } = s;
+      s.placed = false;
+      s.home = { x: img.x, y: img.y };
+      s.scale = img.scale;
+      s.angle = img.angle;
+      s.depth = img.depth;
+      s.texture = img.texture.key;
+      this.makeDraggable(img, img.scale, PACKED_TOUCH);
+    }
+    if (this.forced) {
+      this.forceComplete();
+      return;
+    }
+    speak(this.def.then!.voice);
+    // umyté nádobí poskočí: "teď nás ukliď"
+    this.items.forEach((s, i) => {
+      if (s.placed) return;
+      this.scene.tweens.add({ targets: s.img, y: s.home.y - 10, duration: 160, yoyo: true, delay: 300 + i * 70, ease: 'Sine.easeOut' });
+    });
+    this.events.onActivity();
+  }
+
+  hintVoice(): Voice {
+    return this.phase === 1 && this.def.then ? this.def.then.voice : this.def.voice;
   }
 
   private returnHome(s: ItemState): void {
@@ -149,7 +238,7 @@ export class DragTask extends Task<DragTaskDef> {
       angle: s.angle,
       duration: 420,
       ease: 'Back.easeOut',
-      onComplete: () => s.img.setDepth(20),
+      onComplete: () => s.img.setDepth(s.depth).setTexture(s.texture),
     });
   }
 
@@ -163,35 +252,48 @@ export class DragTask extends Task<DragTaskDef> {
   getHint(): Hint | null {
     const next = this.items.find((i) => !i.placed);
     if (!next) return null;
-    const spot = this.spotOf(next.def.target);
+    const spot = this.spotOf(this.goal(next));
     return { from: { x: next.img.x, y: next.img.y }, to: { x: spot.x, y: spot.y }, target: next.img };
   }
 
   forceComplete(): void {
+    this.forced = true;
     for (const s of this.items) {
-      if (s.placed) continue;
-      this.place(s, this.spotOf(s.def.target).target, s.def.target);
+      if (s.placed || this.done) continue;
+      this.scene.tweens.killTweensOf(s.img);
+      const goal = this.goal(s);
+      // ve druhé fázi se předmět ukládá v obvyklé podobě (talíř naplocho)
+      if (this.phase === 1) {
+        const clean = `${s.def.sprite}_clean`;
+        s.img.setTexture(this.scene.textures.exists(clean) ? clean : s.def.sprite).setScale(s.def.scale ?? 1);
+      }
+      this.place(s, this.spotOf(goal).target, goal);
     }
   }
 
   describe(): Record<string, unknown> {
+    const spots = (list: TargetView[]) =>
+      list.flatMap((t) => [
+        { id: t.def.id, x: t.def.x, y: t.def.y },
+        ...(t.def.zones ?? []).map((z) => ({ id: z.id, x: z.x, y: z.y })),
+      ]);
     return {
       type: this.def.type,
       done: this.done,
+      phase: this.phase,
       finishMs: this.finishMs,
       items: this.items.map((s) => ({
         id: s.def.id,
         x: s.img.x,
         y: s.img.y,
         target: s.def.target,
+        then: s.def.then,
         placed: s.placed,
         visible: s.img.visible,
+        texture: s.img.texture.key,
       })),
       // cíle i jejich zóny (koše v myčce), ať testy můžou táhnout podle id
-      targets: this.targets.flatMap((t) => [
-        { id: t.def.id, x: t.def.x, y: t.def.y },
-        ...(t.def.zones ?? []).map((z) => ({ id: z.id, x: z.x, y: z.y })),
-      ]),
+      targets: [...spots(this.targets), ...spots(this.thenTargets)],
     };
   }
 }

@@ -1,5 +1,5 @@
-import type { HouseDef, RoomDef, TaskDef } from '../data/types';
-import { TASK_TYPES } from '../data/types';
+import type { DragItem, DropTarget, HouseDef, RoomDef, TaskDef, ToolDef } from '../data/types';
+import { TARGET_BEHAVIORS, TASK_TYPES } from '../data/types';
 
 /** Minimální velikost dotykové plochy v návrhových px (zadání: ~80 px). */
 export const MIN_TOUCH = 80;
@@ -35,25 +35,22 @@ export function validateRoom(room: RoomDef): string[] {
       }
     };
 
-    if (task.type === 'drag' || task.type === 'sort') {
+    /** Cíle a předměty, které na ně míří (`goal` = id cíle nebo zóny pro danou fázi). */
+    const checkTargets = (targets: DropTarget[], items: DragItem[], goal: (i: DragItem) => string | undefined) => {
       // předmět může mířit na cíl, nebo na zónu uvnitř cíle (koš v myčce)
-      const targetIds = new Set(task.targets.flatMap((t) => (t.zones?.length ? t.zones.map((z) => z.id) : [t.id])));
-      if (task.targets.length === 0) errors.push(`${where(task)}: chybí cíl`);
-      if (task.type === 'sort' && task.targets.length < 2) {
-        errors.push(`${where(task)}: sort potřebuje aspoň 2 cíle`);
-      }
-      for (const t of task.targets) {
+      const targetIds = new Set(targets.flatMap((t) => (t.zones?.length ? t.zones.map((z) => z.id) : [t.id])));
+      for (const t of targets) {
         inside(t.x, t.y, `cíl ${t.id}`);
         if (t.w < MIN_TOUCH || t.h < MIN_TOUCH) errors.push(`${where(task)}: cíl ${t.id} je menší než ${MIN_TOUCH} px`);
         for (const z of t.zones ?? []) {
           const inTarget = Math.abs(z.x - t.x) <= t.w / 2 && Math.abs(z.y - t.y) <= t.h / 2;
           if (!inTarget) errors.push(`${where(task)}: zóna ${z.id} leží mimo cíl ${t.id}`);
         }
-        if (t.behavior !== undefined && !['open', 'lid', 'appliance', 'box'].includes(t.behavior)) {
+        if (t.behavior !== undefined && !TARGET_BEHAVIORS.includes(t.behavior)) {
           errors.push(`${where(task)}: cíl ${t.id} má neznámé chování ${t.behavior}`);
         }
         if (t.slots) {
-          const into = task.items.filter((i) => i.target === t.id).length;
+          const into = items.filter((i) => goal(i) === t.id).length;
           if (t.slots.length < into) errors.push(`${where(task)}: cíl ${t.id} má ${t.slots.length} míst pro ${into} předmětů`);
           for (const s of t.slots) {
             if (Math.abs(s.x - t.x) > t.w / 2 || Math.abs(s.y - t.y) > t.h / 2) {
@@ -63,28 +60,72 @@ export function validateRoom(room: RoomDef): string[] {
         }
       }
       const usedTargets = new Set<string>();
-      for (const item of task.items) {
-        inside(item.x, item.y, `předmět ${item.id}`);
-        if (!targetIds.has(item.target)) errors.push(`${where(task)}: předmět ${item.id} míří na neexistující cíl ${item.target}`);
-        usedTargets.add(item.target);
+      for (const item of items) {
+        const g = goal(item);
+        if (g === undefined) continue;
+        if (!targetIds.has(g)) errors.push(`${where(task)}: předmět ${item.id} míří na neexistující cíl ${g}`);
+        usedTargets.add(g);
       }
       for (const id of targetIds) {
         if (!usedTargets.has(id)) errors.push(`${where(task)}: do cíle ${id} nepatří žádný předmět`);
       }
+    };
+
+    const checkTool = (tool: ToolDef, what: string) => {
+      inside(tool.x, tool.y, what);
+      const [ox, oy] = tool.origin ?? [0.5, 0.5];
+      if (ox < 0 || ox > 1 || oy < 0 || oy > 1) errors.push(`${where(task)}: origin nástroje musí být v [0, 1]`);
+    };
+
+    if (task.type === 'drag' || task.type === 'sort') {
+      if (task.targets.length === 0) errors.push(`${where(task)}: chybí cíl`);
+      if (task.type === 'sort' && task.targets.length < 2) {
+        errors.push(`${where(task)}: sort potřebuje aspoň 2 cíle`);
+      }
+      for (const item of task.items) inside(item.x, item.y, `předmět ${item.id}`);
+      checkTargets(task.targets, task.items, (i) => i.target);
       if (task.items.length < 1) errors.push(`${where(task)}: chybí předměty`);
+      // druhá fáze: z myčky do skříňky
+      if (task.then) {
+        if (!task.then.voice?.text) errors.push(`${where(task)}: druhá fáze nemá hlasovou instrukci`);
+        if (!task.items.some((i) => i.then)) errors.push(`${where(task)}: do druhé fáze nejde žádný předmět`);
+        checkTargets(task.then.targets, task.items, (i) => i.then);
+      } else {
+        for (const i of task.items) if (i.then) errors.push(`${where(task)}: předmět ${i.id} má then, ale úkol nemá druhou fázi`);
+      }
     }
 
-    if (task.type === 'scrub' || task.type === 'cover') {
+    if (task.type === 'scrub' || task.type === 'cover' || task.type === 'wash') {
       inside(task.object.x, task.object.y, 'objekt');
       if (task.threshold <= 0 || task.threshold > 1) errors.push(`${where(task)}: threshold musí být v (0, 1]`);
       if (task.object.w < MIN_TOUCH || task.object.h < MIN_TOUCH) errors.push(`${where(task)}: objekt je menší než ${MIN_TOUCH} px`);
       if (task.passes !== undefined && (!Number.isInteger(task.passes) || task.passes < 1 || task.passes > 5)) {
         errors.push(`${where(task)}: passes musí být celé číslo 1–5`);
       }
-      if (task.tool) {
-        inside(task.tool.x, task.tool.y, 'nástroj');
-        const [ox, oy] = task.tool.origin ?? [0.5, 0.5];
-        if (ox < 0 || ox > 1 || oy < 0 || oy > 1) errors.push(`${where(task)}: origin nástroje musí být v [0, 1]`);
+      if (task.tool) checkTool(task.tool, 'nástroj');
+    }
+    if (task.type === 'wash') {
+      if (!task.tool) errors.push(`${where(task)}: wash potřebuje houbičku`);
+      const { rinse, dry, store } = task;
+      for (const [step, v] of [['rinse', rinse], ['dry', dry], ['store', store]] as const) {
+        if (!v?.voice?.text) errors.push(`${where(task)}: krok ${step} nemá hlasovou instrukci`);
+      }
+      if (rinse) {
+        inside(rinse.sink.x, rinse.sink.y, 'dřez');
+        inside(rinse.spout.x, rinse.spout.y, 'kohoutek');
+        if (rinse.sink.w < MIN_TOUCH || rinse.sink.h < MIN_TOUCH) errors.push(`${where(task)}: dřez je menší než ${MIN_TOUCH} px`);
+        if (rinse.spout.y >= rinse.sink.y) errors.push(`${where(task)}: kohoutek má být nad dřezem`);
+      }
+      if (dry?.tool) checkTool(dry.tool, 'utěrka');
+      if (store?.target) {
+        const t = store.target;
+        inside(t.x, t.y, `cíl ${t.id}`);
+        if (t.w < MIN_TOUCH || t.h < MIN_TOUCH) errors.push(`${where(task)}: cíl ${t.id} je menší než ${MIN_TOUCH} px`);
+        const slot = t.slots?.[0];
+        if (!slot) errors.push(`${where(task)}: háček ${t.id} nemá místo (slots)`);
+        else if (Math.abs(slot.x - t.x) > t.w / 2 || Math.abs(slot.y - t.y) > t.h / 2) {
+          errors.push(`${where(task)}: místo (${slot.x}, ${slot.y}) leží mimo cíl ${t.id}`);
+        }
       }
     }
     if (task.type === 'flatten') {

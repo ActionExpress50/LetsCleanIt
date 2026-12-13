@@ -1,0 +1,17 @@
+import type Phaser from 'phaser';
+import type { Placed } from '../data/types';
+import { addWallClock } from './WallClock';
+import { WallPicture } from './WallPicture';
+
+/**
+ * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
+ * Ostatní dekorace jsou jen obrázky.
+ */
+export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void> = {
+  /** ručičky hodin podle skutečného času; x, y = střed ciferníku */
+  clock_pin: (scene, d) => addWallClock(scene, d.x, d.y),
+  /** obrázek od dítěte, na ťuknutí ožije; x, y = levý horní roh rámečku */
+  pic_sun: (scene, d) => {
+    scene.data.set('picture', new WallPicture(scene, d.x, d.y));
+  },
+};

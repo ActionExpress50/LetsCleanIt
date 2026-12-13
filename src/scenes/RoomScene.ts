@@ -12,6 +12,7 @@ import type { Task } from '../tasks/Task';
 import { TaskBar } from '../ui/TaskBar';
 import { HintHand } from '../ui/HintHand';
 import { iconButton } from '../ui/Button';
+import { LIVE_DECOR } from '../ui/decor';
 import { confetti, fadeIn, makeSticker, sparkleBurst } from '../ui/effects';
 
 /** Jak moc se zrychlí čas, když se dokončená místnost potichu "douklízí" (doběhne myčka…). */
@@ -65,7 +66,12 @@ export class RoomScene extends Phaser.Scene {
       this.add.rectangle(DESIGN_W / 2, 690, DESIGN_W, 220, Phaser.Display.Color.HexStringToColor(room.floor).color).setDepth(0);
     }
     fadeIn(this);
-    for (const d of room.decor) this.add.image(d.x, d.y, d.sprite).setDepth(1);
+    for (const d of room.decor) {
+      // živé dekorace (hodiny, obrázek), jinak jen obrázek
+      const live = LIVE_DECOR[d.sprite];
+      if (live) live(this, d);
+      else this.add.image(d.x, d.y, d.sprite).setDepth(1);
+    }
 
     this.idle = new IdleTracker(config.hintDelayMs, this.now());
     this.hint = new HintHand(this);
@@ -81,7 +87,9 @@ export class RoomScene extends Phaser.Scene {
     }
     for (const t of this.tasks) t.blockers = this.tasks.filter((b) => t.def.after?.includes(b.def.id));
 
-    this.bar = new TaskBar(this, room.tasks, DESIGN_W / 2, 66, () => this.poke());
+    this.bar = new TaskBar(this, room.tasks, DESIGN_W / 2, 66, () => this.poke(), (def) =>
+      this.tasks.find((t) => t.def === def)?.hintVoice() ?? def.voice,
+    );
     this.homeBtn = iconButton(this, 70, 66, 'home', () => this.goHome()).setName('home');
 
     // Každý dotyk kamkoli = dítě je aktivní → schovej nápovědu, restartuj časovač.
@@ -199,7 +207,7 @@ export class RoomScene extends Phaser.Scene {
     const h = task?.getHint();
     if (!task || !h) return;
     this.hint.show(h);
-    speak(task.def.voice);
+    speak(task.hintVoice());
   }
 
   private onTaskComplete(task: Task): void {

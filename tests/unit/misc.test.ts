@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseConfig } from '../../src/core/config';
+import { clockAngles } from '../../src/core/clock';
 import { IdleTracker } from '../../src/core/idle';
 import { jitter, seededRng } from '../../src/core/random';
 
@@ -46,5 +47,11 @@ describe('random', () => {
       expect(Math.abs(p.x - 100)).toBeLessThanOrEqual(10);
       expect(Math.abs(p.y - 100)).toBeLessThanOrEqual(10);
     }
+  });
+
+  it('hodiny: ručičky podle skutečného času', () => {
+    expect(clockAngles(new Date(2026, 11, 13, 12, 0, 0))).toEqual({ hour: 0, minute: 0 });
+    expect(clockAngles(new Date(2026, 11, 13, 16, 30, 0))).toEqual({ hour: 135, minute: 180 });
+    expect(clockAngles(new Date(2026, 11, 13, 9, 15, 30)).minute).toBeCloseTo(93, 5);
   });
 });

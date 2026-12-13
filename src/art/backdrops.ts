@@ -96,6 +96,10 @@ function kitchenWindow(ctx: Ctx, x: number, y: number, w: number, h: number): vo
   paint(ctx, vshade(ctx, '#c98b4f', y - 26, y - 14), { line: 4 });
 }
 
+/** Nástěnné hodiny v kuchyni (střed a poloměr). Ručičky staví `decor` s texturou `clock_pin`. */
+export const KITCHEN_CLOCK = { x: 1010, y: 120, r: 50 } as const;
+
+/** Ciferník hodin (bez ručiček). */
 function clock(ctx: Ctx, cx: number, cy: number, r: number): void {
   ellipse(ctx, cx + 4, cy + 8, r, r);
   ctx.fillStyle = 'rgba(90,60,30,0.15)';
@@ -110,21 +114,73 @@ function clock(ctx: Ctx, cx: number, cy: number, r: number): void {
     circle(ctx, cx + Math.cos(a) * r * 0.66, cy + Math.sin(a) * r * 0.66, i % 3 === 0 ? 4.5 : 2.5);
     ctx.fill();
   }
+  // ručičky a středový knoflík jsou vlastní textury (`clock_hour`, `clock_minute`, `clock_pin`),
+  // hra je natáčí podle skutečného času (src/ui/WallClock.ts)
+  gloss(ctx, cx - r * 0.4, cy - r * 0.45, r * 0.28, r * 0.12, 0.5, -0.7);
+}
+
+/** Kolik px od spodku textury ručičky je osa otáčení. */
+export const CLOCK_HAND_PIVOT = 6;
+
+/** Ručička hodin: zaoblená čára od osy (dole) nahoru, textura vysoká `h`. */
+function clockHand(ctx: Ctx, h: number, len: number, width: number): void {
+  const y0 = h - CLOCK_HAND_PIVOT;
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#5b3a29';
-  ctx.lineWidth = 6;
+  ctx.lineWidth = width;
   ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx, cy - r * 0.48);
+  ctx.moveTo(8, y0);
+  ctx.lineTo(8, y0 - len);
   ctx.stroke();
-  ctx.lineWidth = 4.5;
+}
+
+/** Obrázek od dítěte na zdi kuchyně (levý horní roh a rozměr rámečku). */
+export const KITCHEN_PICTURE = { x: 1090, y: 184, w: 140, h: 118 } as const;
+/**
+ * Části obrázku, které se hýbou: střed každé textury vůči levému hornímu rohu rámečku.
+ * Kreslí se „pastelkou“ (silné čáry bez výplně) jako zbytek obrázku.
+ */
+export const PICTURE_PARTS = {
+  sun: { x: KITCHEN_PICTURE.w - 36, y: 36 },
+  roof: { x: 56, y: 51 },
+  wall: { x: 56, y: 77 },
+  door: { x: 56, y: 85 },
+} as const;
+
+function crayon(ctx: Ctx, color: string): void {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = color;
+}
+
+/** Sluníčko z obrázku (střed textury = střed sluníčka), případně s úsměvem. */
+function picSun(ctx: Ctx, smile: boolean): void {
+  crayon(ctx, '#f4b400');
+  circle(ctx, 26, 26, 11);
+  if (smile) {
+    ctx.fillStyle = '#ffe27a';
+    ctx.fill();
+  }
+  ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(26 + Math.cos(a) * 15, 26 + Math.sin(a) * 15);
+    ctx.lineTo(26 + Math.cos(a) * 21, 26 + Math.sin(a) * 21);
+    ctx.stroke();
+  }
+  if (!smile) return;
+  ctx.fillStyle = '#5b3a29';
+  for (const dx of [-4, 4]) {
+    circle(ctx, 26 + dx, 23, 1.8);
+    ctx.fill();
+  }
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#5b3a29';
   ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + r * 0.42, cy + r * 0.12);
+  ctx.arc(26, 26, 5, Math.PI * 0.2, Math.PI * 0.8);
   ctx.stroke();
-  circle(ctx, cx, cy, 6);
-  paint(ctx, '#e8574f', { line: 3 });
-  gloss(ctx, cx - r * 0.4, cy - r * 0.45, r * 0.28, r * 0.12, 0.5, -0.7);
 }
 
 /** Dětský obrázek v rámečku: domeček, sluníčko a srdíčko. */
@@ -136,28 +192,10 @@ function drawing(ctx: Ctx, x: number, y: number, w: number, h: number): void {
   paint(ctx, vshade(ctx, '#e0a45c', y, y + h, 0.2), { line: 5 });
   rrect(ctx, x + 12, y + 12, w - 24, h - 24, 4);
   paint(ctx, '#ffffff', { line: 3 });
-  // "pastelkou": silnější čáry bez výplně
+  // domeček a sluníčko jsou vlastní textury (`pic_*`), na ťuknutí ožijí (src/ui/WallPicture.ts)
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 4;
-  ctx.strokeStyle = '#e8574f';
-  ctx.beginPath();
-  ctx.moveTo(x + 34, y + 62);
-  ctx.lineTo(x + 56, y + 40);
-  ctx.lineTo(x + 78, y + 62);
-  ctx.stroke();
-  ctx.strokeStyle = '#3d7dd8';
-  ctx.strokeRect(x + 38, y + 62, 36, 30);
-  ctx.strokeStyle = '#f4b400';
-  circle(ctx, x + w - 36, y + 36, 11);
-  ctx.stroke();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(x + w - 36 + Math.cos(a) * 15, y + 36 + Math.sin(a) * 15);
-    ctx.lineTo(x + w - 36 + Math.cos(a) * 21, y + 36 + Math.sin(a) * 21);
-    ctx.stroke();
-  }
   ctx.strokeStyle = '#7cc96b';
   ctx.beginPath();
   ctx.moveTo(x + 18, y + h - 18);
@@ -188,8 +226,9 @@ function kitchen(ctx: Ctx): void {
   // okno nad dřezem, hodiny, obrázek od dítěte
   const sinkCx = K.sink.x + K.sink.w / 2;
   kitchenWindow(ctx, sinkCx - 105, 164, 210, 86);
-  clock(ctx, 1010, 120, 50);
-  drawing(ctx, 1090, 230, 140, 118);
+  clock(ctx, KITCHEN_CLOCK.x, KITCHEN_CLOCK.y, KITCHEN_CLOCK.r);
+  const P = KITCHEN_PICTURE;
+  drawing(ctx, P.x, P.y, P.w, P.h);
 
   // lišta u podlahy a podlaha
   rrect(ctx, -10, K.floorSeam - 14, W + 20, 16, 4);
@@ -453,6 +492,33 @@ function cottage(ctx: Ctx): void {
 export const BACKDROPS: Record<string, ArtDef> = {
   cottage: { w: 340, h: 300, draw: cottage },
   room_kitchen: { w: W, h: H, draw: kitchen },
+  // ručičky míří nahoru (12 hodin), otáčí se kolem spodního bodu (CLOCK_HAND_PIVOT)
+  clock_hour: { w: 16, h: 40, draw: (ctx) => clockHand(ctx, 40, KITCHEN_CLOCK.r * 0.44, 6.5) },
+  clock_minute: { w: 16, h: 50, draw: (ctx) => clockHand(ctx, 50, KITCHEN_CLOCK.r * 0.64, 4.5) },
+  pic_sun: { w: 52, h: 52, draw: (ctx) => picSun(ctx, false) },
+  pic_sun_smile: { w: 52, h: 52, draw: (ctx) => picSun(ctx, true) },
+  // střecha, stěna a dvířka domečku (rozpadne se a zase složí)
+  pic_roof: { w: 52, h: 30, draw: (ctx) => {
+    crayon(ctx, '#e8574f');
+    ctx.beginPath();
+    ctx.moveTo(4, 26);
+    ctx.lineTo(26, 4);
+    ctx.lineTo(48, 26);
+    ctx.stroke();
+  } },
+  pic_wall: { w: 44, h: 38, draw: (ctx) => {
+    crayon(ctx, '#3d7dd8');
+    ctx.strokeRect(4, 4, 36, 30);
+  } },
+  pic_door: { w: 18, h: 22, draw: (ctx) => {
+    crayon(ctx, '#c98d55');
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4, 4, 10, 14);
+  } },
+  clock_pin: { w: 18, h: 18, draw: (ctx) => {
+    circle(ctx, 9, 9, 5.5);
+    paint(ctx, '#e8574f', { line: 3 });
+  } },
   bg_outdoor: { w: W, h: H, draw: outdoor },
   house: { w: 940, h: 640, draw: house },
 };

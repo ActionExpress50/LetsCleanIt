@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { activeScenes, collectErrors, drag, roomInfo, scrub, scrubWith, tap } from './helpers';
 import voiceManifest from '../../src/data/voice-manifest.json' with { type: 'json' };
 
@@ -9,6 +9,36 @@ type Spot = { id: string; x: number; y: number };
 /** Místo, kam předmět patří (koš v myčce, koš na odpadky). */
 const zoneOf = (task: { targets: Spot[] }, item: { target: string }): Spot =>
   task.targets.find((t) => t.id === item.target)!;
+
+/** Po umytí v myčce: každý kus nádobí tam, kam patří (`then`). */
+async function putDishesAway(page: Page): Promise<void> {
+  await expect.poll(async () => (await roomInfo(page)).tasks.dishwasher.phase, { timeout: 10_000 }).toBe(1);
+  const dw = (await roomInfo(page)).tasks.dishwasher;
+  for (const item of dw.items) await drag(page, item, dw.targets.find((t: Spot) => t.id === item.then)!);
+  await expect.poll(async () => (await roomInfo(page)).tasks.dishwasher.done).toBe(true);
+}
+
+/** Pánev krok za krokem: houbička, kohoutek, utěrka, háček. */
+async function washPan(page: Page): Promise<void> {
+  const stage = async () => (await roomInfo(page)).tasks.pan.stage;
+  let pan = (await roomInfo(page)).tasks.pan;
+  const inside = { x: pan.x - pan.w * 0.15, y: pan.y };
+  for (let i = 0; i < 6 && (await stage()) === 'scrub'; i++) {
+    await scrubWith(page, pan.tool, inside, pan.w * 0.7, pan.h * 0.95);
+  }
+  expect(await stage()).toBe('rinse');
+  pan = (await roomInfo(page)).tasks.pan;
+  await drag(page, pan.pan, pan.sink);
+  await expect.poll(stage, { timeout: 5000 }).toBe('dry');
+  await expect.poll(async () => (await roomInfo(page)).tasks.pan.busy).toBe(false);
+  for (let i = 0; i < 6 && (await stage()) === 'dry'; i++) {
+    await scrubWith(page, pan.towel, inside, pan.w * 0.7, pan.h * 0.95);
+  }
+  expect(await stage()).toBe('store');
+  pan = (await roomInfo(page)).tasks.pan;
+  await drag(page, pan.pan, pan.hook);
+  await expect.poll(async () => (await roomInfo(page)).tasks.pan.done).toBe(true);
+}
 
 test('úvod → mapa → kuchyň, bez chyb v konzoli', async ({ page }) => {
   const errors = collectErrors(page);
@@ -44,11 +74,11 @@ test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', 
     await drag(page, item, target);
   }
 
-  // 3) scrub: houbičkou umýt pánev
-  const pan = info.tasks.pan;
-  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.pan.done; i++) {
-    await scrubWith(page, pan.tool, { x: pan.x - pan.w * 0.15, y: pan.y }, pan.w * 0.7, pan.h * 0.95);
-  }
+  // 3) wash: pánev houbičkou umýt, opláchnout, utřít a pověsit
+  await washPan(page);
+
+  // 4) mezitím myčka domyla: umyté nádobí do skříňky, šuplíku a na věšáček
+  await putDishesAway(page);
 
   info = await roomInfo(page);
   expect(info.tasks.dishwasher.done).toBe(true);
@@ -136,7 +166,7 @@ test('pánev umyje jen houbička, prst sám ne', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('odpadky propadnou do koše, myčka se zavře, umyje a otevře, oslava počká', async ({ page }) => {
+test('odpadky propadnou do koše, myčka se zavře, umyje a otevře, nádobí se uklidí, oslava počká', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(KITCHEN);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
@@ -158,21 +188,119 @@ test('odpadky propadnou do koše, myčka se zavře, umyje a otevře, oslava poč
   const dw = info.tasks.dishwasher;
   for (const item of dw.items) await drag(page, item, zoneOf(dw, item));
 
+  // myčka se zavře a myje: úkol ještě není hotový, nádobí se pak teprve uklízí
   const after = await roomInfo(page);
-  expect(after.tasks.dishwasher.done).toBe(true);
-  expect(after.tasks.dishwasher.finishMs).toBeGreaterThan(2000); // myčka se zavře a myje
+  expect(after.tasks.dishwasher.done).toBe(false);
   await page.waitForTimeout(1500);
-  expect((await roomInfo(page)).celebrated).toBe(false); // ještě myje
-  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 8000 }).toBe(true);
-  // myčka se zase otevřela a nádobí je vidět (umyté)
+  expect((await roomInfo(page)).tasks.dishwasher.phase).toBe(0);
+  // myčka se zase otevřela, nádobí je vidět (umyté) a jde sebrat
+  await expect.poll(async () => (await roomInfo(page)).tasks.dishwasher.phase, { timeout: 8000 }).toBe(1);
   const dishes = (await roomInfo(page)).tasks.dishwasher.items;
   expect(dishes.every((d: { visible: boolean }) => d.visible)).toBe(true);
-  const textures = await page.evaluate(() => {
-    const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
-    const dw = room.tasks.find((t: any) => t.def.id === 'dishwasher');
-    return dw.items.map((s: any) => s.img.texture.key);
-  });
-  expect(textures.every((k: string) => k.endsWith('_clean'))).toBe(true);
+  expect(dishes.every((d: { texture: string }) => d.texture.endsWith('_clean'))).toBe(true);
+
+  // talíř do šuplíku (patří do skříňky) → zpět do myčky
+  const plate = dishes[0];
+  const drawer = after.tasks.dishwasher.targets.find((t: Spot) => t.id === 'forks');
+  await drag(page, plate, drawer);
+  await expect
+    .poll(async () => {
+      const p = (await roomInfo(page)).tasks.dishwasher.items[0];
+      return !p.placed && Math.hypot(p.x - plate.x, p.y - plate.y) < 2;
+    })
+    .toBe(true);
+
+  await putDishesAway(page);
+  expect((await roomInfo(page)).celebrated).toBe(false); // skříňka a šuplík se ještě zavírají
+  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 5000 }).toBe(true);
+  // zavřený šuplík schová příbory
+  const final = (await roomInfo(page)).tasks.dishwasher.items;
+  expect(final.filter((d: { then: string }) => ['forks', 'spoons'].includes(d.then)).every((d: { visible: boolean }) => !d.visible)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('pánev: opláchnout jde jen v dřezu, utřít jen utěrkou, pak visí na háčku', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  let pan = (await roomInfo(page)).tasks.pan;
+  const inside = { x: pan.x - pan.w * 0.15, y: pan.y };
+
+  // utěrkou jídlo neumyješ
+  await scrubWith(page, pan.towel, inside, pan.w * 0.7, pan.h * 0.95);
+  expect((await roomInfo(page)).tasks.pan.ratio).toBe(0);
+  for (let i = 0; i < 6 && (await roomInfo(page)).tasks.pan.stage === 'scrub'; i++) {
+    await scrubWith(page, pan.tool, inside, pan.w * 0.7, pan.h * 0.95);
+  }
+  pan = (await roomInfo(page)).tasks.pan;
+  expect(pan.stage).toBe('rinse');
+  // nápověda teď mluví o opláchnutí
+  expect(await page.evaluate(() => window.__pomocnicek!.voiceLog.at(-1))).toContain('kohoutek');
+
+  // pánev na zem místo do dřezu → vrátí se na linku
+  await drag(page, pan.pan, { x: 640, y: 740 });
+  await expect
+    .poll(async () => {
+      const p = (await roomInfo(page)).tasks.pan;
+      return p.stage === 'rinse' && Math.hypot(p.pan.x - pan.x, p.pan.y - pan.y) < 2;
+    })
+    .toBe(true);
+
+  // do dřezu: teče voda, pak je pánev mokrá; houbičkou se kapky neutřou
+  await drag(page, pan.pan, pan.sink);
+  await expect.poll(async () => (await roomInfo(page)).tasks.pan.stage, { timeout: 5000 }).toBe('dry');
+  await expect.poll(async () => (await roomInfo(page)).tasks.pan.busy).toBe(false);
+  await scrubWith(page, pan.tool, inside, pan.w * 0.7, pan.h * 0.95);
+  expect((await roomInfo(page)).tasks.pan.ratio).toBe(0);
+  for (let i = 0; i < 6 && (await roomInfo(page)).tasks.pan.stage === 'dry'; i++) {
+    await scrubWith(page, pan.towel, inside, pan.w * 0.7, pan.h * 0.95);
+  }
+  pan = (await roomInfo(page)).tasks.pan;
+  expect(pan.stage).toBe('store');
+  expect(pan.pan.texture).toBe('pan_clean');
+
+  await drag(page, pan.pan, pan.hook);
+  await expect.poll(async () => (await roomInfo(page)).tasks.pan.done).toBe(true);
+  pan = (await roomInfo(page)).tasks.pan;
+  expect(pan.pan.texture).toBe('pan_hang');
+  expect(Math.hypot(pan.pan.x - pan.hook.x, pan.pan.y - pan.hook.y)).toBeLessThan(2);
+  expect(errors).toEqual([]);
+});
+
+test('forceComplete dovede kuchyň do uklizeného stavu (pánev na háčku, nádobí ve skříňce)', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).debugCompleteAll());
+  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 12_000 }).toBe(true);
+  const info = await roomInfo(page);
+  expect(info.tasks.pan.stage).toBe('done');
+  expect(info.tasks.pan.pan.texture).toBe('pan_hang');
+  expect(info.tasks.dishwasher.phase).toBe(1);
+  expect(info.tasks.dishwasher.items.every((d: { placed: boolean }) => d.placed)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('hodiny ukazují skutečný čas, obrázek na zdi na ťuknutí ožije', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 16, 30, 0));
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const hands = () =>
+    page.evaluate(() => {
+      const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+      const angle = (key: string) => (room.children.list.find((c: any) => c.texture?.key === key).angle + 360) % 360;
+      return { hour: angle('clock_hour'), minute: angle('clock_minute') };
+    });
+  // Phaser drží úhel v rozsahu -180..180, proto + 360 a modulo
+  expect(await hands()).toEqual({ hour: 135, minute: 180 });
+
+  const played = () =>
+    page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('picture').played);
+  await tap(page, { x: 1160, y: 243 });
+  expect(await played()).toBe(1);
+  await tap(page, { x: 1160, y: 243 }); // ještě hraje: nic
+  expect(await played()).toBe(1);
   expect(errors).toEqual([]);
 });
 

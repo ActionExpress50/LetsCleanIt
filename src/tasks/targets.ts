@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { DropTarget, DropZone } from '../data/types';
 import { sfx } from '../core/audio';
 import { BIN_HINGE, BIN_SCALE } from '../art/objects';
-import { DW_DOOR } from '../art/kitchen';
+import { CUPBOARD_FRAME, DW_DOOR } from '../art/kitchen';
 import { BOX_RIM } from '../art/livingroom';
 import { bubbles, sparkleBurst, steam } from '../ui/effects';
 
@@ -35,6 +35,9 @@ export abstract class TargetView {
   /** Předmět sem patří: přesuň ho na místo (do zóny `zone`). Dotyk už je vypnutý. */
   abstract accept(img: Img, zone: string): void;
 
+  /** Do cíle se teď bude uklízet (druhá fáze úkolu): skříňka otevře dvířka, šuplík se vysune. */
+  open(): void {}
+
   /** Všechno je uložené. Vrací, kolik ms ještě poběží závěrečná animace (oslava místnosti počká). */
   finish(): number {
     return 0;
@@ -60,7 +63,7 @@ export class OpenTarget extends TargetView {
    * Pozice "uvnitř" cíle: místa z dat (`slots`, polštáře na gauči) popořadě,
    * jinak se předměty skládají vedle sebe, ať je vidět, že tam jsou.
    */
-  protected slot(img: Img, _zone: string): { x: number; y: number; scale: number; angle?: number } {
+  protected slot(img: Img, _zone: string): { x: number; y: number; scale: number; angle?: number; depth?: number } {
     const i = this.placed.length;
     const fixed = this.def.slots?.[i];
     if (fixed) return { x: fixed.x, y: fixed.y, scale: fixed.scale ?? (img.getData('scale') as number) ?? 1, angle: fixed.angle };
@@ -82,7 +85,7 @@ export class OpenTarget extends TargetView {
       angle: slot.angle ?? 0,
       duration: 250,
       ease: 'Back.easeOut',
-      onComplete: () => img.setDepth(10),
+      onComplete: () => img.setDepth(slot.depth ?? 10),
     });
     this.scene.tweens.add({ targets: this.img, scaleX: 1.04, scaleY: 0.98, duration: 110, yoyo: true });
     sparkleBurst(this.scene, slot.x, slot.y, 10);
@@ -90,38 +93,29 @@ export class OpenTarget extends TargetView {
 }
 
 /**
- * Myčka, pračka…: dvířka jsou sklopená a uvnitř jsou koše (zóny). Každý předmět patří
- * do své zóny (talíře dolů, hrnky nahoru, příbory do košíčku). Po uložení všeho se
- * dvířka zavřou, spotřebič chvíli běží, cinkne a dvířka se zase otevřou – uvnitř je
- * všechno čisté.
+ * Cíl s přesnými místy uvnitř (zóny): koše v myčce, police ve skříňce, přihrádky v šuplíku.
+ * Každý předmět patří do své zóny. Zóna pod předmětem se při tažení rozsvítí.
  */
-export class ApplianceTarget extends OpenTarget {
-  static readonly RUN_MS = 2600;
-  /** Prodleva mezi cinknutím a otevřením dvířek. */
-  static readonly OPEN_DELAY_MS = 450;
-  static readonly OPEN_MS = 380;
-  /** Kolik předmětů patří do které zóny (rozestupy v koši). */
-  private readonly expected: Record<string, number>;
+export class ZonedTarget extends OpenTarget {
+  /** Kolik předmětů patří do které zóny (rozestupy). */
+  protected readonly expected: Record<string, number>;
   private readonly inZone: Record<string, number> = {};
   private readonly glow: Phaser.GameObjects.Graphics;
-  private readonly flap: Img | null;
   private glowZone: string | undefined;
+  /** Předmět v zóně stojí na jejím spodku (police), jinak uprostřed (koš myčky). */
+  protected standOnBottom = false;
 
   constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
     super(scene, def);
     this.expected = expected;
     this.glow = scene.add.graphics().setDepth(9);
-    const flapKey = `${def.sprite}_flap`;
-    this.flap = scene.textures.exists(flapKey)
-      ? scene.add.image(def.x, def.y + this.img.height / 2 - 2, flapKey).setOrigin(0.5, 0).setDepth(5)
-      : null;
   }
 
-  private get zones(): DropZone[] {
+  protected get zones(): DropZone[] {
     return this.def.zones ?? [];
   }
 
-  /** Spotřebič chytá předměty i kousek kolem (dítě se nemusí trefit do pixelu). */
+  /** Chytá předměty i kousek kolem (dítě se nemusí trefit do pixelu). */
   contains(x: number, y: number): boolean {
     const { x: tx, y: ty, w, h } = this.def;
     return Math.abs(x - tx) <= w / 2 + 20 && Math.abs(y - ty) <= h / 2 + 40;
@@ -137,7 +131,7 @@ export class ApplianceTarget extends OpenTarget {
     return [...this.zones].sort((a, b) => dist(a) - dist(b))[0].id;
   }
 
-  /** Koš, nad kterým předmět je, se jemně rozsvítí – dítě vidí, kam ho pouští. */
+  /** Zóna, nad kterou předmět je, se jemně rozsvítí – dítě vidí, kam ho pouští. */
   hover(on: boolean, zone?: string): void {
     const z = on ? this.zones.find((q) => q.id === zone) : undefined;
     if (z?.id === this.glowZone) return;
@@ -148,19 +142,53 @@ export class ApplianceTarget extends OpenTarget {
     this.glow.lineStyle(4, 0xffe066, 0.95).strokeRoundedRect(z.x - z.w / 2, z.y - z.h / 2, z.w, z.h, 10);
   }
 
-  /** Předměty v zóně stojí vedle sebe (talíře na hraně v hrotících, příbory v košíčku). */
-  protected slot(img: Img, zone: string): { x: number; y: number; scale: number } {
+  /**
+   * Předměty v zóně stojí vedle sebe (talíře na hraně v hrotících, příbory v košíčku),
+   * nebo se skládají na sebe (`stack`: talíře na polici).
+   */
+  protected slot(img: Img, zone: string): { x: number; y: number; scale: number; depth?: number } {
     const z = this.zones.find((q) => q.id === zone);
     if (!z) return { x: this.def.x, y: this.def.y, scale: 0.6 };
     const i = this.inZone[zone] ?? 0;
     this.inZone[zone] = i + 1;
+    if (z.stack) {
+      const base = (img.getData('scale') as number) ?? 1;
+      const scale = Math.min(base, (z.w * 0.9) / img.width);
+      const h = img.height * scale;
+      // každý další leží navrchu
+      return { x: z.x, y: z.y + z.h / 2 - h / 2 - i * h * 0.2, scale, depth: 10 + i * 0.01 };
+    }
     const n = Math.max(1, this.expected[zone] ?? 1);
     // talíř v koši stojí na hraně (vlastní textura `<jméno>_rack`)
     const rack = `${img.texture.key}_rack`;
     const swap = this.scene.textures.exists(rack);
     if (swap) img.setTexture(rack);
     const fit = Math.min(1, (z.h * 0.95) / img.height, ((z.w / n) * 1.6) / img.width);
-    return { x: z.x - z.w / 2 + (z.w * (i + 0.5)) / n, y: z.y + 4, scale: swap ? fit : Math.min(0.6, fit) };
+    const scale = swap ? fit : Math.min(0.6, fit);
+    const y = this.standOnBottom ? z.y + z.h / 2 - (img.height * scale) / 2 : z.y + 4;
+    return { x: z.x - z.w / 2 + (z.w * (i + 0.5)) / n, y, scale };
+  }
+}
+
+/**
+ * Myčka, pračka…: dvířka jsou sklopená a uvnitř jsou koše (zóny). Každý předmět patří
+ * do své zóny (talíře dolů, hrnky nahoru, příbory do košíčku). Po uložení všeho se
+ * dvířka zavřou, spotřebič chvíli běží, cinkne a dvířka se zase otevřou – uvnitř je
+ * všechno čisté.
+ */
+export class ApplianceTarget extends ZonedTarget {
+  static readonly RUN_MS = 2600;
+  /** Prodleva mezi cinknutím a otevřením dvířek. */
+  static readonly OPEN_DELAY_MS = 450;
+  static readonly OPEN_MS = 380;
+  private readonly flap: Img | null;
+
+  constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
+    super(scene, def, expected);
+    const flapKey = `${def.sprite}_flap`;
+    this.flap = scene.textures.exists(flapKey)
+      ? scene.add.image(def.x, def.y + this.img.height / 2 - 2, flapKey).setOrigin(0.5, 0).setDepth(5)
+      : null;
   }
 
   finish(): number {
@@ -261,6 +289,145 @@ export class ApplianceTarget extends OpenTarget {
 }
 
 /**
+ * Skříňka na zdi s policemi (zóny). Na začátku je zavřená, dvířka (`<sprite>_door`) se otevřou,
+ * až se do ní dá uklízet (umyté nádobí z myčky), a po uložení všeho se zase zavřou.
+ * Vrstvy: vnitřek s policemi `<sprite>` (5) < nádobí (10) < dvířka (12).
+ * Otevřené dvířko je vidět zevnitř (`<sprite>_door_in`), zúžené, jako by bylo natočené k nám.
+ */
+export class CupboardTarget extends ZonedTarget {
+  static readonly OPEN_MS = 420;
+  /** šířka otevřeného (natočeného) dvířka jako zlomek zavřeného */
+  static readonly AJAR = 0.3;
+  private readonly doors: { img: Img; side: -1 | 1 }[] = [];
+  private isOpen = false;
+
+  constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
+    super(scene, def, expected);
+    this.standOnBottom = true;
+    const key = `${def.sprite}_door`;
+    if (!scene.textures.exists(key)) return;
+    const w = this.img.width;
+    for (const side of [-1, 1] as const) {
+      // pant je na vnějším okraji, kousek od kraje skříňky (rám kolem dvířek zůstane vidět)
+      const hinge = def.x + side * (w / 2 - CUPBOARD_FRAME);
+      const img = scene.add
+        .image(hinge, def.y, key)
+        .setOrigin(side < 0 ? 0 : 1, 0.5)
+        .setFlipX(side > 0)
+        .setDepth(12);
+      this.doors.push({ img, side });
+    }
+  }
+
+  /** Skříňka chytá i kousek kolem, jen ne přes dvířka natočená do stran. */
+  contains(x: number, y: number): boolean {
+    const { x: tx, y: ty, w, h } = this.def;
+    return Math.abs(x - tx) <= w / 2 + 10 && Math.abs(y - ty) <= h / 2 + 30;
+  }
+
+  private swing(open: boolean): void {
+    if (open === this.isOpen) return;
+    this.isOpen = open;
+    const { scene } = this;
+    const half = CupboardTarget.OPEN_MS / 2;
+    for (const { img, side } of this.doors) {
+      scene.tweens.killTweensOf(img);
+      // dvířko se "otočí" kolem pantu: zúží se na čáru, přehodí stranu a zase se rozšíří
+      scene.tweens.chain({
+        targets: img,
+        tweens: [
+          { scaleX: 0, duration: half, ease: 'Sine.easeIn' },
+          {
+            scaleX: open ? CupboardTarget.AJAR : 1,
+            duration: half,
+            ease: 'Sine.easeOut',
+            onStart: () => {
+              const inner = `${this.def.sprite}_door_in`;
+              img.setTexture(open && scene.textures.exists(inner) ? inner : `${this.def.sprite}_door`);
+              // otevřené dvířko trčí ven ze skříňky (origin na druhé straně pantu)
+              const outward = open ? side < 0 : side > 0;
+              img.setOrigin(outward ? 1 : 0, 0.5);
+            },
+          },
+        ],
+      });
+    }
+    if (open) sfx.doorOpen();
+    else scene.time.delayedCall(CupboardTarget.OPEN_MS * 0.8, () => sfx.doorClose());
+  }
+
+  open(): void {
+    this.swing(true);
+    sparkleBurst(this.scene, this.def.x, this.def.y, 12);
+  }
+
+  finish(): number {
+    this.hover(false);
+    // ať poslední talíř stihne dosednout
+    this.scene.time.delayedCall(450, () => this.swing(false));
+    return 450 + CupboardTarget.OPEN_MS + 200;
+  }
+}
+
+/**
+ * Šuplík s přihrádkami (zóny), vidět shora, když je vysunutý. Zavřený je vidět jen čelo
+ * (`<sprite>`, zarovnané s horní hranou cíle). Vysune se, až se do něj dá uklízet:
+ * čelo sjede pod cíl a odkryje vnitřek (`<sprite>_inside`). Po uložení všeho se zasune.
+ */
+export class DrawerTarget extends ZonedTarget {
+  static readonly SLIDE_MS = 380;
+  private readonly tray: Img;
+  private readonly closedY: number;
+  private readonly openY: number;
+
+  constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
+    super(scene, def, expected);
+    const top = def.y - def.h / 2;
+    this.closedY = top + this.img.height / 2;
+    this.openY = def.y + def.h / 2 + this.img.height / 2 - 6;
+    this.img.setY(this.closedY).setDepth(12);
+    this.tray = scene.add.image(def.x, top, `${def.sprite}_inside`).setOrigin(0.5, 0).setDepth(4).setScale(1, 0);
+  }
+
+  contains(x: number, y: number): boolean {
+    const { x: tx, y: ty, w, h } = this.def;
+    return Math.abs(x - tx) <= w / 2 + 20 && y >= ty - h / 2 - 40 && y <= ty + h / 2 + 30;
+  }
+
+  open(): void {
+    const { scene } = this;
+    sfx.doorOpen();
+    scene.tweens.add({ targets: this.img, y: this.openY, duration: DrawerTarget.SLIDE_MS, ease: 'Back.easeOut' });
+    scene.tweens.add({ targets: this.tray, scaleY: 1, duration: DrawerTarget.SLIDE_MS, ease: 'Back.easeOut' });
+    sparkleBurst(scene, this.def.x, this.def.y, 10);
+  }
+
+  finish(): number {
+    this.hover(false);
+    const { scene } = this;
+    scene.time.delayedCall(450, () => {
+      scene.tweens.add({
+        targets: this.img,
+        y: this.closedY,
+        duration: DrawerTarget.SLIDE_MS,
+        ease: 'Cubic.easeIn',
+        // příbory zmizí, jakmile je čelo přejede
+        onUpdate: () => {
+          const top = this.img.y - this.img.height / 2;
+          for (const p of this.placed) if (p.y > top) p.setVisible(false);
+        },
+        onComplete: () => {
+          this.placed.forEach((p) => p.setVisible(false));
+          sfx.doorClose();
+        },
+      });
+      scene.tweens.add({ targets: this.tray, scaleY: 0, duration: DrawerTarget.SLIDE_MS, ease: 'Cubic.easeIn' });
+    });
+    return 450 + DrawerTarget.SLIDE_MS + 200;
+  }
+}
+
+/**
  * Koš s víkem. Vrstvy: otvor (4) < padající předmět (5) < nádoba (6) < víko (7),
  * takže předmět propadne dovnitř a zmizí.
  */
@@ -268,7 +435,7 @@ export class LidTarget extends TargetView {
   private inside: Img;
   private body: Img;
   private lid: Img;
-  private open = false;
+  private lidOpen = false;
   /** Předmět je právě nad košem (tažením). */
   private hovered = false;
   /** Kolik předmětů právě padá dovnitř – do té doby víko zůstane otevřené. */
@@ -289,8 +456,8 @@ export class LidTarget extends TargetView {
   }
 
   private setOpen(open: boolean): void {
-    if (open === this.open) return;
-    this.open = open;
+    if (open === this.lidOpen) return;
+    this.lidOpen = open;
     this.scene.tweens.killTweensOf(this.lid);
     if (open) {
       sfx.lidOpen();
@@ -438,6 +605,11 @@ export function createTarget(scene: Phaser.Scene, def: DropTarget, expected: Rec
     case 'box':
       if (scene.textures.exists(`${def.sprite}_inside`)) return new BoxTarget(scene, def, expected);
       return new OpenTarget(scene, def);
+    case 'cupboard':
+      return new CupboardTarget(scene, def, expected);
+    case 'drawer':
+      if (scene.textures.exists(`${def.sprite}_inside`)) return new DrawerTarget(scene, def, expected);
+      return new ZonedTarget(scene, def, expected);
     default:
       return new OpenTarget(scene, def);
   }
