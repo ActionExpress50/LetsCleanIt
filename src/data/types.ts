@@ -6,7 +6,7 @@
  * a označují STŘED objektu.
  */
 
-export const TASK_TYPES = ['drag', 'sort', 'scrub', 'cover', 'hold', 'sequence', 'count'] as const;
+export const TASK_TYPES = ['drag', 'sort', 'scrub', 'cover', 'flatten', 'hold', 'sequence', 'count'] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 /** Co hra řekne. `text` se čte syntézou řeči (TTS), dokud neexistuje nahrávka `file`. */
@@ -81,6 +81,11 @@ interface TaskBase {
   /** Klíč textury pro ikonu v liště úkolů. */
   icon: string;
   voice: Voice;
+  /**
+   * Úkol jde dělat, až jsou hotové tyto úkoly (id dřívějších úkolů místnosti).
+   * Vysavač počká, až z koberce zmizí hračky a polštáře a koberec bude narovnaný.
+   */
+  after?: string[];
 }
 
 /** `drag` = jeden cíl, `sort` = více cílů podle vlastnosti. Obojí řeší stejná komponenta. */
@@ -139,13 +144,28 @@ export interface CoverTaskDef extends TaskBase {
   crumbs?: number;
 }
 
+/**
+ * `flatten`: narovnat shrnutý kraj (koberec). Přeložený kus `flap` leží vlevo od přehybu
+ * (origin vpravo uprostřed = přehyb v `x`, `y`), pod ním je vidět `under` (podlaha,
+ * origin vlevo uprostřed). Dítě chytí přeložený kus a táhne ho doprava, přes přehyb:
+ * kus se zvedne, překlopí a koberec se rozvine až do kraje.
+ */
+export interface FlattenTaskDef extends TaskBase {
+  type: 'flatten';
+  flap: Placed;
+  /** Co je vidět tam, odkud se kus přeložil (textura o rozměru přeloženého kusu). */
+  under: string;
+  /** Kolik px je potřeba táhnout doprava na úplné narovnání. */
+  pull: number;
+}
+
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */
 export interface PlannedTaskDef extends TaskBase {
   type: 'hold' | 'sequence' | 'count';
   [key: string]: unknown;
 }
 
-export type TaskDef = DragTaskDef | ScrubTaskDef | CoverTaskDef | PlannedTaskDef;
+export type TaskDef = DragTaskDef | ScrubTaskDef | CoverTaskDef | FlattenTaskDef | PlannedTaskDef;
 
 export interface RoomDef {
   id: string;

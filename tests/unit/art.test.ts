@@ -29,6 +29,10 @@ describe('grafika', () => {
           used.add(`${t.object.sprite}_dirt`);
         }
         if ((t.type === 'scrub' || t.type === 'cover') && t.tool) used.add(t.tool.sprite);
+        if (t.type === 'flatten') {
+          used.add(t.flap.sprite);
+          used.add(t.under);
+        }
       }
       expect([...used].filter((k) => !ART[k])).toEqual([]);
       expect(ART[`room_${room.id}`]).toBeDefined();
@@ -86,6 +90,26 @@ describe('grafika', () => {
     expect(LIVINGROOM.tv.y + LIVINGROOM.tv.h / 2).toBeCloseTo(c.y, -1);
     expect(LIVINGROOM.tv.x).toBeGreaterThan(c.x);
     expect(LIVINGROOM.tv.x).toBeLessThan(c.x + c.w);
+  });
+
+  it('obývák: skříňka pro ovladač a shrnutý konec koberce sedí s kresbou', () => {
+    const room = ROOMS.livingroom;
+    const remote = room.tasks.find((t) => t.id === 'remote')!;
+    const rug = room.tasks.find((t) => t.id === 'rug')!;
+    if (remote.type !== 'drag' || rug.type !== 'flatten') throw new Error('špatné typy úkolů');
+    const cab = remote.targets[0];
+    const sp = LIVINGROOM.cabinetSprite;
+    expect([cab.x, cab.y]).toEqual([sp.x, sp.y]);
+    expect([ART.cabinet.w, ART.cabinet.h]).toEqual([sp.w, sp.h]);
+    // ovladač leží na horní desce skříňky
+    expect(Math.abs((cab.slots?.[0].y ?? 0) - LIVINGROOM.cabinet.y)).toBeLessThan(10);
+    // přehyb je na koberci a přeložený kus i podlaha pod ním mají výšku koberce
+    const f = LIVINGROOM.rugFold;
+    expect([rug.flap.x, rug.flap.y]).toEqual([f.hinge, LIVINGROOM.rug.y]);
+    expect(f.hinge).toBeLessThan(LIVINGROOM.rug.x + LIVINGROOM.rug.w / 2);
+    expect([ART.rug_flap.h, ART.rug_under.h]).toEqual([LIVINGROOM.rug.h, LIVINGROOM.rug.h]);
+    // podlaha zakryje celý konec koberce až po třásně
+    expect(f.hinge + f.underW).toBeGreaterThanOrEqual(LIVINGROOM.rug.x + LIVINGROOM.rug.w / 2);
   });
 
   it('cover: vrstva špíny má rozměr objektu', () => {

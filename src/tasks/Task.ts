@@ -31,6 +31,8 @@ export abstract class Task<D extends TaskDef = TaskDef> {
   done = false;
   /** Jak dlouho (ms) po splnění ještě běží závěrečná animace úkolu (myčka myje). */
   finishMs = 0;
+  /** Úkoly, které musí být hotové dřív (`after` v datech). Nastavuje místnost. */
+  blockers: Task[] = [];
 
   constructor(
     protected readonly scene: Phaser.Scene,
@@ -49,6 +51,14 @@ export abstract class Task<D extends TaskDef = TaskDef> {
 
   /** Ladění / testy: popis interaktivních prvků v návrhových souřadnicích. */
   abstract describe(): Record<string, unknown>;
+
+  /** Ještě se nedá dělat: čeká na jiný úkol (vysavač čeká na uklizené hračky). */
+  get blocked(): boolean {
+    return this.blockers.some((b) => !b.done);
+  }
+
+  /** Upozorni na to, co ještě zbývá (předměty poskočí). Volá ho úkol, který na tenhle čeká. */
+  nudgeLeftovers(): void {}
 
   protected complete(): void {
     if (this.done) return;

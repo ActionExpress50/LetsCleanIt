@@ -19,10 +19,10 @@
       ],
       "items": [
         { "id": "ball",  "sprite": "toy_ball",  "x": 395,  "y": 655, "target": "red",    "scale": 0.85 },
-        { "id": "car",   "sprite": "toy_car",   "x": 610,  "y": 745, "target": "red",    "scale": 0.85, "angle": -8 },
+        { "id": "car",   "sprite": "toy_car",   "x": 545,  "y": 752, "target": "red",    "scale": 0.85, "angle": -8 },
         { "id": "block", "sprite": "toy_block", "x": 300,  "y": 760, "target": "blue",   "scale": 0.8 },
         { "id": "bear",  "sprite": "toy_bear",  "x": 500,  "y": 640, "target": "blue",   "scale": 0.8 },
-        { "id": "duck",  "sprite": "toy_duck",  "x": 760,  "y": 690, "target": "yellow", "scale": 0.8 },
+        { "id": "duck",  "sprite": "toy_duck",  "x": 820,  "y": 600, "target": "yellow", "scale": 0.8 },
         { "id": "star",  "sprite": "toy_star",  "x": 1080, "y": 585, "target": "yellow", "scale": 0.75, "angle": 12 }
       ]
     },
@@ -48,6 +48,30 @@
       ]
     },
     {
+      "id": "remote",
+      "type": "drag",
+      "icon": "remote",
+      "voice": { "text": "Ovladač od televize se válí na zemi. Polož ho na skříňku k televizi!" },
+      "targets": [
+        {
+          "id": "cabinet", "sprite": "cabinet", "x": 930, "y": 506, "w": 372, "h": 180,
+          "slots": [{ "x": 930, "y": 444, "scale": 0.75 }]
+        }
+      ],
+      "items": [
+        { "id": "remote", "sprite": "remote", "x": 590, "y": 594, "target": "cabinet", "scale": 0.8, "angle": -18 }
+      ]
+    },
+    {
+      "id": "rug",
+      "type": "flatten",
+      "icon": "rug_fold",
+      "voice": { "text": "Koberec je shrnutý. Chytni ho za kraj a narovnej ho!" },
+      "flap": { "sprite": "rug_flap", "x": 700, "y": 690 },
+      "under": "rug_under",
+      "pull": 190
+    },
+    {
       "id": "dust",
       "type": "scrub",
       "icon": "duster",
@@ -66,6 +90,7 @@
       "id": "vacuum",
       "type": "cover",
       "icon": "vacuum",
+      "after": ["toys", "pillows", "rug"],
       "voice": { "text": "Na koberci jsou drobky. Vezmi vysavač a vysaj celý koberec!" },
       "object": { "sprite": "rug", "x": 520, "y": 690, "w": 560, "h": 170 },
       "tool": { "sprite": "vacuum", "x": 95, "y": 760, "origin": [0.5, 0.92] },
