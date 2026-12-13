@@ -73,6 +73,27 @@ describe('herní data', () => {
     expect(errors.some((e) => e.includes('origin'))).toBe(true);
   });
 
+  it('koupelna pokrývá hold, drag a scrub; kachničky čekají na napuštěnou vanu', () => {
+    expect([...new Set(ROOMS.bathroom.tasks.map((t) => t.type))].sort()).toEqual(['drag', 'hold', 'scrub']);
+    expect(ROOMS.bathroom.tasks.find((t) => t.id === 'ducks')!.after).toEqual(['bath']);
+  });
+
+  it('validátor odhalí chyby v hold (čas, ovládání i nástroj, plnění)', () => {
+    const broken = structuredClone(ROOMS.bathroom) as RoomDef;
+    const bath = broken.tasks.find((t) => t.type === 'hold')!;
+    if (bath.type === 'hold') {
+      bath.ms = 100;
+      bath.tool = { sprite: 'sponge', x: 100, y: 100 };
+      bath.spots[0].fill = 'kouzlo' as never;
+      bath.control!.w = 20;
+    }
+    const errors = validateRoom(broken);
+    expect(errors.some((e) => e.includes('ms musí'))).toBe(true);
+    expect(errors.some((e) => e.includes('buď control, nebo tool'))).toBe(true);
+    expect(errors.some((e) => e.includes('neznámé plnění'))).toBe(true);
+    expect(errors.some((e) => e.includes('ovládání je menší'))).toBe(true);
+  });
+
   it('validátor odhalí chyby', () => {
     const broken = structuredClone(ROOMS.kitchen) as RoomDef;
     const drag = broken.tasks.find((t) => t.type === 'drag')!;

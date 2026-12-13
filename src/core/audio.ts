@@ -149,6 +149,42 @@ export const sfx = {
     tone(1568, 0, 0.6, 'sine', 0.18);
     tone(2093, 0.12, 0.7, 'sine', 0.14);
   },
+  /** teče voda (kohoutek, konev); volá se opakovaně, dokud voda teče */
+  pour: () => {
+    noise(0, 0.22, 900, 0.07);
+    noise(0, 0.22, 2600, 0.025);
+  },
+  /** pumpička: "fuk" */
+  pump: () => {
+    noise(0, 0.18, 600, 0.12);
+    sweep(260, 140, 0, 0.16, 'sine', 0.06);
+  },
+  /** gumová kachnička: "pííp" */
+  squeak: () => {
+    sweep(900, 1500, 0, 0.09, 'triangle', 0.12);
+    sweep(1500, 1100, 0.09, 0.1, 'triangle', 0.1);
+  },
+  /** praskne bublinka */
+  pop: () => {
+    sweep(1200 + Math.random() * 600, 2400, 0, 0.05, 'sine', 0.08);
+  },
+  /** krátká melodie (rádio, hrací strojek) */
+  tune: (notes: number[], step = 0.16) => {
+    notes.forEach((f, i) => f > 0 && tone(f, i * step, step * 1.6, 'triangle', 0.13));
+  },
+  /** kočka: "mňau" */
+  meow: () => {
+    sweep(520, 860, 0, 0.18, 'triangle', 0.12);
+    sweep(860, 440, 0.18, 0.3, 'triangle', 0.1);
+  },
+  /** ptáček: "čiřiky" */
+  chirp: () => {
+    for (let i = 0; i < 3; i++) sweep(2200, 3400, i * 0.12, 0.07, 'sine', 0.08);
+  },
+  /** chroupání (králík jí mrkev) */
+  munch: () => {
+    for (let i = 0; i < 3; i++) noise(i * 0.11, 0.06, 2000, 0.1);
+  },
 };
 
 let czechVoice: SpeechSynthesisVoice | null = null;

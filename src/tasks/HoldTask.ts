@@ -1,0 +1,281 @@
+import Phaser from 'phaser';
+import type { HoldSpot, HoldTaskDef } from '../data/types';
+import { sfx } from '../core/audio';
+import { MIN_TOUCH } from '../core/validate';
+import { Task, type Hint } from './Task';
+import { ToolView } from './tool';
+import { bubbles, sparkleBurst } from '../ui/effects';
+
+interface SpotState {
+  def: HoldSpot;
+  /** obrázek prázdného místa (vana bez vody je jen pozadí, tam je to sama voda) */
+  img: Phaser.GameObjects.Image;
+  /** `fade`: co se postupně objevuje (rozkvetlá kytka) */
+  over: Phaser.GameObjects.Image | null;
+  /** 0 = prázdné, 1 = plné */
+  progress: number;
+  done: boolean;
+}
+
+/** Jak často se při držení přehraje zvuk vody / pumpy a vyletí kapky (ms). */
+const FX_EVERY = 180;
+
+/**
+ * `hold`: podrž prst, něco se plní. Dvě podoby:
+ *  - s ovládáním (`control`): prst drží kohoutek (pumpičku) a všechna místa se plní spolu
+ *    (vana se napouští, kolo nafukuje). Kohoutek se otočí, píst pumpičky jezdí.
+ *  - s nástrojem (`tool`): dítě nese konev nad místo (kytku) a drží ji tam; plní se jen to místo,
+ *    nad kterým nástroj je.
+ * Puštění nic nezkazí: co se naplnilo, zůstane. Hotové místo se zatřpytí (pěna ve vaně, kytka rozkvete).
+ */
+export class HoldTask extends Task<HoldTaskDef> {
+  private spots: SpotState[] = [];
+  private control: Phaser.GameObjects.Image | null = null;
+  private part: Phaser.GameObjects.Image | null = null;
+  private partTween: Phaser.Tweens.Tween | null = null;
+  private stream: Phaser.GameObjects.Image | null = null;
+  private tool: ToolView | null = null;
+  /** prst drží ovládání */
+  private holding = false;
+  /** kde je teď bod nástroje (konev): nad kterým místem se lije */
+  private toolAt: { x: number; y: number } | null = null;
+  private lastFx = 0;
+
+  create(): void {
+    const { def, scene } = this;
+    for (const s of def.spots) {
+      const depth = s.depth ?? 14;
+      const img = scene.add.image(s.x, s.y, s.sprite).setDepth(depth).setScale(s.from ?? 1).setName(s.id);
+      const over = s.fill === 'fade' && s.done
+        ? scene.add.image(s.x, s.y, s.done).setDepth(depth + 0.1).setAlpha(0).setScale(s.from ?? 1)
+        : null;
+      const st: SpotState = { def: s, img, over, progress: 0, done: false };
+      this.spots.push(st);
+      this.render(st);
+    }
+
+    if (def.stream) {
+      this.stream = scene.add.image(def.stream.x, def.stream.y, def.stream.sprite).setOrigin(0.5, 0).setDepth(5.5).setVisible(false);
+    }
+
+    if (def.control) this.createControl();
+    if (def.tool) {
+      this.tool = new ToolView(scene, def.tool, {
+        onActivity: () => this.events.onActivity(),
+        onMove: (x, y) => {
+          this.toolAt = { x, y };
+        },
+      }, 6);
+      this.tool.img.on('dragend', () => {
+        this.toolAt = null;
+      });
+      // prstem na kytku: nic se nezalije, konev poskočí ("vezmi mě")
+      for (const s of this.spots) {
+        s.img.setInteractive();
+        s.img.on('pointerdown', () => {
+          if (this.done || this.tool?.inHand) return;
+          this.events.onActivity();
+          this.tool?.nudge();
+        });
+      }
+    }
+
+    scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.events.off(Phaser.Scenes.Events.UPDATE, this.tick, this);
+    });
+  }
+
+  /** Kohoutek / pumpička: drží se prstem, puštění kdekoli = konec držení. */
+  private createControl(): void {
+    const c = this.def.control!;
+    const { scene } = this;
+    const img = scene.add.image(c.x, c.y, c.sprite).setDepth(22).setName(c.sprite);
+    const w = Math.max(c.w, MIN_TOUCH);
+    const h = Math.max(c.h, MIN_TOUCH);
+    img.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle((img.width - w) / 2, (img.height - h) / 2, w, h),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    });
+    this.control = img;
+    if (c.part) this.part = scene.add.image(c.x, c.y, c.part).setDepth(23);
+    img.on('pointerdown', () => this.press());
+    scene.input.on('pointerup', () => this.release());
+    scene.input.on('gameout', () => this.release());
+  }
+
+  private press(): void {
+    if (this.done || this.holding) return;
+    this.events.onActivity();
+    if (this.blocked) {
+      sfx.neutral();
+      for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
+      return;
+    }
+    this.holding = true;
+    sfx.pick();
+    this.stream?.setVisible(true).setScale(0.6, 0.2);
+    if (this.stream) this.scene.tweens.add({ targets: this.stream, scaleX: 1, scaleY: 1, duration: 160 });
+    this.animatePart(true);
+  }
+
+  private release(): void {
+    if (!this.holding) return;
+    this.holding = false;
+    this.events.onActivity();
+    this.stopStream();
+    this.animatePart(false);
+  }
+
+  private stopStream(): void {
+    const s = this.stream;
+    if (!s?.visible) return;
+    this.scene.tweens.killTweensOf(s);
+    this.scene.tweens.add({ targets: s, scaleX: 0.4, alpha: 0, duration: 160, onComplete: () => s.setVisible(false).setAlpha(1) });
+  }
+
+  /** Kohoutek se otočí, píst pumpičky jezdí nahoru a dolů. */
+  private animatePart(on: boolean): void {
+    const part = this.part ?? this.control;
+    if (!part) return;
+    this.partTween?.stop();
+    this.partTween = null;
+    const c = this.def.control!;
+    if (c.anim === 'pump') {
+      part.setY(c.y);
+      if (on) this.partTween = this.scene.tweens.add({ targets: part, y: c.y + 34, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      return;
+    }
+    this.partTween = this.scene.tweens.add({ targets: part, angle: on ? 90 : 0, duration: 180, ease: 'Back.easeOut' });
+  }
+
+  private tick(_time: number, delta: number): void {
+    if (this.done) return;
+    // pojistka při zrychleném čase a sekání: jeden snímek naplní nejvýš 1/10
+    const step = Math.min(delta, 100) / this.def.ms;
+    if (this.holding) {
+      for (const s of this.spots) if (!s.done) this.fill(s, step, s.def.x, s.def.y - s.def.h / 2);
+      return;
+    }
+    if (this.tool?.inHand && this.toolAt) {
+      const { x, y } = this.toolAt;
+      const s = this.spots.find((q) => !q.done && this.under(q, x, y));
+      // konev se nad kytkou nakloní, jinde se vrátí rovně
+      this.tool.img.setAngle(s ? -28 : 0);
+      if (s) this.fill(s, step, x, y);
+    }
+  }
+
+  /** Je bod nástroje nad místem (kytkou)? Kousek kolem se počítá taky. */
+  private under(s: SpotState, x: number, y: number): boolean {
+    const { x: sx, y: sy, w, h } = s.def;
+    return Math.abs(x - sx) <= w / 2 + 20 && y >= sy - h / 2 - 110 && y <= sy + h / 2;
+  }
+
+  private fill(s: SpotState, step: number, fx: number, fy: number): void {
+    s.progress = Math.min(1, s.progress + step);
+    this.render(s);
+    this.events.onActivity();
+    const now = this.scene.time.now;
+    if (now - this.lastFx > FX_EVERY) {
+      this.lastFx = now;
+      if (this.def.control?.anim === 'pump') {
+        sfx.pump();
+      } else {
+        sfx.pour();
+        // vana: bublinky na hladině; konev: kapky dopadají na kytku
+        const top = s.def.fill === 'level' ? this.levelY(s) : fy;
+        bubbles(this.scene, s.def.fill === 'level' ? s.def.x + (Math.random() - 0.5) * s.def.w * 0.6 : fx, top, 2, 14);
+      }
+    }
+    if (s.progress >= 1) this.spotDone(s);
+  }
+
+  /** Výška hladiny (vana). */
+  private levelY(s: SpotState): number {
+    const h = s.img.height;
+    return s.def.y + h / 2 - h * s.progress;
+  }
+
+  private render(s: SpotState): void {
+    const p = s.progress;
+    if (s.def.fill === 'level') {
+      // hladina stoupá zdola: vidět je jen spodní část obrázku vody
+      const h = s.img.height;
+      const visible = Math.round(h * p);
+      s.img.setCrop(0, h - visible, s.img.width, visible).setVisible(visible > 0);
+      return;
+    }
+    const scale = (s.def.from ?? 1) + (1 - (s.def.from ?? 1)) * p;
+    s.img.setScale(scale);
+    s.over?.setScale(scale).setAlpha(p);
+  }
+
+  private spotDone(s: SpotState, quiet = false): void {
+    if (s.done) return;
+    s.done = true;
+    s.progress = 1;
+    this.render(s);
+    if (s.def.fill === 'level' && s.def.done) s.img.setTexture(s.def.done).setCrop();
+    if (s.over) {
+      s.img.setVisible(false);
+      s.over.setAlpha(1);
+    }
+    const target = s.over ?? s.img;
+    if (!quiet) {
+      sfx.correct();
+      sparkleBurst(this.scene, s.def.x, s.def.y - s.def.h * 0.2, 14);
+      this.scene.tweens.add({ targets: target, scaleX: target.scaleX * 1.08, scaleY: target.scaleY * 1.08, duration: 200, yoyo: true, ease: 'Sine.easeInOut' });
+      if (s.def.fill === 'level') bubbles(this.scene, s.def.x, this.levelY(s), 12, s.def.w * 0.4);
+    }
+    if (this.spots.every((q) => q.done)) this.finish(quiet);
+  }
+
+  private finish(quiet = false): void {
+    if (this.done) return;
+    this.holding = false;
+    this.stopStream();
+    if (this.def.control) {
+      this.animatePart(false);
+      this.control?.disableInteractive();
+    }
+    this.tool?.finish();
+    if (quiet) this.tool?.img.setAngle(0);
+    this.complete();
+  }
+
+  nudgeLeftovers(): void {
+    const obj = this.control ?? this.tool?.img;
+    if (!obj || this.scene.tweens.isTweening(obj)) return;
+    this.scene.tweens.add({ targets: obj, scale: obj.scale * 1.15, duration: 170, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
+  }
+
+  getHint(): Hint | null {
+    if (this.done) return null;
+    if (this.control) return { from: { x: this.def.control!.x, y: this.def.control!.y }, target: this.control };
+    const next = this.spots.find((s) => !s.done);
+    if (!next || !this.tool) return null;
+    return { from: { x: this.tool.img.x, y: this.tool.img.y }, to: { x: next.def.x, y: next.def.y - next.def.h / 2 - 30 }, target: this.tool.img };
+  }
+
+  forceComplete(): void {
+    for (const s of this.spots) this.spotDone(s, true);
+    this.finish(true);
+  }
+
+  describe(): Record<string, unknown> {
+    const c = this.def.control;
+    const t = this.def.tool;
+    return {
+      type: 'hold',
+      done: this.done,
+      blocked: this.blocked,
+      holding: this.holding,
+      ms: this.def.ms,
+      control: c ? { x: c.x, y: c.y } : null,
+      tool: t ? { x: t.x, y: t.y } : null,
+      spots: this.spots.map((s) => ({ id: s.def.id, x: s.def.x, y: s.def.y, w: s.def.w, h: s.def.h, progress: s.progress, done: s.done })),
+    };
+  }
+}

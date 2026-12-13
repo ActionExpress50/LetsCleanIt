@@ -1,16 +1,11 @@
 import Phaser from 'phaser';
-import { OBJECTS } from './objects';
-import { UI } from './ui';
-import { BACKDROPS } from './backdrops';
-import { LIVINGROOM_ART } from './livingroom';
-import type { ArtDef } from './types';
+import { ART } from './all';
 
 /**
  * Grafika kreslená kódem (Canvas 2D: přechody, stíny, obrysy) – žádné soubory, žádné licence.
  * Každá položka vyrobí texturu pod klíčem, na který odkazují data (JSON) a scény.
  * Skutečná grafika má přednost: když BootScene načte PNG se stejným klíčem, kreslení se přeskočí.
  */
-const ART: Record<string, ArtDef> = { ...OBJECTS, ...UI, ...BACKDROPS, ...LIVINGROOM_ART };
 
 export const ART_KEYS = Object.keys(ART);
 

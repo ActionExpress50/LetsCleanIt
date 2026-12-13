@@ -63,10 +63,13 @@ export class OpenTarget extends TargetView {
    * Pozice "uvnitř" cíle: místa z dat (`slots`, polštáře na gauči) popořadě,
    * jinak se předměty skládají vedle sebe, ať je vidět, že tam jsou.
    */
-  protected slot(img: Img, _zone: string): { x: number; y: number; scale: number; angle?: number; depth?: number } {
+  protected slot(img: Img, _zone: string): { x: number; y: number; scale: number; angle?: number; depth?: number; float?: boolean } {
     const i = this.placed.length;
     const fixed = this.def.slots?.[i];
-    if (fixed) return { x: fixed.x, y: fixed.y, scale: fixed.scale ?? (img.getData('scale') as number) ?? 1, angle: fixed.angle };
+    if (fixed) {
+      const scale = fixed.scale ?? (img.getData('scale') as number) ?? 1;
+      return { x: fixed.x, y: fixed.y, scale, angle: fixed.angle, depth: fixed.depth, float: fixed.float };
+    }
     const col = i % 3;
     const row = Math.floor(i / 3) % 2;
     const { x, y, w, h } = this.def;
@@ -85,7 +88,21 @@ export class OpenTarget extends TargetView {
       angle: slot.angle ?? 0,
       duration: 250,
       ease: 'Back.easeOut',
-      onComplete: () => img.setDepth(slot.depth ?? 10),
+      onComplete: () => {
+        img.setDepth(slot.depth ?? 10);
+        // kachnička na vodě se pohupuje
+        if (slot.float) {
+          this.scene.tweens.add({
+            targets: img,
+            y: slot.y - 5,
+            angle: (slot.angle ?? 0) + 6,
+            duration: 900 + Math.random() * 300,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      },
     });
     this.scene.tweens.add({ targets: this.img, scaleX: 1.04, scaleY: 0.98, duration: 110, yoyo: true });
     sparkleBurst(this.scene, slot.x, slot.y, 10);

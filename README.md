@@ -39,7 +39,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 |---|---|
 | `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta a stav hlasu |
 | `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
-| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`?room=livingroom` = obývák) |
+| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`livingroom` = obývák, `bathroom` = koupelna) |
 | `?mute` | bez zvuku a hlasu |
 | `?voice` | zapne mluvené komentáře – zatím jsou ve výchozím stavu utlumené, hrají jen zvukové efekty |
 | `?seed=42` | nepořádek pokaždé na stejném místě |
@@ -65,7 +65,7 @@ Unit testy (Vitest): postup a ukládání, měření umytí a vysátí, validace
 npm run test:e2e
 ```
 
-E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň i obývák jen „prstem“
+E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák i koupelnu jen „prstem“
 (tažení, drhnutí, vysávání), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
 uložení postupu po znovuotevření, offline režim a manifest.
 
@@ -83,12 +83,14 @@ src/
     house.json        mapa domu: místnosti, pořadí odemykání, samolepky
     rooms/kitchen.json úkoly kuchyně (pozice, cíle, hlasové věty)
     rooms/livingroom.json úkoly obýváku
+    rooms/bathroom.json úkoly koupelny
     types.ts          datový model
   tasks/              ← herní mechaniky, znovupoužitelné
     Task.ts           společný základ (nápověda, dokončení)
     DragTask.ts       drag + sort (přetahování na cíl / do více cílů)
     ScrubTask.ts      scrub (drhnutí špíny, utírání prachu)
     CoverTask.ts      cover (přejet celou plochu: vysávání koberce)
+    HoldTask.ts       hold (podrž prst, něco se plní: vana, kolo, konev)
     tool.ts           nástroj, se kterým se pracuje (houbička, prachovka, vysavač)
     registry.ts       typ z JSONu → komponenta
   scenes/             Boot → Title → Map → Room
@@ -108,7 +110,14 @@ tests/e2e/            Playwright
   `"appliance"` = spotřebič, který se po naplnění zavře a pustí (myčka; oslava místnosti počká),
   `"box"` = otevřená krabice (hračka zapadne dovnitř a kouká z ní),
   bez něj předměty zůstanou vidět na cíli. `"slots"` = přesná místa, kam se předměty popořadě postaví
-  (polštáře na gauči).
+  (polštáře na gauči); místo může mít `"depth"` (kachnička mezi vodou a stěnou vany) a `"float": true`
+  (pohupuje se na vodě). Předmět s `"placedSprite"` po uložení změní obrázek (ručník na háčku visí).
+  - Úkol s `"after": ["jiný"]` počká: předmět se zatím vrátí a ukáže se, co je potřeba udělat dřív
+    (kachničky až do napuštěné vany).
+  - `hold`: podržet prst. Buď na ovládání (`"control"` s pohyblivým `"part"`: kohoutek se otočí,
+    pumpička jezdí), nebo s nástrojem (`"tool"`: konev nad kytkou). `"spots"` = co se plní:
+    `"fill": "level"` = hladina stoupá zdola, `"fade"` = postupně se objeví obrázek `"done"`.
+    `"ms"` = jak dlouho držet; puštění nic nezkazí.
   - `scrub` a `cover` můžou mít `"tool"` (houbička, prachovka, vysavač): prst sám nic neumyje, dítě musí nástroj sebrat.
     `"origin": [0.5, 0.92]` = kterým bodem obrázku nástroj čistí (vysavač hubicí dole). `scrub` má `"dirt"`:
     `"grime"` (jídlo, bublinky) nebo `"dust"` (prach, obláčky). `cover` potřebuje texturu `<objekt>_dirt`
@@ -126,6 +135,7 @@ tests/e2e/            Playwright
 - **Grafiku:** všechno kreslí kód v `src/art/` (Canvas 2D s přechody, stíny a obrysy, jednotný styl v `paint.ts`).
   - Předmět: položka v `objects.ts` se stejným klíčem jako `sprite` v JSONu. Rozměr textury = velikost na obrazovce.
   - Pozadí místnosti: textura `room_<id>` v `backdrops.ts` (bez ní má místnost jen barvu zdi a podlahy z JSONu).
+  - Kresby místnosti: `src/art/<místnost>.ts` (rozvržení jako konstanta, např. `BATHROOM`) a řádek v `src/art/all.ts`.
   - Unit test `art.test.ts` selže, když nějaký obrázek z dat nemá kresbu.
   - Canvas renderer neumí obarvovat (tint), proto mají třpytky a konfety barevné výřezy (`frames`).
   - **Vlastní obrázky:** PNG do `public/art/` a v `BootScene.preload()` `this.load.image('plate', 'art/plate.png')`.

@@ -1,0 +1,101 @@
+{
+  "id": "bathroom",
+  "name": "Koupelna",
+  "background": "#d8f3ec",
+  "floor": "#f6eefc",
+  "intro": { "text": "Jejda, v koupelně je nepořádek! Pomůžeš mi uklidit?" },
+  "done": { "text": "Hurá! Koupelna se celá blyští. Tady máš samolepku!" },
+  "decor": [
+    { "sprite": "toilet", "x": 1160, "y": 628 }
+  ],
+  "tasks": [
+    {
+      "id": "bath",
+      "type": "hold",
+      "icon": "bath_icon",
+      "voice": { "text": "Napustíme vanu! Podrž prst na kohoutku, dokud nebude vana plná." },
+      "ms": 5000,
+      "control": { "sprite": "bath_tap", "x": 118, "y": 432, "w": 130, "h": 110, "part": "bath_knob", "anim": "turn" },
+      "stream": { "sprite": "bath_stream", "x": 169, "y": 479 },
+      "spots": [
+        { "id": "tub", "sprite": "bath_water", "x": 300, "y": 533, "w": 448, "h": 56, "fill": "level", "done": "bath_water_full", "depth": 4 }
+      ]
+    },
+    {
+      "id": "ducks",
+      "type": "drag",
+      "icon": "duck_yellow",
+      "after": ["bath"],
+      "voice": { "text": "Kachničky chtějí plavat. Dej je do vany!" },
+      "targets": [
+        {
+          "id": "tub", "sprite": "bathtub", "x": 300, "y": 590, "w": 520, "h": 230,
+          "slots": [
+            { "x": 170, "y": 534, "scale": 0.8, "depth": 4.6, "float": true },
+            { "x": 300, "y": 538, "scale": 0.8, "depth": 4.6, "float": true },
+            { "x": 430, "y": 534, "scale": 0.8, "depth": 4.6, "float": true }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "duck_yellow", "sprite": "duck_yellow", "x": 180, "y": 752, "target": "tub", "scale": 0.9 },
+        { "id": "duck_pink",   "sprite": "duck_pink",   "x": 470, "y": 748, "target": "tub", "scale": 0.9, "angle": -10 },
+        { "id": "duck_blue",   "sprite": "duck_blue",   "x": 650, "y": 712, "target": "tub", "scale": 0.9, "angle": 8 }
+      ]
+    },
+    {
+      "id": "brushes",
+      "type": "drag",
+      "icon": "toothmug_icon",
+      "voice": { "text": "Kartáčky a pasta se válí po zemi. Dej je do kelímku na poličce!" },
+      "targets": [
+        { "id": "mug", "sprite": "toothmug", "x": 884, "y": 356, "w": 90, "h": 100, "behavior": "box" }
+      ],
+      "items": [
+        { "id": "brush_pink",  "sprite": "toothbrush_pink",  "x": 575, "y": 772, "target": "mug", "scale": 0.8, "angle": 82 },
+        { "id": "brush_blue",  "sprite": "toothbrush_blue",  "x": 505, "y": 494, "target": "mug", "scale": 0.8, "angle": 90 },
+        { "id": "brush_green", "sprite": "toothbrush_green", "x": 925, "y": 772, "target": "mug", "scale": 0.8, "angle": -78 },
+        { "id": "paste",       "sprite": "toothpaste",       "x": 1185, "y": 772, "target": "mug", "scale": 0.8, "angle": 70 }
+      ]
+    },
+    {
+      "id": "towels",
+      "type": "drag",
+      "icon": "towel_pink_hang",
+      "voice": { "text": "Ručníky spadly na zem. Pověs je na věšák!" },
+      "targets": [
+        {
+          "id": "rail", "sprite": "towel_rail", "x": 1110, "y": 392, "w": 240, "h": 200,
+          "slots": [
+            { "x": 1040, "y": 392, "scale": 1, "depth": 6 },
+            { "x": 1110, "y": 392, "scale": 1, "depth": 6 },
+            { "x": 1180, "y": 392, "scale": 1, "depth": 6 }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "towel_pink", "sprite": "towel_pink", "x": 800, "y": 730, "target": "rail", "placedSprite": "towel_pink_hang" },
+        { "id": "towel_blue", "sprite": "towel_blue", "x": 330, "y": 766, "target": "rail", "placedSprite": "towel_blue_hang" },
+        { "id": "towel_mint", "sprite": "towel_mint", "x": 1012, "y": 694, "target": "rail", "placedSprite": "towel_mint_hang" }
+      ]
+    },
+    {
+      "id": "sink",
+      "type": "scrub",
+      "icon": "sink_bath",
+      "voice": { "text": "Na umyvadle je zubní pasta. Vezmi houbičku a umyj ho!" },
+      "object": {
+        "sprite": "sink_bath", "x": 700, "y": 522, "w": 250, "h": 250,
+        "area": { "cx": 0.5, "cy": 0.25, "rx": 0.4, "ry": 0.15 }
+      },
+      "dirt": "paste",
+      "dirtFlat": 0.65,
+      "tool": { "sprite": "sponge", "x": 955, "y": 382, "scale": 0.55 },
+      "threshold": 0.9,
+      "brushRadius": 24,
+      "dirtSpots": 12,
+      "passes": 2
+    }
+  ],
+  "reward": "sticker_bathroom"
+}

@@ -70,6 +70,10 @@ export interface Slot {
   y: number;
   scale?: number;
   angle?: number;
+  /** vrstva předmětu na místě (peřina přes polštář) */
+  depth?: number;
+  /** předmět se na místě pohupuje (kachnička na vodě) */
+  float?: boolean;
 }
 
 export interface DragItem extends Placed {
@@ -85,6 +89,11 @@ export interface DragItem extends Placed {
    * id cíle nebo zóny z `then.targets`.
    */
   then?: string;
+  /**
+   * Jak předmět vypadá, když je uložený (ručník na háčku visí, peřina na posteli je rozprostřená).
+   * Bez něj zůstane stejný obrázek.
+   */
+  placedSprite?: string;
 }
 
 interface TaskBase {
@@ -147,6 +156,11 @@ export interface ScrubTaskDef extends TaskBase {
    * Bez něj (1) zmizí na první přejetí.
    */
   passes?: number;
+  /**
+   * Nejmenší zploštění fleků (0–1). Fleky se zplošťují podle tvaru plochy (pánev zboku),
+   * na umyvadle mají zůstat poznat jako zubní pasta.
+   */
+  dirtFlat?: number;
 }
 
 /**
@@ -225,13 +239,57 @@ export interface WashTaskDef extends Omit<ScrubTaskDef, 'type' | 'tool'> {
   };
 }
 
+/**
+ * Místo, které se při `hold` plní (vana, kolo, kytka).
+ *  - `level`: hladina stoupá zdola (obrázek se odkrývá od spodku), `done` = hladina s pěnou,
+ *  - `fade`: přes obrázek se postupně objeví `done` (splasklé kolo → nafouknuté, svadlá kytka → rozkvetlá).
+ * `from` = s jakou velikostí místo začíná (kytka roste do 1). `w`, `h` = kam míří nástroj.
+ */
+export interface HoldSpot extends Placed {
+  id: string;
+  w: number;
+  h: number;
+  fill: 'level' | 'fade';
+  done?: string;
+  from?: number;
+  /** vrstva (vana: voda je za přední stěnou vany) */
+  depth?: number;
+}
+
+/**
+ * Co se drží prstem: kohoutek, pumpička. `part` = pohyblivý kus (kolečko kohoutku se otočí,
+ * píst pumpičky jezdí nahoru a dolů), leží na stejném místě jako `sprite`.
+ */
+export interface HoldControl extends Placed {
+  w: number;
+  h: number;
+  part?: string;
+  anim?: 'turn' | 'pump';
+}
+
+/**
+ * `hold`: podrž prst, něco se plní. Buď se drží ovládání (`control`: kohoutek napouští vanu,
+ * pumpička nafukuje kolo), nebo se nosí nástroj (`tool`: konev) nad každé místo a drží se tam.
+ * Pustit jde kdykoli, nic se neztratí, jen se čeká.
+ */
+export interface HoldTaskDef extends TaskBase {
+  type: 'hold';
+  /** jak dlouho (ms) je potřeba držet, než se místo naplní */
+  ms: number;
+  spots: HoldSpot[];
+  control?: HoldControl;
+  tool?: ToolDef;
+  /** proud vody z kohoutku, teče jen při držení (origin nahoře uprostřed = ústí kohoutku) */
+  stream?: Placed;
+}
+
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */
 export interface PlannedTaskDef extends TaskBase {
-  type: 'hold' | 'sequence' | 'count';
+  type: 'sequence' | 'count';
   [key: string]: unknown;
 }
 
-export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | FlattenTaskDef | PlannedTaskDef;
+export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | FlattenTaskDef | HoldTaskDef | PlannedTaskDef;
 
 export interface RoomDef {
   id: string;
