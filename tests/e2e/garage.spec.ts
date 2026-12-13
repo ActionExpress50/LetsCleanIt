@@ -1,0 +1,117 @@
+import { expect, test, type Page } from '@playwright/test';
+import { activeScenes, collectErrors, drag, roomInfo, scrubWith, tap, toPage, type Pt } from './helpers';
+
+// ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
+const GARAGE = '/?mute&seed=1&room=garage';
+
+type Spot = { id: string; x: number; y: number };
+type Item = { id: string; x: number; y: number; target: string; placed: boolean };
+type HoldSpot = Spot & { w: number; h: number; done: boolean };
+const targetOf = (task: { targets: Spot[] }, id: string): Spot => task.targets.find((t) => t.id === id)!;
+
+/** Vezme hadici a drží ji postupně nad každým flekem bláta. */
+async function rinseCar(page: Page): Promise<void> {
+  const rinse = (await roomInfo(page)).tasks.rinse;
+  const a = await toPage(page, rinse.tool);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 5, a.y + 5, { steps: 2 });
+  for (const s of rinse.spots as HoldSpot[]) {
+    const b = await toPage(page, { x: s.x, y: s.y - 30 });
+    await page.mouse.move(b.x, b.y, { steps: 8 });
+    await page.waitForTimeout(rinse.ms + 500);
+  }
+  await page.mouse.up();
+  await expect.poll(async () => (await roomInfo(page)).tasks.rinse.done).toBe(true);
+}
+
+/** Podrží prst na místě `ms` milisekund. */
+async function hold(page: Page, at: Pt, ms: number): Promise<void> {
+  const p = await toPage(page, at);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+}
+
+test('celou garáž jde dohrát jen dotykem a odemkne zahradu', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  let info = await roomInfo(page);
+  expect(Object.keys(info.tasks)).toEqual(['rinse', 'car', 'pump', 'tools', 'sweep']);
+
+  // 1) hadicí opláchnout bláto
+  await rinseCar(page);
+
+  // 2) houbičkou vydrhnout auto
+  const car = info.tasks.car;
+  for (let i = 0; i < 8 && !(await roomInfo(page)).tasks.car.done; i++) {
+    await scrubWith(page, car.tool, { x: car.x, y: car.y }, car.w * 0.8, car.h * 0.55);
+  }
+
+  // 3) pumpičkou nafouknout kolo
+  const pump = info.tasks.pump;
+  await hold(page, pump.control, pump.ms + 600);
+  await expect.poll(async () => (await roomInfo(page)).tasks.pump.done).toBe(true);
+
+  // 4) nářadí na desku podle obrysů
+  const tools = info.tasks.tools;
+  for (const item of tools.items as Item[]) await drag(page, item, targetOf(tools, item.target));
+
+  // 5) koštětem zamést
+  const sweep = info.tasks.sweep;
+  for (let i = 0; i < 5 && !(await roomInfo(page)).tasks.sweep.done; i++) {
+    await scrubWith(page, sweep.tool, { x: sweep.x, y: sweep.y }, sweep.w * 0.86, sweep.h * 0.8, 24);
+  }
+
+  info = await roomInfo(page);
+  for (const id of ['rinse', 'car', 'pump', 'tools', 'sweep']) expect(info.tasks[id].done).toBe(true);
+  await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
+
+  await page.reload();
+  const progress = await page.evaluate(() => window.__pomocnicek!.state.progress);
+  expect(progress.stickers).toContain('sticker_garage');
+  expect(await page.evaluate(() => window.__pomocnicek!.state.isUnlocked('garden'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('zablácené auto se houbičkou drhnout nedá, nejdřív hadice', async ({ page }) => {
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const info = await roomInfo(page);
+  expect(info.tasks.car.blocked).toBe(true);
+  expect(info.tasks.sweep.blocked).toBe(true);
+  const car = info.tasks.car;
+  await scrubWith(page, car.tool, { x: car.x, y: car.y }, car.w * 0.8, car.h * 0.55);
+  expect((await roomInfo(page)).tasks.car.ratio).toBe(0);
+  await rinseCar(page);
+  expect((await roomInfo(page)).tasks.car.blocked).toBe(false);
+});
+
+test('kladivo patří jen do obrysu kladiva', async ({ page }) => {
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const tools = (await roomInfo(page)).tasks.tools;
+  const hammer = tools.items[0] as Item;
+  await drag(page, hammer, targetOf(tools, 'wrench'));
+  const now = async () => ((await roomInfo(page)).tasks.tools.items as Item[])[0];
+  await expect.poll(async () => {
+    const h = await now();
+    return !h.placed && Math.hypot(h.x - hammer.x, h.y - hammer.y) < 2;
+  }).toBe(true);
+  await drag(page, hammer, targetOf(tools, 'hammer'));
+  await expect.poll(async () => (await now()).placed).toBe(true);
+});
+
+test('rádio na ťuknutí zahraje', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await tap(page, { x: 150, y: 152 });
+  await expect.poll(() =>
+    page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('radio').played),
+  ).toBe(1);
+  expect(errors).toEqual([]);
+});

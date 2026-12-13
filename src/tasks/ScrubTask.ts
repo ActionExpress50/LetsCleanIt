@@ -23,6 +23,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   protected object!: Phaser.GameObjects.Image;
   private brush!: Phaser.GameObjects.Image;
   private lastSound = 0;
+  private lastRefuse = -Infinity;
   /** houbička / prachovka, kterou se drhne (když má úkol `tool`) */
   protected tool: ToolView | null = null;
   /** utírání na víc tahů (`passes`), bez něj je místo čisté hned */
@@ -125,6 +126,10 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   protected scrubAt(x: number, y: number): void {
     if (this.done) return;
     this.events.onActivity();
+    if (this.blocked) {
+      this.refuse(x, y);
+      return;
+    }
     const { w, h } = this.def.object;
     const r = this.radius;
     let ratio = this.grid.ratio();
@@ -149,6 +154,17 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
       if (this.rng() < 0.25) sparkleBurst(this.scene, x, y, 2, this.dusty ? 'white' : 'blue');
     }
     if (ratio >= this.def.threshold) this.finish();
+  }
+
+  /** Ještě to nejde (auto od bláta): nic se neumyje, ozve se „hm“ a ukáže se, co je potřeba dřív. */
+  private refuse(x: number, y: number): void {
+    const { x: cx, y: cy, w, h } = this.def.object;
+    if (Math.abs(x - cx) > w / 2 || Math.abs(y - cy) > h / 2) return;
+    const now = this.scene.time.now;
+    if (now - this.lastRefuse < 1200) return;
+    this.lastRefuse = now;
+    sfx.neutral();
+    for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
   }
 
   protected finish(): void {
@@ -192,6 +208,6 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   describe(): Record<string, unknown> {
     const { x, y, w, h } = this.def.object;
     const tool = this.def.tool ? { x: this.def.tool.x, y: this.def.tool.y } : null;
-    return { type: 'scrub', done: this.done, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool };
+    return { type: 'scrub', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool };
   }
 }

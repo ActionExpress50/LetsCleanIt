@@ -112,7 +112,11 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
   (cíl `washer`: dvířka se zavřou, za okénkem se točí prádlo v pěně, pračka se třese, cinkne) a vyprané pověsit na šňůru
   na kolíčky (druhá fáze `then` s `thenSprite`), ponožky do párů na lavičce (`sort`), vyžehlit zmačkanou košili
   (`cover` se `style: iron`: žehlička syčí a páří). Kočička v košíku se na ťuknutí probudí a mňoukne.
-- Garáž, Zahrada (hold, drag, cover, count), velká odměna na konci
+- ✅ **Garáž**: hadicí opláchnout bláto z auta (`hold` s nástrojem na hadici, místa `clear` mizí), pak auto vydrhnout
+  houbičkou (`scrub` s `after`: dokud je auto od bláta, houbička nedrhne), pumpičkou nafouknout obě pneumatiky kola
+  (`hold` s pístem `pump`), nářadí pověsit na desku do jeho obrysu (`sort`), koštětem zamést piliny (`cover` se
+  `style: broom`, až je nářadí ze země). Rádio na ťuknutí zahraje písničku a létají z něj noty.
+- Zahrada (hold, drag, cover, count), velká odměna na konci
 
 ## Fáze 4: Postavička a motivace ⬜
 

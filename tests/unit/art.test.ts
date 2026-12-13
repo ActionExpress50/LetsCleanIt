@@ -9,6 +9,7 @@ import { BOX_RIM, LIVINGROOM } from '../../src/art/livingroom';
 import { BATHROOM, MUG_RIM, TOWEL_HANG } from '../../src/art/bathroom';
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
+import { GARAGE, TOOL_SIZE } from '../../src/art/garage';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
 
@@ -50,7 +51,6 @@ describe('grafika', () => {
           used.add(t.object.sprite);
           used.add(`${t.object.sprite}_dirt`);
           used.add(t.crumbSprite ?? 'crumbs');
-          used.add(`${t.object.sprite}_clean`);
         }
         if ((t.type === 'scrub' || t.type === 'cover' || t.type === 'wash') && t.tool) used.add(t.tool.sprite);
         if (t.type === 'flatten') {
@@ -322,6 +322,58 @@ describe('grafika', () => {
     const cat = room.decor.find((d) => d.sprite === 'cat_basket')!;
     expect([cat.x, cat.y]).toEqual([L.basket.x, L.basket.y]);
     expect(['cat_basket_awake', 'cat_heart', 'cat_zzz'].filter((k) => !ART[k])).toEqual([]);
+  });
+
+  it('garáž v datech sedí s kresbou (auto, bláto, kolo, pumpička, deska s obrysy, koště)', () => {
+    const room = ROOMS.garage;
+    const byId = (id: string) => room.tasks.find((t) => t.id === id)!;
+    const rinse = byId('rinse');
+    const car = byId('car');
+    const pump = byId('pump');
+    const tools = byId('tools');
+    const sweep = byId('sweep');
+    if (rinse.type !== 'hold' || car.type !== 'scrub' || pump.type !== 'hold' || !isDragTask(tools) || sweep.type !== 'cover') {
+      throw new Error('špatné typy úkolů');
+    }
+    const G = GARAGE;
+    const at = (o: { x: number; y: number; w: number; h: number }) => [o.x, o.y, o.w, o.h];
+    // auto: drhne se celé, bláto leží na něm a je nad vrstvou špíny
+    expect(at(car.object)).toEqual(at(G.car));
+    expect([ART.car.w, ART.car.h]).toEqual([G.car.w, G.car.h]);
+    rinse.spots.forEach((s, i) => {
+      expect([s.x, s.y]).toEqual([G.mud[i].x, G.mud[i].y]);
+      expect(Math.abs(s.x - G.car.x)).toBeLessThan(G.car.w / 2);
+      expect(Math.abs(s.y - G.car.y)).toBeLessThan(G.car.h / 2);
+      expect(s.depth).toBeGreaterThan(16);
+    });
+    // hadice vede z navijáku k hubici
+    expect([rinse.tool!.x, rinse.tool!.y]).toEqual([G.nozzle.x, G.nozzle.y]);
+    expect(rinse.hose!.x).toBe(G.reel.x);
+    expect(Math.abs(rinse.hose!.y - (G.reel.y + G.reel.r))).toBeLessThanOrEqual(2);
+    // pneumatiky na kolech, pumpička i s pístem
+    pump.spots.forEach((s, i) => {
+      expect([s.x, s.y]).toEqual([G.wheels[i].x, G.wheels[i].y]);
+      expect(ART[s.sprite].w).toBe(2 * G.wheelR + 28);
+    });
+    expect(at(pump.control!)).toEqual(at(G.pump));
+    expect([ART.pump_handle.w, ART.pump_handle.h]).toEqual([G.pump.w, G.pump.h]);
+    // obrysy na desce, nářadí se do nich vejde přesně
+    for (const t of tools.targets) {
+      expect([t.x, t.y]).toEqual([G.outlines[t.id], G.outlineY]);
+      expect(t.slots![0]).toEqual({ x: t.x, y: t.y, scale: 1 });
+      expect([ART[t.sprite].w, ART[t.sprite].h]).toEqual([TOOL_SIZE.w, TOOL_SIZE.h]);
+      const bl = G.board.x - G.board.w / 2;
+      expect(t.x - TOOL_SIZE.w / 2).toBeGreaterThan(bl);
+      expect(t.x + TOOL_SIZE.w / 2).toBeLessThan(bl + G.board.w);
+    }
+    expect(tools.items.every((i) => `tool_${i.target}` === i.sprite)).toBe(true);
+    // zametá se nepořádek, kde leží nářadí
+    expect(at(sweep.object)).toEqual(at(G.mess));
+    expect([sweep.tool.x, sweep.tool.y]).toEqual([G.broom.x, G.broom.y]);
+    const radio = room.decor.find((d) => d.sprite === 'radio')!;
+    expect([radio.x, radio.y]).toEqual([G.radio.x, G.radio.y]);
+    expect(Math.abs(G.radio.y + ART.radio.h / 2 - G.shelf.y)).toBeLessThanOrEqual(6);
+    expect(ART.music_note).toBeDefined();
   });
 
   it('cover: vrstva špíny má rozměr objektu', () => {

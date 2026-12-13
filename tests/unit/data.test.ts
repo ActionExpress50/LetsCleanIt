@@ -113,6 +113,23 @@ describe('herní data', () => {
     expect(wash.then!.targets[0].slots!.length).toBe(wash.items.length);
   });
 
+  it('garáž: hadice (hold s nástrojem a hadicí), auto až po opláchnutí, pumpička, nářadí, zametání', () => {
+    const types = ROOMS.garage.tasks.map((t) => t.type);
+    expect(types).toEqual(['hold', 'scrub', 'hold', 'sort', 'cover']);
+    const car = ROOMS.garage.tasks.find((t) => t.id === 'car')!;
+    expect(car.after).toEqual(['rinse']);
+    const rinse = ROOMS.garage.tasks.find((t) => t.id === 'rinse')!;
+    if (rinse.type !== 'hold') throw new Error('oplach má být hold');
+    expect(rinse.spots.every((s) => s.fill === 'clear')).toBe(true);
+  });
+
+  it('validátor odhalí hadici bez nástroje', () => {
+    const broken = structuredClone(ROOMS.garage) as RoomDef;
+    const pump = broken.tasks.find((t) => t.id === 'pump')!;
+    if (pump.type === 'hold') pump.hose = { x: 10, y: 10, dx: 0, dy: 0 };
+    expect(validateRoom(broken).some((e) => e.includes('hadice potřebuje'))).toBe(true);
+  });
+
   it('validátor odhalí sequence s jediným krokem', () => {
     const broken = structuredClone(ROOMS.kidsroom) as RoomDef;
     const bed = broken.tasks.find((t) => t.type === 'sequence')!;
