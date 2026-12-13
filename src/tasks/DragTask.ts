@@ -153,6 +153,13 @@ export class DragTask extends Task<DragTaskDef> {
     });
   }
 
+  nudgeLeftovers(): void {
+    for (const s of this.items) {
+      if (s.placed || s.dragging || this.scene.tweens.isTweening(s.img)) continue;
+      this.scene.tweens.add({ targets: s.img, y: s.home.y - 24, duration: 170, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
+    }
+  }
+
   getHint(): Hint | null {
     const next = this.items.find((i) => !i.placed);
     if (!next) return null;

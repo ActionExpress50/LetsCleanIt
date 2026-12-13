@@ -21,7 +21,7 @@ test('celý obývák jde dohrát jen dotykem a odemkne koupelnu', async ({ page 
   await page.goto(LIVINGROOM);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   let info = await roomInfo(page);
-  expect(Object.keys(info.tasks)).toEqual(['toys', 'pillows', 'dust', 'vacuum']);
+  expect(Object.keys(info.tasks)).toEqual(['toys', 'pillows', 'remote', 'rug', 'dust', 'vacuum']);
 
   // 1) sort: hračky do krabic podle barvy (zapadnou dovnitř, ale koukají ven)
   const toys = info.tasks.toys;
@@ -31,20 +31,31 @@ test('celý obývák jde dohrát jen dotykem a odemkne koupelnu', async ({ page 
   const pillows = info.tasks.pillows;
   for (const item of pillows.items) await drag(page, item, targetOf(pillows, item));
 
-  // 3) scrub: prachovkou utřít prach z televize
+  // 3) drag: ovladač na skříňku k televizi
+  const remote = info.tasks.remote;
+  for (const item of remote.items) await drag(page, item, targetOf(remote, item));
+
+  // 4) flatten: shrnutý konec koberce chytit a narovnat doprava
+  const rug = info.tasks.rug;
+  await drag(page, rug.from, rug.to);
+
+  // 5) scrub: prachovkou utřít prach z televize
   const tv = info.tasks.dust;
   const screen = { x: tv.x, y: tv.y - tv.h * 0.08 };
   for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.dust.done; i++) {
     await scrubWith(page, tv.tool, screen, tv.w * 0.72, tv.h * 0.58);
   }
 
-  // 4) cover: vysát celý koberec
+  // 6) cover: vysát celý koberec (až teď, kdy je koberec volný)
+  expect((await roomInfo(page)).tasks.vacuum.blocked).toBe(false);
   await vacuumRug(page);
 
   info = await roomInfo(page);
   expect(info.tasks.toys.done).toBe(true);
   expect(info.tasks.toys.items.every((i: { visible: boolean }) => i.visible)).toBe(true);
   expect(info.tasks.pillows.done).toBe(true);
+  expect(info.tasks.remote.done).toBe(true);
+  expect(info.tasks.rug.done).toBe(true);
   expect(info.tasks.dust.done).toBe(true);
   expect(info.tasks.vacuum.done).toBe(true);
   await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
@@ -74,10 +85,57 @@ test('hračka do krabice jiné barvy se vrátí zpět', async ({ page }) => {
   await expect.poll(async () => (await ballNow()).placed).toBe(true);
 });
 
+/** Hračky, polštáře a koberec rovnou hotové (ladicí zkratka), ať jde vysávat. */
+async function clearRug(page: import('@playwright/test').Page): Promise<void> {
+  await page.evaluate(() => {
+    const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    for (const t of room.tasks) if (['toys', 'pillows', 'rug'].includes(t.def.id)) t.forceComplete();
+  });
+}
+
+test('dokud jsou na koberci hračky, vysavač nevysává', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const rug = (await roomInfo(page)).tasks.vacuum;
+  expect(rug.blocked).toBe(true);
+
+  await scrubWith(page, rug.tool, { x: rug.x, y: rug.y }, rug.w * 0.6, rug.h * 0.5, 26);
+  expect((await roomInfo(page)).tasks.vacuum.ratio).toBe(0);
+
+  // uklizené hračky a polštáře nestačí, koberec je ještě shrnutý
+  await page.evaluate(() => {
+    const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    for (const t of room.tasks) if (['toys', 'pillows'].includes(t.def.id)) t.forceComplete();
+  });
+  await scrubWith(page, rug.tool, { x: rug.x, y: rug.y }, rug.w * 0.6, rug.h * 0.5, 26);
+  expect((await roomInfo(page)).tasks.vacuum.ratio).toBe(0);
+
+  // narovnaný koberec: teď už vysavač saje
+  const fold = (await roomInfo(page)).tasks.rug;
+  await drag(page, fold.from, fold.to);
+  await expect.poll(async () => (await roomInfo(page)).tasks.vacuum.blocked).toBe(false);
+  await scrubWith(page, rug.tool, { x: rug.x, y: rug.y }, rug.w * 0.6, rug.h * 0.5, 26);
+  expect((await roomInfo(page)).tasks.vacuum.ratio).toBeGreaterThan(0.2);
+  expect(errors).toEqual([]);
+});
+
+test('shrnutý koberec se po krátkém zatažení vrátí, po delším narovná', async ({ page }) => {
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const fold = (await roomInfo(page)).tasks.rug;
+  await drag(page, fold.from, { x: fold.from.x + 30, y: fold.from.y });
+  await expect.poll(async () => (await roomInfo(page)).tasks.rug.progress).toBe(0);
+  expect((await roomInfo(page)).tasks.rug.done).toBe(false);
+  await drag(page, fold.from, fold.to);
+  await expect.poll(async () => (await roomInfo(page)).tasks.rug.done).toBe(true);
+});
+
 test('koberec vysaje jen vysavač, prst sám ne', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(LIVINGROOM);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await clearRug(page);
   const rug = (await roomInfo(page)).tasks.vacuum;
 
   // prstem přes koberec (mimo hračky a polštáře je to jedno, nic se nevysaje)

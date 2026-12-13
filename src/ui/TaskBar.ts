@@ -11,11 +11,16 @@ interface Slot {
   container: Phaser.GameObjects.Container;
   bg: Phaser.GameObjects.Graphics;
   star: Phaser.GameObjects.Image;
+  icon: Phaser.GameObjects.Image;
 }
+
+/** Ikona úkolu, který ještě čeká na jiný (vysavač na uklizené hračky), je vybledlá. */
+const WAITING_ALPHA = 0.4;
 
 /** Lišta úkolů nahoře. Tap na ikonu = znovu přehraj instrukci. Splněno = hvězdička. */
 export class TaskBar {
   private slots: Slot[] = [];
+  private readonly done = new Set<string>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -42,6 +47,7 @@ export class TaskBar {
       this.drawBg(bg, false);
       const icon = scene.add.image(0, 0, def.icon);
       icon.setScale(Math.min(76 / icon.width, 76 / icon.height));
+      if (def.after?.length) icon.setAlpha(WAITING_ALPHA);
       const star = scene.add.image(ICON / 2 - 12, ICON / 2 - 12, 'star').setScale(0.55).setVisible(false);
       const container = scene.add.container(x, y, [bg, icon, star]).setDepth(50);
       container.setSize(ICON, ICON).setInteractive({ useHandCursor: true });
@@ -51,7 +57,7 @@ export class TaskBar {
         bounce(scene, container, 1.12);
         speak(def.voice);
       });
-      this.slots.push({ def, container, bg, star });
+      this.slots.push({ def, container, bg, star, icon });
       x += ICON + GAP;
     }
   }
@@ -69,11 +75,19 @@ export class TaskBar {
   markDone(taskId: string): void {
     const s = this.slots.find((x) => x.def.id === taskId);
     if (!s) return;
+    this.done.add(taskId);
+    s.icon.setAlpha(1);
     this.drawBg(s.bg, true);
     s.star.setVisible(true).setScale(0);
     this.scene.tweens.add({ targets: s.star, scale: 0.55, duration: 400, ease: 'Back.easeOut' });
     bounce(this.scene, s.container, 1.25);
     sparkleBurst(this.scene, s.container.x, s.container.y, 16);
+    // úkoly, které na tenhle čekaly, se rozsvítí
+    for (const o of this.slots) {
+      if (o.icon.alpha === 1 || !o.def.after?.every((a) => this.done.has(a))) continue;
+      this.scene.tweens.add({ targets: o.icon, alpha: 1, duration: 400, delay: 350 });
+      this.scene.time.delayedCall(350, () => bounce(this.scene, o.container, 1.2));
+    }
   }
 
   /** Při úvodním představení úkolů postupně "hupsne" každá ikona. */

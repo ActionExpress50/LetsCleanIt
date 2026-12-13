@@ -18,8 +18,21 @@ describe('herní data', () => {
     expect(ROOMS.kitchen.tasks.map((t) => t.type).sort()).toEqual(['drag', 'scrub', 'sort']);
   });
 
-  it('obývák pokrývá cover, sort, drag a scrub', () => {
-    expect(ROOMS.livingroom.tasks.map((t) => t.type).sort()).toEqual(['cover', 'drag', 'scrub', 'sort']);
+  it('obývák pokrývá cover, sort, drag, scrub a flatten', () => {
+    expect([...new Set(ROOMS.livingroom.tasks.map((t) => t.type))].sort()).toEqual(['cover', 'drag', 'flatten', 'scrub', 'sort']);
+  });
+
+  it('vysavač v obýváku čeká na hračky, polštáře a narovnaný koberec', () => {
+    const vacuum = ROOMS.livingroom.tasks.find((t) => t.id === 'vacuum')!;
+    expect(vacuum.after).toEqual(['toys', 'pillows', 'rug']);
+  });
+
+  it('validátor odhalí čekání na neexistující nebo pozdější úkol', () => {
+    const broken = structuredClone(ROOMS.livingroom) as RoomDef;
+    broken.tasks[0].after = ['vacuum'];
+    broken.tasks[1].after = ['kouzlo'];
+    const errors = validateRoom(broken);
+    expect(errors.filter((e) => e.includes('after míří'))).toHaveLength(2);
   });
 
   it('validátor odhalí chyby v obýváku (místa na gauči, nástroj)', () => {
