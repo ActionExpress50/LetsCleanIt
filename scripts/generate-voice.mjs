@@ -38,7 +38,12 @@ const voices = [...Object.values(readJson(join(ROOT, 'src/data/phrases.json')))]
 const roomsDir = join(ROOT, 'src/data/rooms');
 for (const f of readdirSync(roomsDir).filter((f) => f.endsWith('.json'))) {
   const r = readJson(join(roomsDir, f));
-  voices.push(r.intro, r.done, ...r.tasks.map((t) => t.voice));
+  voices.push(r.intro, r.done);
+  // věty úkolů i jejich dalších kroků (then, rinse, dry, store) – stejně jako collectVoices v src/data/voices.ts
+  for (const t of r.tasks) {
+    voices.push(t.voice);
+    for (const step of [t.then, t.rinse, t.dry, t.store]) if (step?.voice) voices.push(step.voice);
+  }
 }
 
 const old = existsSync(MANIFEST) ? readJson(MANIFEST) : { files: {} };

@@ -189,7 +189,7 @@ function kitchen(ctx: Ctx): void {
   const sinkCx = K.sink.x + K.sink.w / 2;
   kitchenWindow(ctx, sinkCx - 105, 164, 210, 86);
   clock(ctx, 1010, 120, 50);
-  drawing(ctx, 1090, 230, 140, 118);
+  drawing(ctx, 1090, 184, 140, 118);
 
   // lišta u podlahy a podlaha
   rrect(ctx, -10, K.floorSeam - 14, W + 20, 16, 4);

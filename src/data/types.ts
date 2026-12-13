@@ -6,7 +6,7 @@
  * a označují STŘED objektu.
  */
 
-export const TASK_TYPES = ['drag', 'sort', 'scrub', 'cover', 'hold', 'sequence', 'count'] as const;
+export const TASK_TYPES = ['drag', 'sort', 'scrub', 'wash', 'cover', 'hold', 'sequence', 'count'] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 /** Co hra řekne. `text` se čte syntézou řeči (TTS), dokud neexistuje nahrávka `file`. */
@@ -30,9 +30,14 @@ export interface Placed {
  *  - `appliance`: spotřebič – po uložení všeho se zavře a pustí (myčka, pračka;
  *    potřebuje `<sprite>_door`),
  *  - `box`: otevřená krabice – předmět zapadne dovnitř a kouká z ní horní půlkou
- *    (potřebuje `<sprite>_inside` = zadní stěna a dno, `<sprite>` = přední stěna).
+ *    (potřebuje `<sprite>_inside` = zadní stěna a dno, `<sprite>` = přední stěna),
+ *  - `cupboard`: skříňka s policemi (zóny) – dvířka se otevřou, až se do ní dá uklízet,
+ *    a po uložení všeho se zavřou (potřebuje `<sprite>_door`),
+ *  - `drawer`: šuplík s přihrádkami (zóny) – vysune se, až se do něj dá uklízet, a po uložení
+ *    všeho se zasune (`<sprite>` = čelo šuplíku, `<sprite>_inside` = vnitřek vidět shora).
  */
-export type TargetBehavior = 'open' | 'lid' | 'appliance' | 'box';
+export type TargetBehavior = 'open' | 'lid' | 'appliance' | 'box' | 'cupboard' | 'drawer';
+export const TARGET_BEHAVIORS: readonly TargetBehavior[] = ['open', 'lid', 'appliance', 'box', 'cupboard', 'drawer'];
 
 /** Část cíle, kam patří jen některé předměty (koše v myčce: talíře dolů, hrnky nahoru). */
 export interface DropZone {
@@ -41,6 +46,8 @@ export interface DropZone {
   y: number;
   w: number;
   h: number;
+  /** Předměty se v zóně skládají na sebe (talíře na polici), ne vedle sebe. */
+  stack?: boolean;
 }
 
 export interface DropTarget extends Placed {
@@ -73,6 +80,11 @@ export interface DragItem extends Placed {
   scale?: number;
   /** natočení ve stupních (vidlička ležící na boku) */
   angle?: number;
+  /**
+   * Kam předmět patří ve druhé fázi úkolu (`then`): umyté nádobí z myčky do skříňky.
+   * id cíle nebo zóny z `then.targets`.
+   */
+  then?: string;
 }
 
 interface TaskBase {
@@ -83,11 +95,16 @@ interface TaskBase {
   voice: Voice;
 }
 
-/** `drag` = jeden cíl, `sort` = více cílů podle vlastnosti. Obojí řeší stejná komponenta. */
+/**
+ * `drag` = jeden cíl, `sort` = více cílů podle vlastnosti. Obojí řeší stejná komponenta.
+ * `then` = druhá fáze: až cíle doběhnou (myčka domyje), předměty s `then` se uklízí znovu
+ * na nové cíle (skříňka, šuplík, věšáček). Úkol je hotový až po ní.
+ */
 export interface DragTaskDef extends TaskBase {
   type: 'drag' | 'sort';
   targets: DropTarget[];
   items: DragItem[];
+  then?: { voice: Voice; targets: DropTarget[] };
 }
 
 /**
@@ -139,13 +156,52 @@ export interface CoverTaskDef extends TaskBase {
   crumbs?: number;
 }
 
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * `wash`: umýt předmět celý, krok za krokem (pánev): houbičkou vydrhnout jídlo (jako `scrub`),
+ * pod kohoutkem opláchnout pěnu s bylinkami (`rinse`: předmět se táhne do dřezu), utěrkou otřít
+ * kapky (`dry`) a pověsit na háček (`store`). Každý krok má svou větu.
+ */
+export interface WashTaskDef extends Omit<ScrubTaskDef, 'type' | 'tool'> {
+  type: 'wash';
+  /** houbička */
+  tool: ToolDef;
+  rinse: {
+    voice: Voice;
+    /** kam předmět pustit (dřez) */
+    sink: Rect;
+    /** odkud teče voda (ústí kohoutku) */
+    spout: { x: number; y: number };
+    /** počet bylinek v pěně */
+    spots?: number;
+  };
+  dry: {
+    voice: Voice;
+    /** utěrka */
+    tool: ToolDef;
+    /** počet kapek */
+    spots?: number;
+  };
+  store: {
+    voice: Voice;
+    /** háček: předmět visí na `slots[0]` a má texturu `<sprite>_hang` */
+    target: DropTarget;
+  };
+}
+
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */
 export interface PlannedTaskDef extends TaskBase {
   type: 'hold' | 'sequence' | 'count';
   [key: string]: unknown;
 }
 
-export type TaskDef = DragTaskDef | ScrubTaskDef | CoverTaskDef | PlannedTaskDef;
+export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | PlannedTaskDef;
 
 export interface RoomDef {
   id: string;

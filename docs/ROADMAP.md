@@ -92,6 +92,10 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 - ✅ **Obývák**: hračky do krabic podle barvy (`sort`, krabice `box`), polštáře na gauč (`drag` s místy `slots`),
   prachovkou utřít prach z televize (`scrub` s `dirt: dust`), vysát koberec (`cover`). Odemkne se po kuchyni.
   - ⬜ Otestovat s dcerou: pozná barvy krabic? Nebaví vysávání moc dlouho? (→ `threshold`, `brushRadius` v JSONu)
+- ✅ **Kuchyň, delší úklid**: umyté nádobí z myčky se uklízí dál (`drag` s druhou fází `then`: talíře a miska
+  do skříňky `cupboard`, hrnky na věšáček, příbory do šuplíku `drawer`); pánev se myje krok za krokem
+  (`wash`: houbička → opláchnout pěnu s bylinkami pod kohoutkem → utřít kapky utěrkou → pověsit na háček)
+  - ⬜ Namluvit nové věty kroků (`scripts/generate-voice.mjs`)
 - Zahrada (hold, drag, cover, count), velká odměna na konci
 - Pak: `sequence` (ustlat postel), `count` (prostřít pro 4), Koupelna, Dětský pokoj, Prádelna, Garáž
 

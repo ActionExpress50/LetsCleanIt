@@ -5,7 +5,7 @@
  * (hlídá to unit test).
  */
 import {
-  type Ctx, blob, circle, clipped, ellipse, gloss, hshade, lighten, outline, paint, poly, rand, rrect,
+  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly, rand, rrect,
   shine, softShadow, vshade,
 } from './paint';
 import type { ArtDef } from './types';
@@ -39,6 +39,22 @@ export const DW_ZONES = {
   lower: { x: 100, y: 128, w: 176, h: 80 },
   cutlery: { x: 216, y: 130, w: 52, h: 76 },
 } as const;
+/** Horní skříňka na nádobí (tělo v návrhových souřadnicích). Textura má okraj 3 px. */
+export const CUPBOARD = { x: 150, y: 30, w: 270, h: 200 } as const;
+/** Rám skříňky kolem dvířek a police uprostřed (px od horního okraje těla). */
+export const CUPBOARD_FRAME = 8;
+const CUPBOARD_SHELF = 101;
+/** Šuplík na příbory pod deskou vedle myčky: čelo (zavřené) a hloubka vnitřku vidět shora. */
+export const DRAWER = { x: 272, y: 470, w: 178, h: 56, depth: 96 } as const;
+/** Věšáček na hrnky mezi oknem a hodinami: lišta a háčky (návrhové souřadnice). */
+export const CUP_RAIL = { x: 840, y: 168, w: 224, hooks: [780, 840, 900], hookTip: 200 } as const;
+/** Prkénko s háčky na pravé zdi: na levém visí pánev, na pravém utěrka. */
+export const WALL_HOOKS = { x: 1010, y: 330, w: 240, h: 24, pan: 1068, towel: 1192, tip: 372 } as const;
+/** Pánev visící na háčku (pohled zepředu): otvor v rukojeti = kde visí. */
+export const PAN_HANG = { w: 124, h: 216, hole: { x: 62, y: 16 } } as const;
+/** Utěrka na háčku: poutko nahoře. */
+export const TOWEL = { w: 104, h: 166, loop: { x: 52, y: 8 } } as const;
+
 /** Kontrolka a vír na zavřených dvířkách (souřadnice textury dvířek 250×176). */
 export const DW_DOOR = { led: { x: 218, y: 18 }, swirl: { x: 125, y: 100 } } as const;
 
@@ -303,6 +319,285 @@ function panSide(ctx: Ctx, clean: boolean): void {
   sparkle(ctx, cx - 48, rimY + 14, 6);
 }
 
+/** Pánev visící na háčku, vidět zepředu: rukojeť s otvorem nahoře, dole kulatá pánev s úsměvem. */
+function panHang(ctx: Ctx): void {
+  const cx = PAN_HANG.w / 2;
+  const cy = 152;
+  const r = 56;
+  // rukojeť
+  rrect(ctx, cx - 11, 4, 22, 86, 11);
+  paint(ctx, hshade(ctx, '#9c6435', cx - 11, cx + 11, 0.3), { line: 5 });
+  circle(ctx, PAN_HANG.hole.x, PAN_HANG.hole.y, 5.5);
+  paint(ctx, '#4a2e17', { line: false });
+  rrect(ctx, cx - 9, 80, 18, 22, 4);
+  paint(ctx, hshade(ctx, '#5c636b', cx - 9, cx + 9), { line: 3.5 });
+  // pánev
+  circle(ctx, cx, cy, r);
+  paint(ctx, rshadeDark(ctx, cx, cy, r), { line: 5 });
+  circle(ctx, cx, cy, r - 11);
+  const g = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+  g.addColorStop(0, '#3f454c');
+  g.addColorStop(1, '#727a83');
+  paint(ctx, g, { line: 2.5, stroke: 'rgba(0,0,0,0.4)' });
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 5, Math.PI * 1.05, Math.PI * 1.45);
+  outline(ctx, 4, 'rgba(255,255,255,0.35)');
+  // úsměv (pánev je umytá a utřená)
+  for (const sx of [-1, 1]) {
+    circle(ctx, cx + sx * 16, cy - 8, 7.5);
+    paint(ctx, '#ffffff', { line: false });
+    circle(ctx, cx + sx * 16 + 1.5, cy - 6.5, 4.2);
+    paint(ctx, '#2b2b2b', { line: false });
+    ellipse(ctx, cx + sx * 29, cy + 9, 6.5, 4.5);
+    paint(ctx, 'rgba(255,130,140,0.65)', { line: false });
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy + 4, 13, Math.PI * 0.15, Math.PI * 0.85);
+  outline(ctx, 4, '#ffffff');
+  sparkle(ctx, cx + 34, cy - 30, 8);
+}
+
+function rshadeDark(ctx: Ctx, cx: number, cy: number, r: number): CanvasGradient {
+  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.05);
+  g.addColorStop(0, '#5a6168');
+  g.addColorStop(1, '#2f3439');
+  return g;
+}
+
+/** Obrys pánve na zdi pod háčkem: tady pánev visí (dítě vidí, kam ji pověsit). */
+function panSpot(ctx: Ctx): void {
+  const cx = PAN_HANG.w / 2;
+  ctx.save();
+  ctx.setLineDash([9, 8]);
+  ctx.lineCap = 'round';
+  rrect(ctx, cx - 11, 8, 22, 84, 11);
+  outline(ctx, 3.5, 'rgba(91,58,41,0.4)');
+  circle(ctx, cx, 152, 56);
+  ctx.fillStyle = 'rgba(91,58,41,0.08)';
+  ctx.fill();
+  outline(ctx, 3.5, 'rgba(91,58,41,0.4)');
+  ctx.restore();
+}
+
+/** Kostkovaná utěrka visící za poutko. */
+function towel(ctx: Ctx): void {
+  const { loop } = TOWEL;
+  ellipse(ctx, loop.x, loop.y + 8, 7, 9);
+  outline(ctx, 8);
+  ellipse(ctx, loop.x, loop.y + 8, 7, 9);
+  outline(ctx, 3.5, '#ffffff');
+  const cloth = () => {
+    ctx.beginPath();
+    ctx.moveTo(14, 22);
+    ctx.quadraticCurveTo(52, 14, 90, 22);
+    ctx.lineTo(94, 150);
+    ctx.quadraticCurveTo(72, 160, 52, 154);
+    ctx.quadraticCurveTo(30, 160, 10, 150);
+    ctx.closePath();
+  };
+  cloth();
+  paint(ctx, '#ffffff', { line: false });
+  clipped(ctx, cloth, () => {
+    ctx.fillStyle = 'rgba(232,87,79,0.55)';
+    for (let x = 10; x < 96; x += 21) ctx.fillRect(x, 0, 10.5, 166);
+    for (let y = 22; y < 166; y += 21) ctx.fillRect(0, y, 104, 10.5);
+    // záhyby
+    const shade = ctx.createLinearGradient(10, 0, 94, 0);
+    shade.addColorStop(0, 'rgba(0,0,0,0.12)');
+    shade.addColorStop(0.35, 'rgba(255,255,255,0.18)');
+    shade.addColorStop(0.6, 'rgba(0,0,0,0.08)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.16)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 104, 166);
+  });
+  cloth();
+  outline(ctx, 5);
+  // lem dole
+  ctx.beginPath();
+  ctx.moveTo(12, 138);
+  ctx.quadraticCurveTo(32, 146, 52, 142);
+  ctx.quadraticCurveTo(72, 146, 92, 138);
+  outline(ctx, 3, 'rgba(91,58,41,0.45)');
+  face(ctx, 52, 70, 34, 'happy');
+}
+
+/** Pěna s bylinkami (zůstane v pánvi po houbičce, spláchne ji voda). Tři výřezy jako `grime`. */
+function herbs(ctx: Ctx): void {
+  for (let i = 0; i < 3; i++) {
+    const r = rand(200 + i);
+    const cx = 32 + i * 64;
+    for (let k = 0; k < 6; k++) {
+      circle(ctx, cx - 16 + r() * 32, 20 + r() * 24, 7 + r() * 6);
+      paint(ctx, 'rgba(255,255,255,0.92)', { line: 2, stroke: 'rgba(150,190,220,0.9)' });
+    }
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.translate(cx - 15 + r() * 30, 18 + r() * 28);
+      ctx.rotate(r() * Math.PI);
+      ellipse(ctx, 0, 0, 7, 3.6);
+      paint(ctx, k % 2 ? '#5fb04f' : '#3f8a35', { line: 1.5, stroke: '#2e6a27' });
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.lineTo(6, 0);
+      outline(ctx, 1, 'rgba(255,255,255,0.6)');
+      ctx.restore();
+    }
+  }
+}
+
+/** Kapky vody (po opláchnutí, utře je utěrka). Tři výřezy jako `grime`. */
+function drops(ctx: Ctx): void {
+  const drop = (x: number, y: number, s: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y - 9 * s);
+    ctx.bezierCurveTo(x + 7 * s, y, x + 6 * s, y + 7 * s, x, y + 7 * s);
+    ctx.bezierCurveTo(x - 6 * s, y + 7 * s, x - 7 * s, y, x, y - 9 * s);
+    ctx.closePath();
+    paint(ctx, 'rgba(143,211,255,0.95)', { line: 2.5, stroke: '#3d7dd8' });
+    ellipse(ctx, x - 2 * s, y + 1 * s, 1.6 * s, 2.6 * s);
+    paint(ctx, '#ffffff', { line: false });
+  };
+  for (let i = 0; i < 3; i++) {
+    const r = rand(300 + i);
+    const cx = 32 + i * 64;
+    for (let k = 0; k < 4; k++) drop(cx - 18 + r() * 36, 20 + r() * 26, 0.9 + r() * 0.6);
+  }
+}
+
+/** Proud vody z kohoutku (origin nahoře). */
+function water(ctx: Ctx): void {
+  const g = ctx.createLinearGradient(3, 0, 25, 0);
+  g.addColorStop(0, 'rgba(90,169,230,0.75)');
+  g.addColorStop(0.4, 'rgba(190,230,255,0.9)');
+  g.addColorStop(1, 'rgba(90,169,230,0.75)');
+  ctx.beginPath();
+  ctx.moveTo(7, 2);
+  ctx.lineTo(21, 2);
+  ctx.quadraticCurveTo(23, 60, 25, 116);
+  ctx.lineTo(3, 116);
+  ctx.quadraticCurveTo(5, 60, 7, 2);
+  ctx.closePath();
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(61,125,216,0.6)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  shine(ctx, 10, 8, 3, 100, 0.8);
+}
+
+// ---------- skříňka, šuplík, věšáček ----------
+
+/** Vnitřek horní skříňky: rám, zadní stěna, police uprostřed, pár skleniček vzadu. */
+function cupboard(ctx: Ctx): void {
+  const { w, h } = CUPBOARD;
+  const F = CUPBOARD_FRAME;
+  rrect(ctx, 3, 3, w, h, 8);
+  paint(ctx, vshade(ctx, FRONT, 3, 3 + h, 0.12), { line: 5 });
+  // zadní stěna
+  rrect(ctx, 3 + F, 3 + F, w - 2 * F, h - 2 * F, 4);
+  const back = ctx.createLinearGradient(0, 3 + F, 0, 3 + h - F);
+  back.addColorStop(0, '#f6e7cf');
+  back.addColorStop(1, '#e8d2b0');
+  paint(ctx, back, { line: 3, stroke: '#5e9a8c' });
+  // stín pod horním rámem a pod policí
+  ctx.fillStyle = 'rgba(91,58,41,0.18)';
+  ctx.fillRect(3 + F, 3 + F, w - 2 * F, 10);
+  ctx.fillRect(3 + F, 3 + CUPBOARD_SHELF + 8, w - 2 * F, 9);
+  // police
+  rrect(ctx, 3 + F, 3 + CUPBOARD_SHELF, w - 2 * F, 8, 2);
+  paint(ctx, vshade(ctx, '#f1d3a6', 3 + CUPBOARD_SHELF, 3 + CUPBOARD_SHELF + 8, 0.2), { line: 3 });
+  // dvě skleničky vzadu vpravo nahoře (skříňka není prázdná)
+  for (const x of [222, 246]) {
+    const y0 = 3 + CUPBOARD_SHELF;
+    poly(ctx, [[x - 10, y0 - 34], [x + 10, y0 - 34], [x + 8, y0 - 1], [x - 8, y0 - 1]], 3);
+    paint(ctx, 'rgba(190,230,255,0.7)', { line: 3, stroke: '#4f8fc0' });
+    shine(ctx, x - 6, y0 - 30, 3, 24, 0.7);
+  }
+}
+
+/** Dvířko skříňky zvenku (levé; pravé je zrcadlené) – stejné jako čela ostatních skříněk. */
+function cupboardDoor(ctx: Ctx, inside: boolean): void {
+  // dvířka se uprostřed potkají, ať zavřenou skříňkou není vidět dovnitř
+  const w = CUPBOARD.w / 2 - CUPBOARD_FRAME;
+  const h = CUPBOARD.h - 2 * CUPBOARD_FRAME;
+  rrect(ctx, 3, 3, w, h, 6);
+  if (inside) {
+    paint(ctx, vshade(ctx, darken(FRONT, 0.08), 3, 3 + h, 0.1), { line: 3, stroke: '#5e9a8c' });
+    rrect(ctx, 13, 13, w - 20, h - 20, 4);
+    paint(ctx, 'rgba(255,255,255,0.18)', { line: 2, stroke: 'rgba(94,154,140,0.6)' });
+    return;
+  }
+  paint(ctx, vshade(ctx, lighten(FRONT, 0.15), 3, 3 + h, 0.1), { line: 3, stroke: '#5e9a8c' });
+  rrect(ctx, w - 18, h - 52, 8, 40, 4);
+  paint(ctx, hshade(ctx, STEEL, w - 18, w - 10), { line: 2.5 });
+}
+
+/** Čelo šuplíku (jako ostatní skříňky, madlo napříč). */
+function drawerFront(ctx: Ctx): void {
+  const w = DRAWER.w - 6;
+  const h = DRAWER.h - 6;
+  rrect(ctx, 3, 3, w, h, 6);
+  paint(ctx, vshade(ctx, FRONT, 3, 3 + h, 0.12), { line: 3.5, stroke: '#5e9a8c' });
+  rrect(ctx, 3 + w / 2 - 22, 3 + h / 2 - 4, 44, 9, 4.5);
+  paint(ctx, vshade(ctx, STEEL, 3 + h / 2 - 4, 3 + h / 2 + 5), { line: 2.5 });
+}
+
+/** Vysunutý šuplík vidět shora: dno, boky a přepážka (vidličky vlevo, lžíce vpravo). */
+function drawerInside(ctx: Ctx): void {
+  const w = DRAWER.w;
+  const h = DRAWER.depth;
+  rrect(ctx, 3, 3, w - 6, h - 6, 6);
+  paint(ctx, vshade(ctx, '#f1d3a6', 0, h, 0.15), { line: 4 });
+  rrect(ctx, 12, 6, w - 24, h - 16, 4);
+  paint(ctx, vshade(ctx, '#e3c08e', 6, h - 10, 0.1), { line: 2.5, stroke: '#b9895a' });
+  rrect(ctx, w / 2 - 3, 6, 6, h - 16, 3);
+  paint(ctx, '#f1d3a6', { line: 2.5, stroke: '#b9895a' });
+  // obrysy příborů na dně: kam co patří
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.lineCap = 'round';
+  const fx = w / 4 + 3;
+  rrect(ctx, fx - 4, h / 2 - 6, 8, 40, 4);
+  outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
+  for (let i = -1.5; i <= 1.5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(fx + i * 5, h / 2 - 36);
+    ctx.lineTo(fx + i * 5, h / 2 - 14);
+    outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
+  }
+  const sx = (w * 3) / 4 - 3;
+  ellipse(ctx, sx, h / 2 - 22, 9, 13);
+  outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
+  rrect(ctx, sx - 3.5, h / 2 - 8, 7, 42, 3.5);
+  outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
+  ctx.restore();
+}
+
+/** Lišta s háčky na hrnky (háčky dole, hrnky visí za ucho). Textura je vyšší o místo na hrnky. */
+function cupRail(ctx: Ctx): void {
+  const w = CUP_RAIL.w;
+  const cx = w / 2;
+  for (const hx of CUP_RAIL.hooks) {
+    const x = hx - CUP_RAIL.x + cx;
+    ctx.beginPath();
+    ctx.moveTo(x, 18);
+    ctx.lineTo(x, 32);
+    ctx.quadraticCurveTo(x, 42, x + 7, 40);
+    outline(ctx, 7);
+    ctx.beginPath();
+    ctx.moveTo(x, 18);
+    ctx.lineTo(x, 32);
+    ctx.quadraticCurveTo(x, 42, x + 7, 40);
+    outline(ctx, 3.5, STEEL);
+  }
+  rrect(ctx, 4, 6, w - 8, 15, 7);
+  paint(ctx, vshade(ctx, '#c98d55', 6, 21, 0.25), { line: 4 });
+  for (const x of [12, w - 12]) {
+    circle(ctx, x, 13.5, 3);
+    paint(ctx, STEEL, { line: 1.5 });
+  }
+}
+
 // ---------- pozadí ----------
 
 function tiles(ctx: Ctx, x: number, y: number, w: number, h: number): void {
@@ -321,21 +616,6 @@ function tiles(ctx: Ctx, x: number, y: number, w: number, h: number): void {
       }
     }
   });
-}
-
-function wallCabinets(ctx: Ctx, x: number, y: number, w: number, h: number): void {
-  softShadow(ctx, x + w / 2, y + h + 8, w / 2, 10, 0.25);
-  rrect(ctx, x, y, w, h, 8);
-  paint(ctx, vshade(ctx, FRONT, y, y + h, 0.12), { line: 5 });
-  const doors = Math.round(w / 130);
-  const dw = w / doors;
-  for (let i = 0; i < doors; i++) {
-    rrect(ctx, x + i * dw + 8, y + 8, dw - 16, h - 16, 6);
-    paint(ctx, vshade(ctx, lighten(FRONT, 0.15), y, y + h, 0.1), { line: 3, stroke: '#5e9a8c' });
-    const hx = i % 2 ? x + i * dw + 22 : x + (i + 1) * dw - 26;
-    rrect(ctx, hx, y + h - 60, 8, 40, 4);
-    paint(ctx, hshade(ctx, STEEL, hx, hx + 8), { line: 2.5 });
-  }
 }
 
 function faucet(ctx: Ctx, cx: number, base: number): void {
@@ -411,7 +691,13 @@ export function kitchenCounter(ctx: Ctx): void {
   ctx.fillStyle = '#5b3a29';
   ctx.fillRect(0, K.edgeBottom, R, K.cabinetBottom - K.edgeBottom);
   const d = K.dishwasher;
-  const fronts: [number, number][] = [[0, d.x], [d.x + d.w, 450], [450, 700], [700, R]];
+  // vedle myčky šuplík (vlastní textura `drawer`, vysouvá se) a pod ním dvířka
+  const dr = DRAWER;
+  rrect(ctx, dr.x + 3, dr.y + dr.h + 3, dr.w - 6, K.cabinetBottom - dr.y - dr.h - 6, 6);
+  paint(ctx, vshade(ctx, FRONT, dr.y + dr.h, K.cabinetBottom, 0.12), { line: 3.5, stroke: '#5e9a8c' });
+  rrect(ctx, dr.x + dr.w / 2 - 20, dr.y + dr.h + 16, 40, 8, 4);
+  paint(ctx, vshade(ctx, STEEL, dr.y + dr.h + 16, dr.y + dr.h + 24), { line: 2.5 });
+  const fronts: [number, number][] = [[0, d.x], [450, 700], [700, R]];
   for (const [x0, x1] of fronts) {
     if (x1 - x0 < 30) continue;
     const doors = x1 - x0 > 200 ? 2 : 1;
@@ -438,8 +724,35 @@ export function kitchenCounter(ctx: Ctx): void {
   paint(ctx, '#d59a5a', { line: 3.5 });
 }
 
+/** Horní skříňka je vlastní textura (`cupboard`, otvírá se), na zdi je jen její stín. */
 export function kitchenUpper(ctx: Ctx): void {
-  wallCabinets(ctx, 150, 30, 270, 200);
+  const c = CUPBOARD;
+  softShadow(ctx, c.x + c.w / 2, c.y + c.h + 8, c.w / 2, 10, 0.25);
+  wallHooks(ctx);
+}
+
+/** Prkénko se dvěma háčky na pravé zdi (pánev a utěrka). */
+function wallHooks(ctx: Ctx): void {
+  const H = WALL_HOOKS;
+  softShadow(ctx, H.x + H.w / 2, H.y + H.h + 6, H.w / 2, 7, 0.2);
+  for (const x of [H.pan, H.towel]) {
+    ctx.beginPath();
+    ctx.moveTo(x, H.y + 12);
+    ctx.lineTo(x, H.tip - 8);
+    ctx.quadraticCurveTo(x, H.tip + 2, x + 9, H.tip - 2);
+    outline(ctx, 9);
+    ctx.beginPath();
+    ctx.moveTo(x, H.y + 12);
+    ctx.lineTo(x, H.tip - 8);
+    ctx.quadraticCurveTo(x, H.tip + 2, x + 9, H.tip - 2);
+    outline(ctx, 4.5, STEEL);
+  }
+  rrect(ctx, H.x, H.y, H.w, H.h, 8);
+  paint(ctx, vshade(ctx, '#c98d55', H.y, H.y + H.h, 0.25), { line: 4 });
+  for (const x of [H.x + 12, H.x + H.w - 12]) {
+    circle(ctx, x, H.y + H.h / 2, 3.2);
+    paint(ctx, STEEL, { line: 1.5 });
+  }
 }
 
 export const KITCHEN_ART: Record<string, ArtDef> = {
@@ -454,5 +767,17 @@ export const KITCHEN_ART: Record<string, ArtDef> = {
   dishwasher: { w: 250, h: 176, draw: dishwasherInside },
   dishwasher_flap: { w: 250, h: 56, draw: dishwasherFlap },
   dishwasher_door: { w: 250, h: 176, draw: dishwasherDoor },
+  pan_hang: { w: PAN_HANG.w, h: PAN_HANG.h, draw: panHang },
+  pan_spot: { w: PAN_HANG.w, h: PAN_HANG.h, draw: panSpot },
+  towel: { w: TOWEL.w, h: TOWEL.h, draw: towel },
+  herbs: { w: 192, h: 64, frames: { h0: [0, 0, 64, 64], h1: [64, 0, 64, 64], h2: [128, 0, 64, 64] }, draw: herbs },
+  drops: { w: 192, h: 64, frames: { d0: [0, 0, 64, 64], d1: [64, 0, 64, 64], d2: [128, 0, 64, 64] }, draw: drops },
+  water: { w: 28, h: 120, draw: water },
+  cupboard: { w: CUPBOARD.w + 6, h: CUPBOARD.h + 6, draw: cupboard },
+  cupboard_door: { w: CUPBOARD.w / 2 - CUPBOARD_FRAME + 6, h: CUPBOARD.h - 2 * CUPBOARD_FRAME + 6, draw: (ctx) => cupboardDoor(ctx, false) },
+  cupboard_door_in: { w: CUPBOARD.w / 2 - CUPBOARD_FRAME + 6, h: CUPBOARD.h - 2 * CUPBOARD_FRAME + 6, draw: (ctx) => cupboardDoor(ctx, true) },
+  drawer: { w: DRAWER.w, h: DRAWER.h, draw: drawerFront },
+  drawer_inside: { w: DRAWER.w, h: DRAWER.depth, draw: drawerInside },
+  cup_rail: { w: CUP_RAIL.w, h: 110, draw: cupRail },
 };
 

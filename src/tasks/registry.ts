@@ -4,6 +4,7 @@ import type { Rng } from '../core/random';
 import { DragTask } from './DragTask';
 import { ScrubTask } from './ScrubTask';
 import { CoverTask } from './CoverTask';
+import { WashTask } from './WashTask';
 import type { Task, TaskEvents } from './Task';
 
 /** Továrna: typ úkolu z JSONu → komponenta. Nový typ = nová třída + řádek tady. */
@@ -14,6 +15,8 @@ export function createTask(scene: Phaser.Scene, def: TaskDef, events: TaskEvents
       return new DragTask(scene, def, events, rng);
     case 'scrub':
       return new ScrubTask(scene, def, events, rng);
+    case 'wash':
+      return new WashTask(scene, def, events, rng);
     case 'cover':
       return new CoverTask(scene, def, events, rng);
     default:

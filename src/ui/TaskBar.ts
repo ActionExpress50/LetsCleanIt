@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { TaskDef } from '../data/types';
+import type { TaskDef, Voice } from '../data/types';
 import { speak, sfx } from '../core/audio';
 import { bounce, sparkleBurst } from './effects';
 
@@ -13,7 +13,7 @@ interface Slot {
   star: Phaser.GameObjects.Image;
 }
 
-/** Lišta úkolů nahoře. Tap na ikonu = znovu přehraj instrukci. Splněno = hvězdička. */
+/** Lišta úkolů nahoře. Tap na ikonu = znovu přehraj instrukci (aktuálního kroku). Splněno = hvězdička. */
 export class TaskBar {
   private slots: Slot[] = [];
 
@@ -23,6 +23,8 @@ export class TaskBar {
     centerX: number,
     y: number,
     onTap: () => void,
+    /** instrukce kroku, který je u úkolu právě na řadě (jinak úvodní věta úkolu) */
+    voiceOf: (def: TaskDef) => Voice = (def) => def.voice,
   ) {
     const total = tasks.length * ICON + (tasks.length - 1) * GAP;
     let x = centerX - total / 2 + ICON / 2;
@@ -49,7 +51,7 @@ export class TaskBar {
         onTap();
         sfx.tap();
         bounce(scene, container, 1.12);
-        speak(def.voice);
+        speak(voiceOf(def));
       });
       this.slots.push({ def, container, bg, star });
       x += ICON + GAP;

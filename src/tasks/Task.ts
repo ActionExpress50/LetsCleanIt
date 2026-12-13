@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { TaskDef } from '../data/types';
+import type { TaskDef, Voice } from '../data/types';
 import type { Rng } from '../core/random';
 
 export interface Point {
@@ -44,7 +44,15 @@ export abstract class Task<D extends TaskDef = TaskDef> {
   /** Co ukázat po nečinnosti. null = není co radit. */
   abstract getHint(): Hint | null;
 
-  /** Ladění / testy: okamžitě splnit. */
+  /** Co říct s nápovědou: instrukce kroku, který je právě na řadě (u vícekrokových úkolů). */
+  hintVoice(): Voice {
+    return this.def.voice;
+  }
+
+  /**
+   * Ladění / testy / obnovení uklizené místnosti: dovést úkol do konečného stavu.
+   * Úkol s druhou fází (nádobí z myčky do skříňky) může skončit až po své závěrečné animaci.
+   */
   abstract forceComplete(): void;
 
   /** Ladění / testy: popis interaktivních prvků v návrhových souřadnicích. */

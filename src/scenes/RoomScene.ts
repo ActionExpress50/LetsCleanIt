@@ -69,7 +69,9 @@ export class RoomScene extends Phaser.Scene {
       this.tasks.push(task);
     }
 
-    this.bar = new TaskBar(this, room.tasks, DESIGN_W / 2, 66, () => this.poke());
+    this.bar = new TaskBar(this, room.tasks, DESIGN_W / 2, 66, () => this.poke(), (def) =>
+      this.tasks.find((t) => t.def === def)?.hintVoice() ?? def.voice,
+    );
     this.homeBtn = iconButton(this, 70, 66, 'home', () => this.goHome()).setName('home');
 
     // Každý dotyk kamkoli = dítě je aktivní → schovej nápovědu, restartuj časovač.
@@ -120,7 +122,7 @@ export class RoomScene extends Phaser.Scene {
     const h = task?.getHint();
     if (!task || !h) return;
     this.hint.show(h);
-    speak(task.def.voice);
+    speak(task.hintVoice());
   }
 
   private onTaskComplete(task: Task): void {

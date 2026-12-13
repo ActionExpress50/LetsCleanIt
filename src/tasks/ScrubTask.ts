@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { ScrubTaskDef } from '../data/types';
+import type { ScrubTaskDef, WashTaskDef } from '../data/types';
 import { sfx } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
@@ -14,15 +14,16 @@ import { bubbles, dustPuff, sparkleBurst } from '../ui/effects';
  * neumyje. Myje se pod bodem `origin` nástroje. Po puštění se nástroj vrátí na své místo.
  * Bez nástroje se gumuje přímo prstem (houbička jen kreslí, kde se drhne).
  */
-export class ScrubTask extends Task<ScrubTaskDef> {
-  private dirt!: Phaser.GameObjects.RenderTexture;
-  private grid!: CoverageGrid;
+export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> extends Task<D> {
+  /** vrstva špíny, kterou se právě drhne (u `wash` se postupně mění: jídlo, kapky) */
+  protected dirt!: Phaser.GameObjects.RenderTexture;
+  protected grid!: CoverageGrid;
   private sponge!: Phaser.GameObjects.Image;
-  private object!: Phaser.GameObjects.Image;
+  protected object!: Phaser.GameObjects.Image;
   private brush!: Phaser.GameObjects.Image;
   private lastSound = 0;
   /** houbička / prachovka, kterou se drhne (když má úkol `tool`) */
-  private tool: ToolView | null = null;
+  protected tool: ToolView | null = null;
 
   /** Prach se utírá (obláček prachu), jídlo myje (bublinky). */
   private get dusty(): boolean {
@@ -42,27 +43,7 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(16);
     this.grid = new CoverageGrid(o.w, o.h, 8);
 
-    // Fleky špíny – uvnitř elipsy pánve (levá ~2/3 obrázku), nikdy přes rukojeť.
-    // Kreslí se razítkem textury `grime` / `dust` (výřezy s poloměrem ~28 px), měří se jako kruh o poloměru r.
-    const dirtKey = this.def.dirt ?? 'grime';
-    const frames = this.scene.textures.get(dirtKey).getFrameNames();
-    const spots = this.def.dirtSpots ?? 12;
-    const area = o.area ?? { cx: 0.35, cy: 0.5, rx: 0.26, ry: 0.36 };
-    // fleky jsou navržené pro pánev 300 px širokou; na ploché (zboku viděné) pánvi se zploští
-    const k = o.w / 300;
-    const flat = Math.min(1, (area.ry * o.h) / (area.rx * o.w));
-    const cx = o.w * area.cx;
-    const cy = o.h * area.cy;
-    for (let i = 0; i < spots; i++) {
-      const a = this.rng() * Math.PI * 2;
-      const d = Math.sqrt(this.rng()) * 0.75;
-      const x = cx + Math.cos(a) * d * o.w * area.rx;
-      const y = cy + Math.sin(a) * d * o.h * area.ry;
-      const r = (14 + this.rng() * 14) * k;
-      const s = (r * 1.08) / 28;
-      this.dirt.stamp(dirtKey, frames[i % frames.length], x, y, { scaleX: s, scaleY: s * flat, angle: (this.rng() - 0.5) * 30 });
-      this.grid.markDirty(x, y, r * (1 + flat) / 2);
-    }
+    this.stampSpots(this.dirt, this.grid, this.def.dirt ?? 'grime', this.def.dirtSpots ?? 12);
 
     // Štětec pro gumování – kruh o poloměru brushRadius, vykreslený se středem v bodě dotyku.
     this.brush = this.scene.make.image({ key: 'brush', add: false });
@@ -80,6 +61,38 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     });
     this.dirt.on('pointerout', () => this.sponge.setVisible(false));
     this.dirt.on('pointerup', () => this.sponge.setVisible(false));
+  }
+
+  /**
+   * Fleky špíny – uvnitř elipsy pánve (levá ~2/3 obrázku), nikdy přes rukojeť.
+   * Kreslí se razítkem textury `grime` / `dust` (výřezy s poloměrem ~28 px), měří se jako kruh o poloměru r.
+   * `minFlat` = jak moc smí být flek zploštělý (kapky a bylinky mají zůstat poznat).
+   */
+  protected stampSpots(
+    rt: Phaser.GameObjects.RenderTexture,
+    grid: CoverageGrid,
+    key: string,
+    spots: number,
+    minFlat = 0,
+  ): void {
+    const { object: o } = this.def;
+    const frames = this.scene.textures.get(key).getFrameNames();
+    const area = o.area ?? { cx: 0.35, cy: 0.5, rx: 0.26, ry: 0.36 };
+    // fleky jsou navržené pro pánev 300 px širokou; na ploché (zboku viděné) pánvi se zploští
+    const k = o.w / 300;
+    const flat = Math.max(minFlat, Math.min(1, (area.ry * o.h) / (area.rx * o.w)));
+    const cx = o.w * area.cx;
+    const cy = o.h * area.cy;
+    for (let i = 0; i < spots; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const d = Math.sqrt(this.rng()) * 0.75;
+      const x = cx + Math.cos(a) * d * o.w * area.rx;
+      const y = cy + Math.sin(a) * d * o.h * area.ry;
+      const r = (14 + this.rng() * 14) * k;
+      const s = (r * 1.08) / 28;
+      rt.stamp(key, frames[i % frames.length], x, y, { scaleX: s, scaleY: s * flat, angle: (this.rng() - 0.5) * 30 });
+      grid.markDirty(x, y, r * (1 + flat) / 2);
+    }
   }
 
   /** Houbička u dřezu: sebrat, drhnout, pustit (vrátí se). Ťuknutí na pánev bez ní houbičku ukáže. */
@@ -105,7 +118,7 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     this.scrubAt(p.worldX, p.worldY);
   }
 
-  private scrubAt(x: number, y: number): void {
+  protected scrubAt(x: number, y: number): void {
     if (this.done) return;
     this.events.onActivity();
     const lx = x - this.dirt.x;
@@ -127,7 +140,7 @@ export class ScrubTask extends Task<ScrubTaskDef> {
     if (ratio >= this.def.threshold) this.finish();
   }
 
-  private finish(): void {
+  protected finish(): void {
     this.sponge.setVisible(false);
     this.dirt.disableInteractive();
     // houbička, která zrovna není v ruce (forceComplete), se vrátí ke dřezu hned;
