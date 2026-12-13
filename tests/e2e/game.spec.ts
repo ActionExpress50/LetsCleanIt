@@ -406,7 +406,7 @@ test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
   // Neprůhledný pixel na okraji = kresba přesahuje texturu a je useknutá (madlo kbelíku,
   // ruka Pomocníčka, pánev na nálepce…). Výjimky vyplňují celou plochu záměrně
   // (podlaha pod shrnutým koncem koberce je useknutá v přehybu).
-  const fullBleed = ['room_kitchen', 'room_livingroom', 'room_bathroom', 'room_kidsroom', 'bg_outdoor', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush', 'rug_under'];
+  const fullBleed = ['room_kitchen', 'room_livingroom', 'room_bathroom', 'room_kidsroom', 'room_laundry', 'bg_outdoor', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush', 'rug_under'];
   await page.goto('/?mute');
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
   const clipped = await page.evaluate((skip) => {

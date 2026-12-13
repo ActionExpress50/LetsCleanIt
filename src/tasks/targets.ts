@@ -4,6 +4,7 @@ import { sfx } from '../core/audio';
 import { BIN_HINGE, BIN_SCALE } from '../art/objects';
 import { CUPBOARD_FRAME, DW_DOOR } from '../art/kitchen';
 import { BOX_RIM } from '../art/livingroom';
+import { WASHER_DRUM } from '../art/laundry';
 import { bubbles, sparkleBurst, steam } from '../ui/effects';
 
 type Img = Phaser.GameObjects.Image;
@@ -614,6 +615,132 @@ export class BoxTarget extends TargetView {
   }
 }
 
+/**
+ * Pračka s kulatým okénkem. Dvířka jsou na začátku otevřená (odklopená doleva), prádlo zapadne
+ * do bubnu. Po naplnění se dvířka zavřou, za sklem se točí barevný vír (`<sprite>_swirl`),
+ * pračka se třese a bublá, cinkne, dvířka se otevřou a prádlo je čisté (`<jméno>_clean`).
+ * Vrstvy: pračka (5) < prádlo v bubnu (6) < vír (6.5) < dvířka (7).
+ */
+export class WasherTarget extends TargetView {
+  static readonly RUN_MS = 2800;
+  /** jak moc jsou otevřená dvířka vidět (natočená k nám, zrcadlově doleva) */
+  static readonly AJAR = -0.4;
+  private readonly img: Img;
+  private readonly door: Img;
+  private readonly swirl: Img;
+  private readonly placed: Img[] = [];
+  private readonly cx: number;
+  private readonly cy: number;
+
+  constructor(scene: Phaser.Scene, def: DropTarget) {
+    super(scene, def);
+    this.img = scene.add.image(def.x, def.y, def.sprite).setDepth(5);
+    this.cx = def.x + WASHER_DRUM.dx;
+    this.cy = def.y + WASHER_DRUM.dy;
+    this.swirl = scene.add.image(this.cx, this.cy, `${def.sprite}_swirl`).setDepth(6.5).setAlpha(0);
+    // pant vlevo od okénka
+    this.door = scene.add
+      .image(this.cx - WASHER_DRUM.door / 2, this.cy, `${def.sprite}_door`)
+      .setOrigin(0, 0.5)
+      .setDepth(7)
+      .setScale(WasherTarget.AJAR, 1);
+  }
+
+  contains(x: number, y: number): boolean {
+    const { x: tx, y: ty, w, h } = this.def;
+    return Math.abs(x - tx) <= w / 2 + 20 && Math.abs(y - ty) <= h / 2 + 30;
+  }
+
+  hover(on: boolean): void {
+    this.img.setScale(on ? 1.03 : 1);
+  }
+
+  accept(img: Img, _zone: string): void {
+    this.hover(false);
+    const { scene } = this;
+    const i = this.placed.length;
+    this.placed.push(img);
+    const r = WASHER_DRUM.r;
+    const fit = (r * 1.25) / Math.max(img.width, img.height);
+    const a = i * 2.2;
+    const x = this.cx + Math.cos(a) * r * 0.3;
+    const y = this.cy + Math.sin(a) * r * 0.25;
+    img.setDepth(6);
+    scene.tweens.add({
+      targets: img,
+      x,
+      y,
+      scale: fit,
+      angle: (Math.random() - 0.5) * 60,
+      duration: 260,
+      ease: 'Quad.easeIn',
+      onStart: () => sfx.drop(),
+      onComplete: () => sparkleBurst(scene, x, y, 8),
+    });
+  }
+
+  private swing(open: boolean): Phaser.Tweens.TweenChain {
+    const half = 190;
+    return this.scene.tweens.chain({
+      targets: this.door,
+      tweens: [
+        { scaleX: 0, duration: half, ease: 'Sine.easeIn' },
+        { scaleX: open ? WasherTarget.AJAR : 1, duration: half, ease: 'Sine.easeOut' },
+      ],
+    });
+  }
+
+  finish(): number {
+    this.hover(false);
+    const { scene } = this;
+    const closeAt = 450;
+    const runAt = closeAt + 500;
+    const openAt = runAt + WasherTarget.RUN_MS + 400;
+    scene.time.delayedCall(closeAt, () => {
+      this.swing(false);
+      scene.time.delayedCall(260, () => {
+        sfx.doorClose();
+        this.placed.forEach((p) => p.setVisible(false));
+        this.swirl.setAlpha(1);
+      });
+    });
+    scene.time.delayedCall(runAt, () => {
+      sfx.wash(WasherTarget.RUN_MS / 1000);
+      scene.tweens.add({ targets: this.swirl, angle: 360 * 4, duration: WasherTarget.RUN_MS, ease: 'Sine.easeInOut' });
+      scene.tweens.add({
+        targets: [this.img, this.door, this.swirl],
+        x: '+=3',
+        duration: 55,
+        yoyo: true,
+        repeat: Math.floor(WasherTarget.RUN_MS / 110) - 1,
+      });
+      const timer = scene.time.addEvent({
+        delay: 160,
+        repeat: Math.floor(WasherTarget.RUN_MS / 160) - 1,
+        callback: () => bubbles(scene, this.cx + (Math.random() - 0.5) * WASHER_DRUM.r, this.cy + WASHER_DRUM.r * 0.3, 2, 14),
+      });
+      scene.time.delayedCall(WasherTarget.RUN_MS, () => {
+        timer.remove();
+        sfx.ding();
+        sparkleBurst(scene, this.def.x, this.def.y - this.def.h / 3, 18);
+      });
+    });
+    scene.time.delayedCall(openAt, () => {
+      this.swing(true);
+      sfx.doorOpen();
+      scene.tweens.add({ targets: this.swirl, alpha: 0, duration: 200 });
+      for (const p of this.placed) {
+        const clean = `${p.texture.key}_clean`;
+        if (scene.textures.exists(clean)) p.setTexture(clean);
+        p.setVisible(true);
+        sparkleBurst(scene, p.x, p.y, 5, 'white');
+      }
+      steam(scene, this.cx, this.cy - WASHER_DRUM.r);
+    });
+    return openAt + 600;
+  }
+}
+
 /** `expected`: kolik předmětů patří do které zóny (pro rozestupy v koši). */
 export function createTarget(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number> = {}): TargetView {
   switch (def.behavior) {
@@ -627,6 +754,8 @@ export function createTarget(scene: Phaser.Scene, def: DropTarget, expected: Rec
       return new OpenTarget(scene, def);
     case 'cupboard':
       return new CupboardTarget(scene, def, expected);
+    case 'washer':
+      return new WasherTarget(scene, def);
     case 'drawer':
       if (scene.textures.exists(`${def.sprite}_inside`)) return new DrawerTarget(scene, def, expected);
       return new ZonedTarget(scene, def, expected);

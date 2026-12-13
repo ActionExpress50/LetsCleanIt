@@ -197,9 +197,8 @@ export class DragTask extends Task<DragTaskDef> {
     s.img.disableInteractive();
     sfx.correct();
     // uložený předmět může vypadat jinak (ručník na háčku visí); má pak svou velikost
-    if (this.phase === 0 && s.def.placedSprite) {
-      s.img.setTexture(s.def.placedSprite).setAngle(0).setData('fitted', true);
-    }
+    const look = this.phase === 0 ? s.def.placedSprite : s.def.thenSprite;
+    if (look) s.img.setTexture(look).setAngle(0).setData('fitted', true);
     target.accept(s.img, zone);
     if (!this.items.every((i) => i.placed)) return;
     // Závěrečná animace cílů (myčka se zavře a pustí, skříňka se zavře) – oslava místnosti na ni počká.

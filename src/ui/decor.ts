@@ -4,6 +4,7 @@ import { addWallClock } from './WallClock';
 import { WallPicture } from './WallPicture';
 import { Toilet } from './Toilet';
 import { NightLamp } from './NightLamp';
+import { CatBasket } from './CatBasket';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
@@ -23,5 +24,9 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   /** noční lampička v dětském pokoji: rozsvítí hvězdičky; x, y = střed lampičky */
   nightlamp: (scene, d) => {
     scene.data.set('nightlamp', new NightLamp(scene, d.x, d.y));
+  },
+  /** kočička spí v košíku v prádelně, na ťuknutí se probudí a mňoukne; x, y = střed košíku */
+  cat_basket: (scene, d) => {
+    scene.data.set('cat', new CatBasket(scene, d.x, d.y));
   },
 };

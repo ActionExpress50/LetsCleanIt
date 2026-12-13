@@ -184,9 +184,14 @@ export class HoldTask extends Task<HoldTaskDef> {
         sfx.pump();
       } else {
         sfx.pour();
-        // vana: bublinky na hladině; konev: kapky dopadají na kytku
-        const top = s.def.fill === 'level' ? this.levelY(s) : fy;
-        bubbles(this.scene, s.def.fill === 'level' ? s.def.x + (Math.random() - 0.5) * s.def.w * 0.6 : fx, top, 2, 14);
+        if (this.def.pour === 'powder') {
+          // prášek se sype z krabice do šuplíku
+          sparkleBurst(this.scene, fx, fy + 10, 3, 'blue');
+        } else {
+          // vana: bublinky na hladině; konev: kapky dopadají na kytku
+          const top = s.def.fill === 'level' ? this.levelY(s) : fy;
+          bubbles(this.scene, s.def.fill === 'level' ? s.def.x + (Math.random() - 0.5) * s.def.w * 0.6 : fx, top, 2, 14);
+        }
       }
     }
     if (s.progress >= 1) this.spotDone(s);

@@ -8,6 +8,7 @@ import { CUPBOARD, CUP_RAIL, DRAWER, DW_ZONES, KITCHEN, PAN, PAN_HANG, TOWEL, WA
 import { BOX_RIM, LIVINGROOM } from '../../src/art/livingroom';
 import { BATHROOM, MUG_RIM, TOWEL_HANG } from '../../src/art/bathroom';
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
+import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
 
@@ -22,6 +23,7 @@ describe('grafika', () => {
           t.then?.targets.forEach((x) => used.add(x.sprite));
           t.items.forEach((x) => used.add(x.sprite));
           t.items.forEach((x) => x.placedSprite && used.add(x.placedSprite));
+          t.items.forEach((x) => x.thenSprite && used.add(x.thenSprite));
         }
         if (t.type === 'hold') {
           for (const s of t.spots) {
@@ -47,6 +49,8 @@ describe('grafika', () => {
         if (t.type === 'cover') {
           used.add(t.object.sprite);
           used.add(`${t.object.sprite}_dirt`);
+          used.add(t.crumbSprite ?? 'crumbs');
+          used.add(`${t.object.sprite}_clean`);
         }
         if ((t.type === 'scrub' || t.type === 'cover' || t.type === 'wash') && t.tool) used.add(t.tool.sprite);
         if (t.type === 'flatten') {
@@ -67,11 +71,12 @@ describe('grafika', () => {
           const need =
             target.behavior === 'lid' ? ['_lid', '_inside']
               : target.behavior === 'appliance' ? ['_door']
+                : target.behavior === 'washer' ? ['_door', '_swirl']
                 : target.behavior === 'box' || target.behavior === 'drawer' ? ['_inside']
                   : target.behavior === 'cupboard' ? ['_door', '_door_in'] : [];
           expect(need.map((n) => target.sprite + n).filter((k) => !ART[k])).toEqual([]);
           // ze spotřebiče vyjde čisté nádobí (prádlo…)
-          if (target.behavior === 'appliance') {
+          if (target.behavior === 'appliance' || target.behavior === 'washer') {
             const ids = new Set([target.id, ...(target.zones ?? []).map((z) => z.id)]);
             const inside = t.items.filter((i) => ids.has(i.target)).map((i) => `${i.sprite}_clean`);
             expect(inside.filter((k) => !ART[k])).toEqual([]);
@@ -267,6 +272,56 @@ describe('grafika', () => {
     expect(at(wall.object)).toEqual(at(K.scribble));
     const lamp = room.decor.find((d) => d.sprite === 'nightlamp')!;
     expect([lamp.x, lamp.y]).toEqual([K.lamp.x, K.lamp.y]);
+  });
+
+  it('prádelna v datech sedí s kresbou (pračka, šňůra, lavička, žehlicí prkno)', () => {
+    const room = ROOMS.laundry;
+    const byId = (id: string) => room.tasks.find((t) => t.id === id)!;
+    const powder = byId('powder');
+    const wash = byId('wash');
+    const socks = byId('socks');
+    const iron = byId('iron');
+    if (powder.type !== 'hold' || !isDragTask(wash) || !isDragTask(socks) || iron.type !== 'cover') {
+      throw new Error('špatné typy úkolů');
+    }
+    const L = LAUNDRY;
+    const at = (o: { x: number; y: number; w: number; h: number }) => [o.x, o.y, o.w, o.h];
+    // pračka: cíl = kresba, šuplík na prášek leží na místě zavřeného šuplíku
+    const washer = wash.targets[0];
+    expect(at(washer)).toEqual(at(L.washer));
+    expect([ART.washer.w, ART.washer.h]).toEqual([L.washer.w, L.washer.h]);
+    expect(ART.washer_door.w).toBe(WASHER_DRUM.door);
+    expect(ART.washer_swirl.w).toBeLessThanOrEqual(2 * WASHER_DRUM.r);
+    const drawer = powder.spots[0];
+    expect([drawer.x, drawer.y]).toEqual([L.drawer.x, L.drawer.y]);
+    // krabice prášku stojí na poličce (spodek krabice = deska poličky)
+    const box = ART[powder.tool!.sprite];
+    const [, oy] = powder.tool!.origin!;
+    expect(Math.abs(powder.tool!.y + box.h * (1 - oy) - (L.shelf.y + 4))).toBeLessThanOrEqual(6);
+    // vyprané prádlo visí kolíčky na šňůře
+    const line = wash.then!.targets[0];
+    expect(at(line)).toEqual(at(L.line));
+    line.slots!.forEach((s, i) => {
+      expect(s.x).toBe(L.linePegs[i]);
+      const pegs = s.y - HANG.h / 2 + 14;
+      expect(Math.abs(pegs - ropeY(s.x))).toBeLessThanOrEqual(3);
+    });
+    expect(wash.items.every((i) => i.then === 'line' && i.thenSprite === `${i.sprite}_hang`)).toBe(true);
+    // ponožky na lavičce: dvojice přesně přes ponožku na lavičce
+    socks.targets.forEach((t, i) => {
+      expect(t.x).toBe(L.socks[i]);
+      expect(Math.abs(t.y + ART[t.sprite].h / 2 - (L.bench.y + 10))).toBeLessThanOrEqual(12);
+      expect([t.slots![0].x - t.x, t.slots![0].y - t.y]).toEqual([8, -3]);
+    });
+    // košile na žehlicím prkně, žehlička na jeho konci
+    expect(at(iron.object)).toEqual(at(L.shirt));
+    expect([iron.tool.x, iron.tool.y]).toEqual([L.iron.x, L.iron.y]);
+    const board = { l: L.board.x - L.board.w / 2, r: L.board.x + L.board.w / 2 };
+    expect(L.shirt.x - L.shirt.w / 2).toBeGreaterThan(board.l + 60);
+    expect(L.iron.x).toBeLessThan(board.r);
+    const cat = room.decor.find((d) => d.sprite === 'cat_basket')!;
+    expect([cat.x, cat.y]).toEqual([L.basket.x, L.basket.y]);
+    expect(['cat_basket_awake', 'cat_heart', 'cat_zzz'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('cover: vrstva špíny má rozměr objektu', () => {

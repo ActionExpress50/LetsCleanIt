@@ -5,7 +5,7 @@ import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
 import { WipeStroke } from './wipe';
-import { dustPuff, sparkleBurst } from '../ui/effects';
+import { dustPuff, puff, sparkleBurst } from '../ui/effects';
 
 /**
  * `cover`: přejeď nástrojem celou plochu (vysát koberec). Přes objekt leží vrstva
@@ -44,15 +44,16 @@ export class CoverTask extends Task<CoverTaskDef> {
 
     // drobky a chuchvalce prachu, pokaždé jinde (jen uvnitř elipsy, ne přes třásně);
     // jsou to samostatné obrázky, ať je vysavač může nasát
-    if (this.scene.textures.exists('crumbs')) {
-      const frames = this.scene.textures.get('crumbs').getFrameNames().filter((f) => f !== '__BASE');
+    const crumbKey = this.def.crumbSprite ?? 'crumbs';
+    if (this.scene.textures.exists(crumbKey)) {
+      const frames = this.scene.textures.get(crumbKey).getFrameNames().filter((f) => f !== '__BASE');
       for (let i = 0; i < (this.def.crumbs ?? 10); i++) {
         const a = this.rng() * Math.PI * 2;
         const d = Math.sqrt(this.rng()) * 0.8;
         const x = o.x + Math.cos(a) * d * (o.w / 2);
         const y = o.y + Math.sin(a) * d * (o.h / 2);
         const crumb = this.scene.add
-          .image(x, y, 'crumbs', frames[i % frames.length])
+          .image(x, y, crumbKey, frames[i % frames.length])
           .setDepth(3)
           .setAngle(this.rng() * 360)
           .setScale(0.8 + this.rng() * 0.4);
@@ -105,8 +106,17 @@ export class CoverTask extends Task<CoverTaskDef> {
     const now = this.scene.time.now;
     if (now - this.lastSound > 140) {
       this.lastSound = now;
-      sfx.vacuum();
-      if (this.rng() < 0.5) dustPuff(this.scene, x, y - 10, 1, this.radius * 0.6);
+      const style = this.def.style ?? 'vacuum';
+      if (style === 'iron') {
+        sfx.hiss();
+        if (this.rng() < 0.6) puff(this.scene, x, y - 30);
+      } else if (style === 'vacuum') {
+        sfx.vacuum();
+        if (this.rng() < 0.5) dustPuff(this.scene, x, y - 10, 1, this.radius * 0.6);
+      } else {
+        sfx.sweep();
+        if (style === 'broom' && this.rng() < 0.5) dustPuff(this.scene, x, y - 4, 1, this.radius * 0.6);
+      }
       if (this.rng() < 0.2) sparkleBurst(this.scene, x, y, 2, 'white');
     }
     if (ratio >= this.def.threshold && this.crumbs.length === 0) this.finish();
