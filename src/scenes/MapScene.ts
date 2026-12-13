@@ -5,6 +5,7 @@ import { state } from '../core/state';
 import { sfx, speak, unlockAudio } from '../core/audio';
 import { bounce, emojiText, fadeIn, makeSticker } from '../ui/effects';
 import { driftingClouds } from '../ui/scenery';
+import { playFinale } from '../ui/Finale';
 import { PHRASES } from '../data/voices';
 import { DESIGN_W } from '../core/validate';
 
@@ -17,7 +18,12 @@ export class MapScene extends Phaser.Scene {
     super('Map');
   }
 
-  create(): void {
+  /** Kolikrát se ukázala velká oslava (testy). */
+  finales = 0;
+
+  create(data?: { finale?: boolean }): void {
+    this.finales = 0;
+    this.finaleOpen = false;
     this.add.image(0, 0, 'bg_outdoor').setOrigin(0, 0);
     driftingClouds(this, [
       [1000, 260, 0.55],
@@ -46,6 +52,30 @@ export class MapScene extends Phaser.Scene {
     if (garden) this.roomCard(garden, 1110, 450, true);
 
     this.stickerAlbum();
+
+    // Celý dům je uklizený: pohár vedle alba oslavu kdykoli pustí znovu.
+    if (HOUSE.rooms.every((r) => state.isCompleted(r.id))) {
+      const cup = this.add.image(1195, 715, 'trophy').setScale(0.36).setName('trophy-button');
+      cup.setInteractive({ useHandCursor: true });
+      cup.on('pointerdown', () => {
+        unlockAudio();
+        this.finale();
+      });
+      this.tweens.add({ targets: cup, scale: 0.4, angle: { from: -4, to: 4 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      // právě se uklidila poslední místnost
+      if (data?.finale) this.time.delayedCall(500, () => this.finale());
+    }
+  }
+
+  private finaleOpen = false;
+
+  private finale(): void {
+    if (this.finaleOpen) return;
+    this.finaleOpen = true;
+    this.finales++;
+    playFinale(this, () => {
+      this.finaleOpen = false;
+    });
   }
 
   private roomCard(room: HouseRoom, x: number, y: number, outdoor = false): void {

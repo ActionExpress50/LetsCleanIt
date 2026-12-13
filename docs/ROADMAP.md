@@ -116,7 +116,13 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
   houbičkou (`scrub` s `after`: dokud je auto od bláta, houbička nedrhne), pumpičkou nafouknout obě pneumatiky kola
   (`hold` s pístem `pump`), nářadí pověsit na desku do jeho obrysu (`sort`), koštětem zamést piliny (`cover` se
   `style: broom`, až je nářadí ze země). Rádio na ťuknutí zahraje písničku a létají z něj noty.
-- Zahrada (hold, drag, cover, count), velká odměna na konci
+- ✅ **Zahrada** (poslední místnost): konví zalít tři svadlé kytičky, až rozkvetou a usmějí se (`hold` s nástrojem),
+  jablíčka ze stromu do košíku a jahody ze záhonu do misky (`sort`), hráběmi shrabat listí z trávníku (`cover` se
+  `style: rake` a `crumbSprite: leaves`), nakrmit králíčka přesně třemi mrkvičkami z pěti (`count`, cíl `eat`:
+  mrkvička doletí do pusy, králíček chroupe a na cedulce se rozsvítí puntík). Z ptačí budky na ťuknutí vylétne ptáček.
+- ✅ **Velká odměna**: po uklizení posledního kousku domu se na mapě setmí, vyjede duha, vystoupá zlatý pohár,
+  kolem něj přiletí všechny samolepky, bouchají ohňostroje a hraje fanfára. Pohár pak zůstane na mapě vedle alba
+  a oslavu pustí znovu.
 
 ## Fáze 4: Postavička a motivace ⬜
 

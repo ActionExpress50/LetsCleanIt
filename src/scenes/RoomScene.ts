@@ -28,6 +28,8 @@ export class RoomScene extends Phaser.Scene {
   room!: RoomDef;
   tasks: Task[] = [];
   celebrated = false;
+  /** Tahle místnost byla poslední neuklizená: na mapě pak čeká velká oslava. */
+  private finaleNext = false;
   private homeBtn!: Phaser.GameObjects.Image;
   /** Čas (herní smyčky), kdy doběhne poslední závěrečná animace úkolu. */
   private finishAt = 0;
@@ -47,6 +49,7 @@ export class RoomScene extends Phaser.Scene {
     this.room = ROOMS[data.roomId];
     this.tasks = [];
     this.celebrated = false;
+    this.finaleNext = false;
     this.finishAt = 0;
     this.tidy = state.isCompleted(data.roomId) && !data.replay;
     this.tidyEnded = false;
@@ -230,7 +233,10 @@ export class RoomScene extends Phaser.Scene {
     this.hint.hide();
 
     const sticker = HOUSE.rooms.find((r) => r.id === this.room.id)!.sticker;
+    const houseDone = () => HOUSE.rooms.every((r) => state.isCompleted(r.id));
+    const before = houseDone();
     state.completeRoom(this.room.id, sticker.id);
+    this.finaleNext = !before && houseDone();
 
     // místnost se "rozzáří"
     const glow = this.add.rectangle(DESIGN_W / 2, DESIGN_H / 2, DESIGN_W, DESIGN_H, 0xffffff, 0).setDepth(250);
@@ -277,7 +283,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private goHome(): void {
-    this.scene.start('Map');
+    this.scene.start('Map', { finale: this.finaleNext });
   }
 
   /** Ladění a e2e testy: stav úkolů v návrhových souřadnicích. */

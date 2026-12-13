@@ -10,6 +10,7 @@ import { BATHROOM, MUG_RIM, TOWEL_HANG } from '../../src/art/bathroom';
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
 import { GARAGE, TOOL_SIZE } from '../../src/art/garage';
+import { BASKET_RIM, FLOWER, GARDEN, RABBIT_PAD } from '../../src/art/garden';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
 
@@ -72,6 +73,7 @@ describe('grafika', () => {
             target.behavior === 'lid' ? ['_lid', '_inside']
               : target.behavior === 'appliance' ? ['_door']
                 : target.behavior === 'washer' ? ['_door', '_swirl']
+                  : target.behavior === 'eat' ? ['_munch']
                 : target.behavior === 'box' || target.behavior === 'drawer' ? ['_inside']
                   : target.behavior === 'cupboard' ? ['_door', '_door_in'] : [];
           expect(need.map((n) => target.sprite + n).filter((k) => !ART[k])).toEqual([]);
@@ -374,6 +376,51 @@ describe('grafika', () => {
     expect([radio.x, radio.y]).toEqual([G.radio.x, G.radio.y]);
     expect(Math.abs(G.radio.y + ART.radio.h / 2 - G.shelf.y)).toBeLessThanOrEqual(6);
     expect(ART.music_note).toBeDefined();
+  });
+
+  it('zahrada v datech sedí s kresbou (kytky v záhonu, ovoce, košík, králíček, listí)', () => {
+    const room = ROOMS.garden;
+    const byId = (id: string) => room.tasks.find((t) => t.id === id)!;
+    const water = byId('water');
+    const harvest = byId('harvest');
+    const leaves = byId('leaves');
+    const rabbit = byId('rabbit');
+    if (water.type !== 'hold' || !isDragTask(harvest) || leaves.type !== 'cover' || !isDragTask(rabbit)) {
+      throw new Error('špatné typy úkolů');
+    }
+    const G = GARDEN;
+    const at = (o: { x: number; y: number; w: number; h: number }) => [o.x, o.y, o.w, o.h];
+    // kytky stojí v záhonu (pata stonku v hlíně), svadlá i rozkvetlá mají stejný rozměr
+    water.spots.forEach((s, i) => {
+      expect([s.x, s.y]).toEqual([G.flowers[i], G.flowerY]);
+      expect([ART[s.sprite].w, ART[s.sprite].h]).toEqual([FLOWER.w, FLOWER.h]);
+      expect([ART[s.done!].w, ART[s.done!].h]).toEqual([FLOWER.w, FLOWER.h]);
+      const foot = s.y + FLOWER.h / 2;
+      expect(foot).toBeGreaterThan(G.flowerBed.y - G.flowerBed.h / 2);
+      expect(foot).toBeLessThan(G.flowerBed.y + G.flowerBed.h / 2);
+    });
+    expect([water.tool!.x, water.tool!.y]).toEqual([G.can.x, G.can.y]);
+    // jablka visí v koruně stromu, jahody rostou na záhonu
+    const basket = harvest.targets.find((t) => t.id === 'basket')!;
+    const bowl = harvest.targets.find((t) => t.id === 'bowl')!;
+    expect(at(basket)).toEqual(at(G.basket));
+    expect(at(bowl)).toEqual(at(G.bowl));
+    expect(BASKET_RIM).toBe(BOX_RIM);
+    for (const i of harvest.items) {
+      if (i.target === 'basket') expect(Math.hypot(i.x - G.tree.x, i.y - G.tree.y)).toBeLessThan(G.tree.r - 20);
+      else expect(Math.abs(i.x - G.berryBed.x)).toBeLessThan(G.berryBed.w / 2);
+    }
+    // listí na trávníku, hrábě vedle
+    expect(at(leaves.object)).toEqual(at(G.lawn));
+    expect([leaves.tool.x, leaves.tool.y]).toEqual([G.rake.x, G.rake.y]);
+    expect(leaves.crumbSprite).toBe('leaves');
+    // králíček před králíkárnou, mrkvičky v bedýnce
+    expect(at(rabbit.targets[0])).toEqual(at(G.rabbit));
+    expect([ART.rabbit.w, ART.rabbit.h]).toEqual([G.rabbit.w, G.rabbit.h + RABBIT_PAD + 8]);
+    for (const c of rabbit.items) expect(Math.abs(c.x - G.crate.x)).toBeLessThan(G.crate.w / 2);
+    expect(['count_dot', 'count_dot_full', 'bird', 'trophy', 'rainbow'].filter((k) => !ART[k])).toEqual([]);
+    const house = room.decor.find((d) => d.sprite === 'birdhouse')!;
+    expect([house.x, house.y]).toEqual([G.pole.x, G.pole.y]);
   });
 
   it('cover: vrstva špíny má rozměr objektu', () => {

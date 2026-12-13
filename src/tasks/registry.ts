@@ -15,6 +15,7 @@ export function createTask(scene: Phaser.Scene, def: TaskDef, events: TaskEvents
     case 'drag':
     case 'sort':
     case 'sequence':
+    case 'count':
       return new DragTask(scene, def, events, rng);
     case 'scrub':
       return new ScrubTask(scene, def, events, rng);
@@ -27,6 +28,6 @@ export function createTask(scene: Phaser.Scene, def: TaskDef, events: TaskEvents
     case 'hold':
       return new HoldTask(scene, def, events, rng);
     default:
-      throw new Error(`Typ úkolu "${def.type}" zatím není implementovaný (viz docs/ROADMAP.md).`);
+      throw new Error(`Typ úkolu "${(def as { type: string }).type}" zatím není implementovaný (viz docs/ROADMAP.md).`);
   }
 }

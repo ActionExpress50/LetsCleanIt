@@ -1,3 +1,8 @@
 {
-  "underConstruction": { "text": "Tady se ještě staví. Brzy to bude hotové!" }
+  "underConstruction": {
+    "text": "Tady se ještě staví. Brzy to bude hotové!"
+  },
+  "houseDone": {
+    "text": "Hurá! Celý dům i zahrada jsou uklizené. Jsi ta nejlepší pomocnice na světě!"
+  }
 }

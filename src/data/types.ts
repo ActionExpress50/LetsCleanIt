@@ -38,9 +38,11 @@ export interface Placed {
  *  - `washer`: pračka s kulatým okénkem – prádlo zapadne do bubnu, dvířka se zavřou, buben
  *    se točí, pračka se třese, cinkne a dvířka se otevřou (potřebuje `<sprite>_door` a `<sprite>_swirl`;
  *    otvor bubnu je `WASHER_DRUM` v kresbě prádelny).
+ *  - `eat`: zvířátko – předmět mu doletí do pusy a zmizí, zvířátko chroupe (`<sprite>_munch`).
+ *    Nad ním jsou puntíky, kolik toho ještě sní (`count_dot`, `count_dot_full`).
  */
-export type TargetBehavior = 'open' | 'lid' | 'appliance' | 'box' | 'cupboard' | 'drawer' | 'washer';
-export const TARGET_BEHAVIORS: readonly TargetBehavior[] = ['open', 'lid', 'appliance', 'box', 'cupboard', 'drawer', 'washer'];
+export type TargetBehavior = 'open' | 'lid' | 'appliance' | 'box' | 'cupboard' | 'drawer' | 'washer' | 'eat';
+export const TARGET_BEHAVIORS: readonly TargetBehavior[] = ['open', 'lid', 'appliance', 'box', 'cupboard', 'drawer', 'washer', 'eat'];
 
 /** Část cíle, kam patří jen některé předměty (koše v myčce: talíře dolů, hrnky nahoru). */
 export interface DropZone {
@@ -118,14 +120,20 @@ interface TaskBase {
 
 /**
  * `drag` = jeden cíl, `sort` = více cílů podle vlastnosti, `sequence` = předměty jdou na místo
- * jen popořadě, jak jsou v `items` (ustlat postel: prostěradlo, polštář, peřina, zajíček). Obojí řeší stejná komponenta.
+ * jen popořadě, jak jsou v `items` (ustlat postel: prostěradlo, polštář, peřina, zajíček), `count` = na cíl
+ * má přijít přesně `count` předmětů (počítání). Všechno řeší stejná komponenta.
  * `then` = druhá fáze: až cíle doběhnou (myčka domyje), předměty s `then` se uklízí znovu
  * na nové cíle (skříňka, šuplík, věšáček). Úkol je hotový až po ní.
  */
 export interface DragTaskDef extends TaskBase {
-  type: 'drag' | 'sort' | 'sequence';
+  type: 'drag' | 'sort' | 'sequence' | 'count';
   targets: DropTarget[];
   items: DragItem[];
+  /**
+   * `count`: kolik předmětů má na cíl přijít (nakrmit králíčka třemi mrkvičkami z pěti).
+   * Úkol je hotový, jakmile jich je tolik; zbylé zůstanou ležet. Cíl ukazuje puntíky, kolik ještě.
+   */
+  count?: number;
   then?: { voice: Voice; targets: DropTarget[] };
 }
 
@@ -306,19 +314,13 @@ export interface HoldTaskDef extends TaskBase {
   hose?: { x: number; y: number; dx: number; dy: number };
 }
 
-/** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */
-export interface PlannedTaskDef extends TaskBase {
-  type: 'count';
-  [key: string]: unknown;
-}
-
 /** Úkoly, které řeší DragTask (přetahování předmětů na cíle). */
-export const DRAG_TYPES = ['drag', 'sort', 'sequence'] as const;
+export const DRAG_TYPES = ['drag', 'sort', 'sequence', 'count'] as const;
 export function isDragTask(t: { type: string }): t is DragTaskDef {
   return (DRAG_TYPES as readonly string[]).includes(t.type);
 }
 
-export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | FlattenTaskDef | HoldTaskDef | PlannedTaskDef;
+export type TaskDef = DragTaskDef | ScrubTaskDef | WashTaskDef | CoverTaskDef | FlattenTaskDef | HoldTaskDef;
 
 export interface RoomDef {
   id: string;

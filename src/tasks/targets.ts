@@ -5,6 +5,7 @@ import { BIN_HINGE, BIN_SCALE } from '../art/objects';
 import { CUPBOARD_FRAME, DW_DOOR } from '../art/kitchen';
 import { BOX_RIM } from '../art/livingroom';
 import { WASHER_DRUM } from '../art/laundry';
+import { RABBIT_MOUTH } from '../art/garden';
 import { bubbles, sparkleBurst, steam } from '../ui/effects';
 
 type Img = Phaser.GameObjects.Image;
@@ -741,6 +742,96 @@ export class WasherTarget extends TargetView {
   }
 }
 
+/**
+ * Zvířátko, které se krmí (králíček). Předmět mu doletí do pusy a zmizí, zvířátko chroupe
+ * (`<sprite>_munch`) a nad hlavou se rozsvítí další puntík. Puntíků je tolik, kolik toho má sníst.
+ * Na konci zvířátko radostí poskočí a pošle srdíčka.
+ */
+export class EatTarget extends TargetView {
+  private readonly img: Img;
+  private readonly dots: Img[] = [];
+  private eaten = 0;
+  private hovered = false;
+
+  constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
+    super(scene, def);
+    this.img = scene.add.image(def.x, def.y, def.sprite).setDepth(5);
+    const n = Math.max(1, expected[def.id] ?? 1);
+    const gap = 44;
+    // cedulka s puntíky: kolik toho zvířátko sní
+    const pw = n * gap + 16;
+    const py = def.y - def.h / 2 - 26;
+    scene.add
+      .graphics()
+      .setDepth(5.9)
+      .fillStyle(0x5b3a29, 0.25)
+      .fillRoundedRect(def.x - pw / 2 + 3, py - 26 + 5, pw, 52, 26)
+      .fillStyle(0xfff4dc, 1)
+      .fillRoundedRect(def.x - pw / 2, py - 26, pw, 52, 26)
+      .lineStyle(4, 0x5b3a29, 1)
+      .strokeRoundedRect(def.x - pw / 2, py - 26, pw, 52, 26);
+    for (let i = 0; i < n; i++) {
+      const x = def.x - ((n - 1) * gap) / 2 + i * gap;
+      this.dots.push(scene.add.image(x, def.y - def.h / 2 - 26, 'count_dot').setDepth(6));
+    }
+  }
+
+  /** Zvířátko chytá předmět i kousek kolem (dítě nemusí trefit pusu). */
+  contains(x: number, y: number): boolean {
+    const { x: tx, y: ty, w, h } = this.def;
+    return Math.abs(x - tx) <= w / 2 + 20 && Math.abs(y - ty) <= h / 2 + 30;
+  }
+
+  hover(on: boolean): void {
+    if (on === this.hovered) return;
+    this.hovered = on;
+    // nad zvířátkem s jídlem: otevře pusu (těší se)
+    this.img.setTexture(on ? `${this.def.sprite}_munch` : this.def.sprite);
+  }
+
+  accept(img: Img, _zone: string): void {
+    this.hover(false);
+    const { scene } = this;
+    const mouth = { x: this.def.x + RABBIT_MOUTH.dx, y: this.def.y + RABBIT_MOUTH.dy };
+    const dot = this.dots[this.eaten];
+    this.eaten++;
+    img.setDepth(6);
+    scene.tweens.add({
+      targets: img,
+      x: mouth.x,
+      y: mouth.y,
+      scale: ((img.getData('scale') as number) ?? 1) * 0.35,
+      angle: 0,
+      alpha: 0.2,
+      duration: 320,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        img.setVisible(false).setAlpha(1);
+        sfx.munch();
+        this.img.setTexture(`${this.def.sprite}_munch`);
+        scene.tweens.add({ targets: this.img, scaleY: 0.94, scaleX: 1.04, duration: 90, yoyo: true, repeat: 2 });
+        scene.time.delayedCall(560, () => !this.hovered && this.img.setTexture(this.def.sprite));
+        if (dot) {
+          dot.setTexture('count_dot_full');
+          scene.tweens.add({ targets: dot, scale: 1.4, duration: 160, yoyo: true, ease: 'Back.easeOut' });
+          sparkleBurst(scene, dot.x, dot.y, 8);
+        }
+      },
+    });
+  }
+
+  finish(): number {
+    const { scene } = this;
+    scene.time.delayedCall(700, () => {
+      const y = this.def.y;
+      scene.tweens.add({ targets: this.img, y: y - 36, duration: 220, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
+      sfx.correct();
+      sparkleBurst(scene, this.def.x, this.def.y - this.def.h / 2, 20);
+    });
+    return 1300;
+  }
+}
+
 /** `expected`: kolik předmětů patří do které zóny (pro rozestupy v koši). */
 export function createTarget(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number> = {}): TargetView {
   switch (def.behavior) {
@@ -756,6 +847,8 @@ export function createTarget(scene: Phaser.Scene, def: DropTarget, expected: Rec
       return new CupboardTarget(scene, def, expected);
     case 'washer':
       return new WasherTarget(scene, def);
+    case 'eat':
+      return new EatTarget(scene, def, expected);
     case 'drawer':
       if (scene.textures.exists(`${def.sprite}_inside`)) return new DrawerTarget(scene, def, expected);
       return new ZonedTarget(scene, def, expected);

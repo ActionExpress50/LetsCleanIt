@@ -86,6 +86,12 @@ export function validateRoom(room: RoomDef): string[] {
       checkTargets(task.targets, task.items, (i) => i.target);
       if (task.items.length < 1) errors.push(`${where(task)}: chybí předměty`);
       if (task.type === 'sequence' && task.items.length < 2) errors.push(`${where(task)}: sequence potřebuje aspoň 2 kroky`);
+      if (task.type === 'count') {
+        if (!(task.count && task.count >= 1 && task.count < task.items.length)) {
+          errors.push(`${where(task)}: count potřebuje počet menší, než kolik je předmětů (ať je co počítat)`);
+        }
+        if (task.targets.length !== 1) errors.push(`${where(task)}: count má mít právě jeden cíl`);
+      } else if (task.count !== undefined) errors.push(`${where(task)}: count patří jen k úkolu typu count`);
       // druhá fáze: z myčky do skříňky
       if (task.then) {
         if (!task.then.voice?.text) errors.push(`${where(task)}: druhá fáze nemá hlasovou instrukci`);

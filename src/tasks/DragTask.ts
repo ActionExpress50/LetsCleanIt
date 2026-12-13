@@ -58,6 +58,8 @@ export class DragTask extends Task<DragTaskDef> {
   create(): void {
     const expected: Record<string, number> = {};
     for (const item of this.def.items) expected[item.target] = (expected[item.target] ?? 0) + 1;
+    // počítání: na cíl přijde jen `count` předmětů (králíček sní tři mrkvičky)
+    if (this.def.count) for (const k of Object.keys(expected)) expected[k] = this.def.count;
     for (const t of this.def.targets) this.targets.push(createTarget(this.scene, t, expected));
     // skříň, do které se uklízí hned (oblečení), se otevře na začátku
     for (const t of this.targets) if (t.def.behavior === 'cupboard') t.open();
@@ -200,7 +202,9 @@ export class DragTask extends Task<DragTaskDef> {
     const look = this.phase === 0 ? s.def.placedSprite : s.def.thenSprite;
     if (look) s.img.setTexture(look).setAngle(0).setData('fitted', true);
     target.accept(s.img, zone);
-    if (!this.items.every((i) => i.placed)) return;
+    if (!this.allPlaced) return;
+    // počítání: co zbylo, zůstane ležet a už se nedá vzít
+    for (const i of this.items) if (!i.placed) i.img.disableInteractive();
     // Závěrečná animace cílů (myčka se zavře a pustí, skříňka se zavře) – oslava místnosti na ni počká.
     const finishMs = Math.max(0, ...this.active.map((t) => t.finish()));
     if (this.phase === 0 && this.def.then) {
@@ -210,6 +214,12 @@ export class DragTask extends Task<DragTaskDef> {
     }
     this.finishMs = finishMs;
     this.complete();
+  }
+
+  /** Je všechno na místě? U `count` stačí, když jich je na cíli tolik, kolik se má. */
+  private get allPlaced(): boolean {
+    const placed = this.items.filter((i) => i.placed).length;
+    return this.def.count ? placed >= this.def.count : placed === this.items.length;
   }
 
   /** Druhá fáze: umyté nádobí jde z myčky sebrat a uklidit (skříňka se otevře, šuplík vysune). */
@@ -273,6 +283,7 @@ export class DragTask extends Task<DragTaskDef> {
   }
 
   getHint(): Hint | null {
+    if (this.done) return null;
     const next = this.items.find((i) => !i.placed);
     if (!next) return null;
     const spot = this.spotOf(this.goal(next));
@@ -306,6 +317,7 @@ export class DragTask extends Task<DragTaskDef> {
       blocked: this.blocked,
       phase: this.phase,
       finishMs: this.finishMs,
+      count: this.def.count ?? null,
       items: this.items.map((s) => ({
         id: s.def.id,
         x: s.img.x,
