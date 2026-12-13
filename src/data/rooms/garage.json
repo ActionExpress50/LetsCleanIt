@@ -1,0 +1,89 @@
+{
+  "id": "garage",
+  "name": "Garáž",
+  "background": "#e4ecf3",
+  "floor": "#cfd4da",
+  "intro": { "text": "Autíčko se vrátilo z výletu celé od bláta a v garáži je zmatek. Pustíme se do toho?" },
+  "done": { "text": "Juchů! Auto se leskne, kolo je nafouknuté a nářadí visí na svém místě. Tady máš samolepku!" },
+  "decor": [
+    { "sprite": "radio", "x": 150, "y": 152 }
+  ],
+  "tasks": [
+    {
+      "id": "rinse",
+      "type": "hold",
+      "icon": "nozzle",
+      "voice": { "text": "Auto je celé od bláta! Vezmi hadici a podrž ji nad každým flekem, než se bláto opláchne." },
+      "ms": 1800,
+      "spots": [
+        { "id": "mud_front", "sprite": "mud_a", "x": 262, "y": 600, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
+        { "id": "mud_roof",  "sprite": "mud_b", "x": 420, "y": 518, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
+        { "id": "mud_back",  "sprite": "mud_c", "x": 585, "y": 600, "w": 140, "h": 100, "fill": "clear", "depth": 17 }
+      ],
+      "tool": { "sprite": "nozzle", "x": 70, "y": 432, "origin": [0.02, 0.41] },
+      "hose": { "x": 90, "y": 362, "dx": 102, "dy": -3 }
+    },
+    {
+      "id": "car",
+      "type": "scrub",
+      "icon": "car_icon",
+      "after": ["rinse"],
+      "voice": { "text": "Bláto je pryč! Teď auto vydrhni houbičkou, ať se krásně leskne." },
+      "object": {
+        "sprite": "car", "x": 420, "y": 560, "w": 520, "h": 230,
+        "area": { "cx": 0.5, "cy": 0.5, "rx": 0.42, "ry": 0.3 }
+      },
+      "dirt": "roaddirt",
+      "dirtFlat": 0.6,
+      "tool": { "sprite": "sponge", "x": 110, "y": 742, "scale": 0.6 },
+      "threshold": 0.9,
+      "brushRadius": 30,
+      "dirtSpots": 12,
+      "passes": 2
+    },
+    {
+      "id": "pump",
+      "type": "hold",
+      "icon": "tire_full",
+      "voice": { "text": "Kolo má splasklé pneumatiky. Podrž pumpičku a nafoukni je!" },
+      "ms": 4500,
+      "spots": [
+        { "id": "front", "sprite": "tire_flat", "x": 810, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full" },
+        { "id": "back",  "sprite": "tire_flat", "x": 990, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full" }
+      ],
+      "control": { "sprite": "pump", "x": 1150, "y": 566, "w": 90, "h": 190, "part": "pump_handle", "anim": "pump" }
+    },
+    {
+      "id": "tools",
+      "type": "sort",
+      "icon": "tool_hammer",
+      "voice": { "text": "Nářadí se válí po zemi. Pověs každé na desku tam, kde je jeho obrys!" },
+      "targets": [
+        { "id": "hammer",      "sprite": "outline_hammer",      "x": 870,  "y": 262, "w": 90, "h": 170, "slots": [{ "x": 870,  "y": 262, "scale": 1 }] },
+        { "id": "screwdriver", "sprite": "outline_screwdriver", "x": 960,  "y": 262, "w": 90, "h": 170, "slots": [{ "x": 960,  "y": 262, "scale": 1 }] },
+        { "id": "wrench",      "sprite": "outline_wrench",      "x": 1050, "y": 262, "w": 90, "h": 170, "slots": [{ "x": 1050, "y": 262, "scale": 1 }] },
+        { "id": "pliers",      "sprite": "outline_pliers",      "x": 1145, "y": 262, "w": 90, "h": 170, "slots": [{ "x": 1145, "y": 262, "scale": 1 }] }
+      ],
+      "items": [
+        { "id": "hammer",      "sprite": "tool_hammer",      "x": 250,  "y": 748, "target": "hammer",      "scale": 0.75, "angle": 75 },
+        { "id": "screwdriver", "sprite": "tool_screwdriver", "x": 470,  "y": 752, "target": "screwdriver", "scale": 0.75, "angle": -80 },
+        { "id": "wrench",      "sprite": "tool_wrench",      "x": 860,  "y": 728, "target": "wrench",      "scale": 0.75, "angle": 60 },
+        { "id": "pliers",      "sprite": "tool_pliers",      "x": 1060, "y": 736, "target": "pliers",      "scale": 0.75, "angle": -70 }
+      ]
+    },
+    {
+      "id": "sweep",
+      "type": "cover",
+      "icon": "broom_icon",
+      "after": ["tools"],
+      "voice": { "text": "Na zemi jsou piliny a prach. Vezmi koště a zameť!" },
+      "object": { "sprite": "garage_mess", "x": 950, "y": 728, "w": 440, "h": 116 },
+      "tool": { "sprite": "broom", "x": 1240, "y": 772, "origin": [0.5, 0.97] },
+      "threshold": 0.85,
+      "brushRadius": 46,
+      "crumbs": 8,
+      "style": "broom"
+    }
+  ],
+  "reward": "sticker_garage"
+}

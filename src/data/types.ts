@@ -257,14 +257,15 @@ export interface WashTaskDef extends Omit<ScrubTaskDef, 'type' | 'tool'> {
 /**
  * Místo, které se při `hold` plní (vana, kolo, kytka).
  *  - `level`: hladina stoupá zdola (obrázek se odkrývá od spodku), `done` = hladina s pěnou,
- *  - `fade`: přes obrázek se postupně objeví `done` (splasklé kolo → nafouknuté, svadlá kytka → rozkvetlá).
+ *  - `fade`: přes obrázek se postupně objeví `done` (splasklé kolo → nafouknuté, svadlá kytka → rozkvetlá),
+ *  - `clear`: obrázek postupně zmizí (bláto z auta se opláchne).
  * `from` = s jakou velikostí místo začíná (kytka roste do 1). `w`, `h` = kam míří nástroj.
  */
 export interface HoldSpot extends Placed {
   id: string;
   w: number;
   h: number;
-  fill: 'level' | 'fade';
+  fill: 'level' | 'fade' | 'clear';
   done?: string;
   from?: number;
   /** vrstva (vana: voda je za přední stěnou vany) */
@@ -298,6 +299,11 @@ export interface HoldTaskDef extends TaskBase {
   stream?: Placed;
   /** co z nástroje padá: `water` (výchozí, bublinky a kapky) nebo `powder` (prášek na praní) */
   pour?: 'water' | 'powder';
+  /**
+   * Nástroj je na hadici: vede z navijáku (`x`, `y`) k přípojce na nástroji, která leží
+   * `dx`, `dy` px od bodu nástroje (`origin`, ústí hubice) v nenatočeném obrázku.
+   */
+  hose?: { x: number; y: number; dx: number; dy: number };
 }
 
 /** Typy, které ještě nemají implementaci – data už je ale mohou popsat. */

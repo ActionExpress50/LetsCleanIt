@@ -39,7 +39,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 |---|---|
 | `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta a stav hlasu |
 | `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
-| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`livingroom` = obývák, `bathroom` = koupelna, `kidsroom` = dětský pokoj, `laundry` = prádelna) |
+| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`livingroom` = obývák, `bathroom` = koupelna, `kidsroom` = dětský pokoj, `laundry` = prádelna, `garage` = garáž) |
 | `?mute` | bez zvuku a hlasu |
 | `?voice` | zapne mluvené komentáře – zatím jsou ve výchozím stavu utlumené, hrají jen zvukové efekty |
 | `?seed=42` | nepořádek pokaždé na stejném místě |
@@ -65,7 +65,7 @@ Unit testy (Vitest): postup a ukládání, měření umytí a vysátí, validace
 npm run test:e2e
 ```
 
-E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák, koupelnu, dětský pokoj i prádelnu jen „prstem“
+E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák, koupelnu, dětský pokoj, prádelnu i garáž jen „prstem“
 (tažení, drhnutí, vysávání), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
 uložení postupu po znovuotevření, offline režim a manifest.
 
@@ -86,13 +86,14 @@ src/
     rooms/bathroom.json úkoly koupelny
     rooms/kidsroom.json úkoly dětského pokoje
     rooms/laundry.json úkoly prádelny
+    rooms/garage.json úkoly garáže
     types.ts          datový model
   tasks/              ← herní mechaniky, znovupoužitelné
     Task.ts           společný základ (nápověda, dokončení)
     DragTask.ts       drag + sort + sequence (přetahování na cíl / do více cílů / popořadě)
     ScrubTask.ts      scrub (drhnutí špíny, utírání prachu)
-    CoverTask.ts      cover (přejet celou plochu: vysávání koberce, žehlení)
-    HoldTask.ts       hold (podrž prst, něco se plní: vana, kolo, konev)
+    CoverTask.ts      cover (přejet celou plochu: vysávání koberce, žehlení, zametání)
+    HoldTask.ts       hold (podrž prst, něco se plní nebo zmizí: vana, kolo, bláto pod hadicí)
     tool.ts           nástroj, se kterým se pracuje (houbička, prachovka, vysavač)
     registry.ts       typ z JSONu → komponenta
   scenes/             Boot → Title → Map → Room

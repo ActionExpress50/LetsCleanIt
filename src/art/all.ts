@@ -5,6 +5,7 @@ import { LIVINGROOM_ART } from './livingroom';
 import { BATHROOM_ART } from './bathroom';
 import { KIDSROOM_ART } from './kidsroom';
 import { LAUNDRY_ART } from './laundry';
+import { GARAGE_ART } from './garage';
 import type { ArtDef } from './types';
 
 /**
@@ -19,4 +20,5 @@ export const ART: Record<string, ArtDef> = {
   ...BATHROOM_ART,
   ...KIDSROOM_ART,
   ...LAUNDRY_ART,
+  ...GARAGE_ART,
 };

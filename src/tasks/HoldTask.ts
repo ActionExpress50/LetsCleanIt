@@ -40,13 +40,15 @@ export class HoldTask extends Task<HoldTaskDef> {
   /** kde je teď bod nástroje (konev): nad kterým místem se lije */
   private toolAt: { x: number; y: number } | null = null;
   private lastFx = 0;
+  /** hadice od navijáku k hubici */
+  private hose: Phaser.GameObjects.Graphics | null = null;
 
   create(): void {
     const { def, scene } = this;
     for (const s of def.spots) {
       const depth = s.depth ?? 14;
       const img = scene.add.image(s.x, s.y, s.sprite).setDepth(depth).setScale(s.from ?? 1).setName(s.id);
-      const over = s.fill === 'fade' && s.done
+      const over = s.fill !== 'level' && s.done
         ? scene.add.image(s.x, s.y, s.done).setDepth(depth + 0.1).setAlpha(0).setScale(s.from ?? 1)
         : null;
       const st: SpotState = { def: s, img, over, progress: 0, done: false };
@@ -78,6 +80,11 @@ export class HoldTask extends Task<HoldTaskDef> {
           this.tool?.nudge();
         });
       }
+    }
+
+    if (def.hose && this.tool) {
+      this.hose = scene.add.graphics();
+      this.drawHose();
     }
 
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
@@ -150,7 +157,29 @@ export class HoldTask extends Task<HoldTaskDef> {
     this.partTween = this.scene.tweens.add({ targets: part, angle: on ? 90 : 0, duration: 180, ease: 'Back.easeOut' });
   }
 
+  /** Hadice: prověšená křivka od navijáku k přípojce na hubici (sleduje nástroj i když se vrací). */
+  private drawHose(): void {
+    const h = this.def.hose!;
+    const img = this.tool!.img;
+    const a = Phaser.Math.DegToRad(img.angle);
+    const k = img.scaleX;
+    const ex = img.x + (h.dx * Math.cos(a) - h.dy * Math.sin(a)) * k;
+    const ey = img.y + (h.dx * Math.sin(a) + h.dy * Math.cos(a)) * k;
+    const sag = Math.max(ey, h.y) + 60 + Math.abs(ex - h.x) * 0.15;
+    const curve = new Phaser.Curves.QuadraticBezier(
+      new Phaser.Math.Vector2(h.x, h.y),
+      new Phaser.Math.Vector2((h.x + ex) / 2, sag),
+      new Phaser.Math.Vector2(ex, ey),
+    );
+    const pts = curve.getPoints(28);
+    this.hose!.clear().setDepth(img.depth - 0.5);
+    this.hose!.lineStyle(16, 0x5b3a29, 1).strokePoints(pts);
+    this.hose!.lineStyle(10, 0x4caf50, 1).strokePoints(pts);
+    this.hose!.lineStyle(3, 0x9be29a, 0.8).strokePoints(pts.map((p) => new Phaser.Math.Vector2(p.x - 2, p.y - 3)));
+  }
+
   private tick(_time: number, delta: number): void {
+    if (this.hose) this.drawHose();
     if (this.done) return;
     // pojistka při zrychleném čase a sekání: jeden snímek naplní nejvýš 1/10
     const step = Math.min(delta, 100) / this.def.ms;
@@ -212,6 +241,11 @@ export class HoldTask extends Task<HoldTaskDef> {
       s.img.setCrop(0, h - visible, s.img.width, visible).setVisible(visible > 0);
       return;
     }
+    if (s.def.fill === 'clear') {
+      s.img.setAlpha(1 - p);
+      s.over?.setAlpha(p);
+      return;
+    }
     const scale = (s.def.from ?? 1) + (1 - (s.def.from ?? 1)) * p;
     s.img.setScale(scale);
     s.over?.setScale(scale).setAlpha(p);
@@ -223,6 +257,7 @@ export class HoldTask extends Task<HoldTaskDef> {
     s.progress = 1;
     this.render(s);
     if (s.def.fill === 'level' && s.def.done) s.img.setTexture(s.def.done).setCrop();
+    if (s.def.fill === 'clear') s.img.setVisible(false);
     if (s.over) {
       s.img.setVisible(false);
       s.over.setAlpha(1);
