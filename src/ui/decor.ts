@@ -6,6 +6,7 @@ import { Toilet } from './Toilet';
 import { NightLamp } from './NightLamp';
 import { CatBasket } from './CatBasket';
 import { Radio } from './Radio';
+import { BirdHouse } from './BirdHouse';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
@@ -33,5 +34,9 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   /** rádio na poličce v garáži, na ťuknutí zahraje písničku; x, y = střed rádia */
   radio: (scene, d) => {
     scene.data.set('radio', new Radio(scene, d.x, d.y));
+  },
+  /** ptačí budka v zahradě, na ťuknutí vylétne ptáček; x, y = střed budky */
+  birdhouse: (scene, d) => {
+    scene.data.set('birdhouse', new BirdHouse(scene, d.x, d.y));
   },
 };

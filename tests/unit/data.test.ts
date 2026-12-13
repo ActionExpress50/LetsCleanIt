@@ -130,6 +130,26 @@ describe('herní data', () => {
     expect(validateRoom(broken).some((e) => e.includes('hadice potřebuje'))).toBe(true);
   });
 
+  it('zahrada: konev (hold s nástrojem), sklizeň do dvou nádob, listí hráběmi, králíček počítá mrkvičky', () => {
+    const types = ROOMS.garden.tasks.map((t) => t.type);
+    expect(types).toEqual(['hold', 'sort', 'cover', 'count']);
+    const rabbit = ROOMS.garden.tasks.find((t) => t.id === 'rabbit')!;
+    if (rabbit.type !== 'count') throw new Error('králíček má být count');
+    expect(rabbit.count).toBe(3);
+    expect(rabbit.items.length).toBeGreaterThan(rabbit.count!);
+    expect(rabbit.targets[0].behavior).toBe('eat');
+  });
+
+  it('validátor odhalí count bez čeho počítat', () => {
+    const broken = structuredClone(ROOMS.garden) as RoomDef;
+    const rabbit = broken.tasks.find((t) => t.type === 'count')!;
+    if (rabbit.type === 'count') rabbit.count = rabbit.items.length;
+    expect(validateRoom(broken).some((e) => e.includes('count potřebuje'))).toBe(true);
+    const drag = broken.tasks.find((t) => t.type === 'sort')!;
+    if (drag.type === 'sort') drag.count = 2;
+    expect(validateRoom(broken).some((e) => e.includes('count patří jen'))).toBe(true);
+  });
+
   it('validátor odhalí sequence s jediným krokem', () => {
     const broken = structuredClone(ROOMS.kidsroom) as RoomDef;
     const bed = broken.tasks.find((t) => t.type === 'sequence')!;

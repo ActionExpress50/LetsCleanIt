@@ -1,0 +1,76 @@
+{
+  "id": "garden",
+  "name": "Zahrada",
+  "background": "#bde6ff",
+  "floor": "#8fd17a",
+  "intro": { "text": "Poslední kousek! Na zahradě žíznií kytičky, dozrálo ovoce a králíček má hlad. Pomůžeš?" },
+  "done": { "text": "Zahrada je krásná! Kytičky kvetou a králíček je spokojený. Tady máš poslední samolepku!" },
+  "decor": [
+    { "sprite": "birdhouse", "x": 640, "y": 250 }
+  ],
+  "tasks": [
+    {
+      "id": "water",
+      "type": "hold",
+      "icon": "watering_can",
+      "voice": { "text": "Kytičky mají žízeň. Vezmi konvičku a podrž ji nad každou kytičkou, než rozkvete!" },
+      "ms": 2200,
+      "spots": [
+        { "id": "pink",   "sprite": "flower_pink_wilt",   "x": 760, "y": 452, "w": 110, "h": 160, "fill": "fade", "done": "flower_pink",   "from": 0.92, "depth": 4 },
+        { "id": "yellow", "sprite": "flower_yellow_wilt", "x": 860, "y": 452, "w": 110, "h": 160, "fill": "fade", "done": "flower_yellow", "from": 0.92, "depth": 4 },
+        { "id": "purple", "sprite": "flower_purple_wilt", "x": 960, "y": 452, "w": 110, "h": 160, "fill": "fade", "done": "flower_purple", "from": 0.92, "depth": 4 }
+      ],
+      "tool": { "sprite": "watering_can", "x": 650, "y": 612, "origin": [0.04, 0.12] }
+    },
+    {
+      "id": "harvest",
+      "type": "sort",
+      "icon": "apple",
+      "voice": { "text": "Dozrálo ovoce! Jablíčka natrhej do košíku a jahody dej do misky." },
+      "targets": [
+        { "id": "basket", "sprite": "apple_basket", "x": 190, "y": 640, "w": 170, "h": 120, "behavior": "box" },
+        { "id": "bowl",   "sprite": "berry_bowl",   "x": 470, "y": 682, "w": 150, "h": 90,  "behavior": "box" }
+      ],
+      "items": [
+        { "id": "apple1", "sprite": "apple",      "x": 120, "y": 180, "target": "basket" },
+        { "id": "apple2", "sprite": "apple",      "x": 215, "y": 122, "target": "basket" },
+        { "id": "apple3", "sprite": "apple",      "x": 285, "y": 215, "target": "basket" },
+        { "id": "apple4", "sprite": "apple",      "x": 160, "y": 285, "target": "basket" },
+        { "id": "berry1", "sprite": "strawberry", "x": 405, "y": 522, "target": "bowl" },
+        { "id": "berry2", "sprite": "strawberry", "x": 472, "y": 542, "target": "bowl" },
+        { "id": "berry3", "sprite": "strawberry", "x": 540, "y": 520, "target": "bowl" }
+      ]
+    },
+    {
+      "id": "leaves",
+      "type": "cover",
+      "icon": "rake_icon",
+      "voice": { "text": "Na trávníku je spousta listí. Vezmi hrábě a shrabej ho!" },
+      "object": { "sprite": "lawn", "x": 520, "y": 748, "w": 760, "h": 90 },
+      "tool": { "sprite": "rake", "x": 52, "y": 784, "origin": [0.5, 0.98] },
+      "threshold": 0.85,
+      "brushRadius": 44,
+      "crumbs": 10,
+      "crumbSprite": "leaves",
+      "style": "rake"
+    },
+    {
+      "id": "rabbit",
+      "type": "count",
+      "icon": "carrot",
+      "voice": { "text": "Králíček má hlad. Dej mu tři mrkvičky! Jedna, dvě, tři." },
+      "count": 3,
+      "targets": [
+        { "id": "rabbit", "sprite": "rabbit", "x": 1150, "y": 646, "w": 170, "h": 170, "behavior": "eat" }
+      ],
+      "items": [
+        { "id": "carrot1", "sprite": "carrot", "x": 905,  "y": 672, "target": "rabbit", "scale": 0.8, "angle": -10 },
+        { "id": "carrot2", "sprite": "carrot", "x": 935,  "y": 668, "target": "rabbit", "scale": 0.8, "angle": 4 },
+        { "id": "carrot3", "sprite": "carrot", "x": 965,  "y": 674, "target": "rabbit", "scale": 0.8, "angle": -4 },
+        { "id": "carrot4", "sprite": "carrot", "x": 995,  "y": 668, "target": "rabbit", "scale": 0.8, "angle": 8 },
+        { "id": "carrot5", "sprite": "carrot", "x": 1025, "y": 672, "target": "rabbit", "scale": 0.8, "angle": 12 }
+      ]
+    }
+  ],
+  "reward": "sticker_garden"
+}
