@@ -102,8 +102,7 @@ V levém menu **Zásady → Obsah aplikace**. Doporučené odpovědi (hra nic ne
 | **Vládní aplikace / Finanční funkce / Zdraví / Zprávy** | Ne / žádné / žádné / ne |
 
 Pokud se u zásad pro rodiny objeví dotaz na kontaktní e-mail nebo na to, zda hra cílí na děti: ano, cílí,
-je pro děti. Pokud chceš e-mail i na stránce se zásadami, doplň `contactEmail` v `app.config.json`
-(jinak stránka odkazuje na issues repa na GitHubu).
+je pro děti. Kontakt je `info@pulsearc.cz` (`contactEmail` v `app.config.json`, ukazuje se i na stránce se zásadami).
 
 ### 7. Uzavřený test (14 dní, 12 testerů)
 
@@ -145,7 +144,7 @@ Vyplň kdykoli před odesláním ke kontrole. Obrázky jsou ve složce projektu 
 | Snímky telefonu (2–8) | `screenshots/*.png` (1920×1080) |
 | Snímky tabletu 7″ a 10″ | stejné snímky (rozměr vyhovuje i tabletům) |
 | Kategorie | Hry → **Vzdělávací** (případně Nenáročné) |
-| Kontaktní e-mail | povinný, ukazuje se v obchodě |
+| Kontaktní e-mail | `info@pulsearc.cz` (povinný, ukazuje se v obchodě; stejný je v zásadách soukromí) |
 
 **Úplný popis** (max 4000 znaků):
 
