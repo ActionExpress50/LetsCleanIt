@@ -1,4 +1,4 @@
-# Malý pomocníček (LetsCleanIt)
+# Hrajeme si, uklízíme (LetsCleanIt)
 
 Dětská hra na tablet pro pětileté dítě: uklízí v místnostech domu a na zahradě.
 Bez čtení (obrázky + hlas), bez prohrávání, bez reklam, offline.

@@ -2,7 +2,7 @@
   "name": "lets-clean-it",
   "private": true,
   "version": "0.1.0",
-  "description": "Malý pomocníček – dětská hra o uklízení (PWA, Phaser 3)",
+  "description": "Hrajeme si, uklízíme – dětská hra o uklízení (PWA, Phaser 3)",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

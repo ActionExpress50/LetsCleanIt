@@ -138,7 +138,7 @@ Vyplň kdykoli před odesláním ke kontrole. Obrázky jsou ve složce projektu 
 
 | Pole | Co dát |
 |---|---|
-| Název (max 30 znaků) | jméno hry, může mít podtitul, např. `Jméno: uklízení pro děti` |
+| Název (max 30 znaků) | `Hrajeme si, uklízíme` (pod ikonou se ukáže kratší `Uklízíme`) |
 | Krátký popis (max 80) | `Uklízení domu a zahrady pro malé děti. Bez reklam, bez čtení, bez internetu.` |
 | Ikona 512×512 | `icon-512.png` |
 | Hlavní obrázek 1024×500 | `feature-graphic.png` |
