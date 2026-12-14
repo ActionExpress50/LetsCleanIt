@@ -1,13 +1,15 @@
-# Malý pomocníček (LetsCleanIt)
+# Hrajeme si, uklízíme (LetsCleanIt)
 
 Dětská hra na tablet pro pětileté dítě: uklízí v místnostech domu a na zahradě.
 Bez čtení (obrázky + hlas), bez prohrávání, bez reklam, offline.
 
-Koncept: [`docs/KONCEPT.md`](docs/KONCEPT.md) · Osnova a plán: [`docs/ROADMAP.md`](docs/ROADMAP.md) · Test v BlueStacks: [`docs/HANDOFF-BLUESTACKS.md`](docs/HANDOFF-BLUESTACKS.md)
+Koncept: [`docs/KONCEPT.md`](docs/KONCEPT.md) · Osnova a plán: [`docs/ROADMAP.md`](docs/ROADMAP.md) · Test v BlueStacks: [`docs/HANDOFF-BLUESTACKS.md`](docs/HANDOFF-BLUESTACKS.md) · **Google Play:** [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md)
+
+Jméno hry, ID aplikace a verze jsou v [`app.config.json`](app.config.json).
 
 ## Rychlý start
 
-Potřebuješ Node.js 22.
+Potřebuješ Node.js 24.
 
 ```bash
 npm install
@@ -30,6 +32,7 @@ Vite vypíše dvě adresy:
 | Produkční build lokálně | `npm run build`, pak `npm run preview` | ověření PWA a offline režimu |
 | **GitHub Pages** | automaticky po merge do `main` | hraní na tabletu odkudkoli, „Přidat na plochu“ |
 | Automatické testy | `npm run check` | vše najednou (typy, unit, build, e2e) |
+| **Android aplikace** | GitHub → Actions → Android build | AAB pro Google Play + APK pro BlueStacks, viz [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md) |
 
 ### Ladicí přepínače v URL
 

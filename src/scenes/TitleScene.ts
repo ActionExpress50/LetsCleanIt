@@ -4,6 +4,7 @@ import { iconButton } from '../ui/Button';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
 import { driftingClouds, mascotIdle } from '../ui/scenery';
 import { fadeIn } from '../ui/effects';
+import app from '../../app.config.json';
 
 /**
  * Úvodní obrazovka s jedním velkým tlačítkem ▶.
@@ -24,7 +25,7 @@ export class TitleScene extends Phaser.Scene {
     this.add.image(905, 664, 'cottage').setOrigin(0.5, 1).setScale(0.95);
 
     const title = this.add
-      .text(DESIGN_W / 2, 210, 'Malý pomocníček', {
+      .text(DESIGN_W / 2, 210, app.name, {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '84px',
         fontStyle: 'bold',
@@ -51,7 +52,8 @@ export class TitleScene extends Phaser.Scene {
 
     const play = iconButton(this, DESIGN_W / 2, DESIGN_H / 2 + 140, 'play', () => {
       unlockAudio();
-      if (this.sys.game.device.input.touch && !this.scale.isFullscreen) {
+      // V Android aplikaci je hra na celou obrazovku sama (MainActivity), prohlížeč o ni musí požádat.
+      if (import.meta.env.MODE !== 'android' && this.sys.game.device.input.touch && !this.scale.isFullscreen) {
         try {
           this.scale.startFullscreen();
         } catch {

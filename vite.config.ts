@@ -1,24 +1,55 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import type { Plugin } from 'vite';
+import { resolve } from 'node:path';
+import app from './app.config.json' with { type: 'json' };
+
+/**
+ * Doplní jméno hry (a kontakt) z app.config.json do HTML stránek: %APP_NAME%, %APP_CONTACT%.
+ * Jméno se tak mění na jediném místě.
+ */
+function appInfoHtml(): Plugin {
+  const repo = 'https://github.com/ActionExpress50/LetsCleanIt';
+  const contact = app.contactEmail
+    ? `<a href="mailto:${app.contactEmail}">${app.contactEmail}</a>`
+    : `<a href="${repo}/issues">${repo}/issues</a>`;
+  return {
+    name: 'app-info-html',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => html.replaceAll('%APP_NAME%', app.name).replaceAll('%APP_CONTACT%', contact),
+    },
+  };
+}
 
 // BASE_PATH nastavuje CI pro GitHub Pages (např. "/LetsCleanIt/"). Lokálně "/".
 const base = process.env.BASE_PATH ?? '/';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base,
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 2000, // Phaser je velký, to je v pořádku
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        // zásady ochrany soukromí pro Google Play (na Pages: …/LetsCleanIt/privacy.html)
+        privacy: resolve(import.meta.dirname, 'privacy.html'),
+      },
+    },
   },
   plugins: [
+    appInfoHtml(),
     VitePWA({
+      // Android aplikace (`--mode android`) má hru přibalenou, service worker nepotřebuje.
+      disable: mode === 'android',
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.svg'],
       manifest: {
-        name: 'Malý pomocníček',
-        short_name: 'Pomocníček',
-        description: 'Dětská hra o uklízení domu',
+        name: app.name,
+        short_name: app.shortName,
+        description: app.description,
         lang: 'cs',
         start_url: base,
         scope: base,
@@ -43,4 +74,4 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
   },
-});
+}));
