@@ -1,0 +1,89 @@
+# Android aplikace pro Google Play.
+# Ručně: Actions → „Android build“ → Run workflow. Výsledek je dole na stránce běhu v části Artifacts:
+#   - <jméno>-<verze>.aab  → nahrát do Google Play Console (podepsaný, pokud jsou nastavené secrets)
+#   - <jméno>-<verze>-test.apk → nainstalovat do BlueStacks nebo na tablet přetažením / otevřením
+# Podepisovací klíč je jen v GitHub Secrets, nikdy v repu (návod: docs/GOOGLE-PLAY.md).
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'app.config.json'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+      - run: npm test
+      - name: Build hry a kopie do Android projektu
+        run: npm run build:android
+
+      - name: Podepisovací klíč ze secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Klíč nalezen, AAB bude podepsaný."
+          else
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 není nastavený: AAB nebude podepsaný a Google Play ho nepřijme."
+          fi
+
+      - name: Gradle build (AAB pro Google Play + testovací APK)
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon bundleRelease assembleDebug -PversionCode=${{ github.run_number }}
+
+      - name: Pojmenování souborů
+        id: names
+        run: |
+          VERSION=$(node -p "require('./app.config.json').versionName")
+          BASE="letscleanit-$VERSION-build${{ github.run_number }}"
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/$BASE.aab"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/$BASE-test.apk"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Android build $VERSION (versionCode ${{ github.run_number }})"
+            if [ -n "$ANDROID_KEYSTORE_FILE" ]; then echo "- AAB je podepsaný, jde nahrát do Google Play."; else echo "- AAB **není podepsaný** (chybí secrets)."; fi
+            echo "- Soubory: v části Artifacts níže."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.base }}-google-play-aab
+          path: out/*.aab
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.base }}-test-apk
+          path: out/*-test.apk
+          retention-days: 30

@@ -1,0 +1,87 @@
+apply plugin: 'com.android.application'
+
+// Jméno, ID a verze hry jsou na jediném místě: app.config.json v kořeni repa.
+def appInfo = new groovy.json.JsonSlurper().parse(rootProject.file('../app.config.json'))
+
+// Číslo verze (versionCode) musí u každého nahrání do Google Play stoupnout.
+// CI ho bere z čísla běhu (-PversionCode=…), lokálně z app.config.json nebo 1.
+def appVersionCode = (project.findProperty('versionCode') ?: appInfo.versionCode ?: 1) as Integer
+
+// Podpis: klíč se do repa nikdy necommituje. Bere se z proměnných prostředí
+// (GitHub Actions secrets), nebo ze souboru android/keystore.properties (ignorovaný gitem).
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+def signingValue = { String env, String prop -> System.getenv(env) ?: keystoreProps.getProperty(prop) }
+def keystorePath = signingValue('ANDROID_KEYSTORE_FILE', 'storeFile')
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+android {
+    namespace = "io.github.actionexpress50.letscleanit"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId appInfo.appId
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode appVersionCode
+        versionName appInfo.versionName
+        // jméno pod ikonou (apostrof by Android bral jako chybu, proto escape)
+        def label = appInfo.name.replace("'", "\\'")
+        resValue "string", "app_name", label
+        resValue "string", "title_activity_main", label
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildFeatures {
+        resValues = true
+    }
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile rootProject.file(keystorePath)
+                storePassword signingValue('ANDROID_KEYSTORE_PASSWORD', 'storePassword')
+                keyAlias signingValue('ANDROID_KEY_ALIAS', 'keyAlias')
+                keyPassword signingValue('ANDROID_KEY_PASSWORD', 'keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Bez klíče vznikne nepodepsaný build (Google Play ho nepřijme, ale ověří se, že jde sestavit).
+            if (keystorePath) signingConfig signingConfigs.release
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
