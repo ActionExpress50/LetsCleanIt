@@ -40,6 +40,8 @@ const GAP = { min: 2000, max: 4000 } as const;
 export class TitleLife {
   /** Kolikrát která příhoda proběhla (testy). */
   readonly counts: Record<LifeEvent, number> = Object.fromEntries(LIFE_EVENTS.map((e) => [e, 0])) as Record<LifeEvent, number>;
+  /** Spouštět příhody samy od sebe (testy to vypnou, ať se dá počkat na klid). */
+  auto = true;
   private readonly busy = new Set<LifeEvent>();
   private last?: LifeEvent;
   private readonly windows: Phaser.GameObjects.Image[];
@@ -133,7 +135,7 @@ export class TitleLife {
   start(): void {
     const tick = (delay: number) =>
       this.scene.time.delayedCall(delay, () => {
-        this.fireRandom();
+        if (this.auto) this.fireRandom();
         tick(Phaser.Math.Between(GAP.min, GAP.max));
       });
     tick(1200);

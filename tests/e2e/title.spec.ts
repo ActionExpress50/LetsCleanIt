@@ -10,9 +10,11 @@ test('úvod žije: každá drobná příhoda proběhne bez chyb a ▶ dál fungu
 
   const counts = () =>
     page.evaluate(() => ({ ...(window.__pomocnicek!.game.scene.getScene('Title') as any).life.counts }));
-  // ruční spuštění všech příhod (některé už mohly běžet samy – pak se nespustí znovu)
+  // ruční spuštění všech příhod (některé už mohly běžet samy – pak se nespustí znovu);
+  // samovolné příhody vypnout, jinak by úvod nikdy nebyl v klidu
   await page.evaluate((events) => {
     const life = (window.__pomocnicek!.game.scene.getScene('Title') as any).life;
+    life.auto = false;
     for (const e of events) life.trigger(e);
   }, [...EVENTS]);
   const c = await counts();
