@@ -184,7 +184,7 @@ export class MapScene extends Phaser.Scene {
       .setAlpha(0.6);
     const lock = this.add.image(84, 12, 'lock').setScale(0.62);
     const sign = emojiText(this, -84, 14, '🚧', 30);
-    const card = this.add.container(490, 112, [bg, emoji, label, lock, sign]).setSize(220, 130).setName('attic');
+    const card = this.add.container(490, 100, [bg, emoji, label, lock, sign]).setSize(220, 130).setScale(0.92).setName('attic');
     card.setInteractive({ useHandCursor: true });
     card.on('pointerdown', () => {
       unlockAudio();
@@ -195,7 +195,11 @@ export class MapScene extends Phaser.Scene {
   }
 
   private stickerAlbum(): void {
-    const owned = HOUSE.rooms.map((r) => r.sticker);
+    // + prázdné místo navíc pro podkroví (zatím se nedá získat, #32)
+    const owned: { id: string; emoji: string; color: string }[] = [
+      ...HOUSE.rooms.map((r) => r.sticker),
+      ...(HOUSE.rooms.some((r) => r.id === 'attic') ? [] : [{ id: 'sticker_attic', emoji: '📦', color: '#e6d3b3' }]),
+    ];
     const gap = 90;
     const startX = DESIGN_W / 2 - ((owned.length - 1) * gap) / 2;
     const y = 730;

@@ -124,7 +124,7 @@ test('mapa: podkroví je zatím zamčené, hotová místnost má známku', async
   expect(await cards()).toEqual({ attic: true, kitchen: true, livingroom: false, stamped: null });
 
   // ťuknutí na podkroví nikam nevede, jen řekne, že se tu ještě staví
-  await tap(page, { x: 490, y: 112 });
+  await tap(page, { x: 490, y: 100 });
   await page.waitForTimeout(400);
   expect(await activeScenes(page)).toEqual(['Map']);
   expect(await page.evaluate(() => window.__pomocnicek!.voiceLog.at(-1))).toContain('staví');
