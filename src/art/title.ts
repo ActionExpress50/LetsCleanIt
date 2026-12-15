@@ -76,57 +76,85 @@ function windowLight(ctx: Ctx): void {
   });
 }
 
-/** Černá kočička spí stočená do klubíčka, ocásek kolem sebe. Malinko větší než by byla vedle dveří doopravdy. */
-export const CAT_K = 0.42;
-const CAT_W = 144;
-const CAT_H = 84;
+/**
+ * Černá kočička sedí vedle dveří a podřimuje (zavřená očka), ocásek kolem tlapek.
+ * Malinko větší, než by byla vedle dveří doopravdy.
+ */
+export const CAT_K = 0.36;
+const CAT_W = 104;
+const CAT_H = 126;
 const BLACK_CAT = '#3a3540';
+const CAT_SHADE = '#5a5363';
 const CAT_LINE = '#1f1b24';
 
-function sleepingCat(ctx: Ctx): void {
+function sittingCat(ctx: Ctx): void {
   const K = CAT_K;
   ctx.scale(K, K);
   /** Tloušťka čáry v pixelech na obrazovce → v jednotkách kresby. */
   const L = (px: number) => px / K;
-  const cx = 68;
+  const cx = 50;
   // stín
-  ellipse(ctx, cx, 72, 60, 9);
+  ellipse(ctx, cx + 6, 118, 44, 7);
   ctx.fillStyle = 'rgba(60,90,40,0.3)';
   ctx.fill();
-  // ocásek
+  // tělíčko (hruška)
+  ctx.beginPath();
+  ctx.moveTo(cx - 16, 52);
+  ctx.quadraticCurveTo(cx - 40, 96, cx - 28, 116);
+  ctx.lineTo(cx + 28, 116);
+  ctx.quadraticCurveTo(cx + 40, 96, cx + 16, 52);
+  ctx.closePath();
+  paint(ctx, rshade(ctx, CAT_SHADE, cx - 8, 78, 46, 0.45), { line: L(2.5), stroke: CAT_LINE });
+  // ocásek kolem tlapek
   const tail = () => {
     ctx.beginPath();
-    ctx.moveTo(cx + 46, 56);
-    ctx.quadraticCurveTo(cx + 60, 74, cx + 10, 72);
-    ctx.quadraticCurveTo(cx - 30, 72, cx - 40, 66);
+    ctx.moveTo(cx + 26, 108);
+    ctx.quadraticCurveTo(cx + 54, 104, cx + 46, 116);
+    ctx.quadraticCurveTo(cx + 30, 124, cx - 14, 118);
   };
   tail();
-  outline(ctx, 9 + L(5), CAT_LINE);
+  outline(ctx, 10 + L(5), CAT_LINE);
   tail();
-  outline(ctx, 9, BLACK_CAT);
-  // tělíčko
-  ellipse(ctx, cx + 6, 46, 50, 24);
-  paint(ctx, rshade(ctx, '#5a5363', cx + 2, 40, 54, 0.45), { line: L(2.5), stroke: CAT_LINE });
-  // hlavička položená na tlapkách
-  ellipse(ctx, cx - 26, 62, 14, 7);
-  paint(ctx, BLACK_CAT, { line: L(2), stroke: CAT_LINE });
-  for (const [ex, tip] of [[-50, -58], [-24, -22]] as const) {
-    poly(ctx, [[cx + ex - 4, 36], [cx + tip, 16], [cx + ex + 12, 30]], 2);
+  outline(ctx, 10, BLACK_CAT);
+  // přední tlapky
+  for (const x of [cx - 11, cx + 11]) {
+    ellipse(ctx, x, 114, 9, 7);
+    paint(ctx, BLACK_CAT, { line: L(2), stroke: CAT_LINE });
+  }
+  // uši
+  for (const s of [-1, 1]) {
+    poly(ctx, [[cx + s * 24, 32], [cx + s * 26, 4], [cx + s * 6, 20]], 3);
     paint(ctx, BLACK_CAT, { line: L(2.2), stroke: CAT_LINE });
-    poly(ctx, [[cx + ex, 33], [cx + tip + (tip < -40 ? 2 : -2), 22], [cx + ex + 8, 30]], 1);
+    poly(ctx, [[cx + s * 20, 26], [cx + s * 23, 12], [cx + s * 11, 21]], 1);
     paint(ctx, '#ff9fb8', { line: false });
   }
-  circle(ctx, cx - 34, 46, 20);
-  paint(ctx, rshade(ctx, '#5a5363', cx - 38, 40, 24, 0.45), { line: L(2.5), stroke: CAT_LINE });
-  // zavřená očička (světlá, ať jsou na černé vidět) a růžový čumáček
+  // hlavička
+  ellipse(ctx, cx, 40, 28, 25);
+  paint(ctx, rshade(ctx, CAT_SHADE, cx - 6, 32, 30, 0.45), { line: L(2.5), stroke: CAT_LINE });
+  // zavřená očka (světlá, ať jsou na černé vidět), čumáček a pusinka
   ctx.lineCap = 'round';
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.arc(cx - 34 + s * 8, 44, 5, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.arc(cx + s * 11, 38, 6, Math.PI * 0.15, Math.PI * 0.85);
     outline(ctx, L(1.6), '#e8e0f0');
   }
-  circle(ctx, cx - 34, 53, 3);
+  circle(ctx, cx, 48, 3.5);
   paint(ctx, '#ff9fb8', { line: false });
+  ctx.beginPath();
+  ctx.moveTo(cx, 51);
+  ctx.quadraticCurveTo(cx - 3, 57, cx - 7, 55);
+  ctx.moveTo(cx, 51);
+  ctx.quadraticCurveTo(cx + 3, 57, cx + 7, 55);
+  outline(ctx, L(1.2), '#e8e0f0');
+  // vousky
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + s * 12, 50);
+    ctx.lineTo(cx + s * 30, 47);
+    ctx.moveTo(cx + s * 12, 54);
+    ctx.lineTo(cx + s * 30, 56);
+    outline(ctx, L(0.9), 'rgba(232,224,240,0.8)');
+  }
 }
 
 /** Veverka vykukuje: hlavička s ušima a tlapky (vejde se za kmen, ~32 px). */
@@ -289,7 +317,7 @@ export const TITLE_ART: Record<string, ArtDef> = {
   cottage_door: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: door },
   cottage_doorway: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: doorway },
   window_light: { w: COTTAGE_WINDOW.w + 2 * PAD, h: BOX_TOP - COTTAGE_WINDOW.y + PAD, draw: windowLight },
-  cat_sleep: { w: Math.ceil(CAT_W * CAT_K), h: Math.ceil(CAT_H * CAT_K), draw: sleepingCat },
+  cat_sit: { w: Math.ceil(CAT_W * CAT_K), h: Math.ceil(CAT_H * CAT_K), draw: sittingCat },
   squirrel_peek: { w: 44, h: 48, draw: squirrel },
   bird_fly_up: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, true) },
   bird_fly_down: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, false) },

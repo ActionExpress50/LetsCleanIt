@@ -34,7 +34,7 @@ export type LifeEvent = (typeof LIFE_EVENTS)[number];
 const GAP = { min: 2000, max: 4000 } as const;
 
 /**
- * Úvodní obrazovka žije: kouří se z komína, před dveřmi spí kočička a občas se náhodně
+ * Úvodní obrazovka žije: kouří se z komína, vedle dveří podřimuje kočička a občas se náhodně
  * něco stane (ptáček, okno, dveře, déšť, jablíčko, veverka, lístek, sluníčko, zamávání).
  */
 export class TitleLife {
@@ -91,18 +91,18 @@ export class TitleLife {
       .setOrigin(PAD / (d.w + 2 * PAD), 0.5)
       .setScale(s);
 
-    // kočička spí před dveřmi
-    const cat = scene.add.image(COTTAGE.x - 2, 674, 'cat_sleep').setOrigin(0.5, 0.88);
-    scene.tweens.add({ targets: cat, scaleY: 0.93, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // kočička sedí vedle dveří a podřimuje (dýchá, létají z ní „Z“)
+    const cat = scene.add.image(COTTAGE.x + 41, 667, 'cat_sit').setOrigin(0.5, 0.95);
+    scene.tweens.add({ targets: cat, scaleY: 0.96, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     scene.time.addEvent({
       delay: 2600,
       loop: true,
       callback: () => {
-        const z = scene.add.image(cat.x - 16, cat.y - 22, 'cat_zzz').setScale(0.22).setAlpha(0);
+        const z = scene.add.image(cat.x + 10, cat.y - 42, 'cat_zzz').setScale(0.22).setAlpha(0);
         scene.tweens.add({ targets: z, alpha: 1, duration: 400 });
         scene.tweens.add({
           targets: z,
-          x: z.x - 14,
+          x: z.x + 14,
           y: z.y - 40,
           scale: 0.45,
           duration: 2200,
