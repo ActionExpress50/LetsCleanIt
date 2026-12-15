@@ -24,14 +24,18 @@ function roundButton(ctx: Ctx, cx: number, cy: number, r: number, color: string,
   gloss(ctx, cx - r * 0.38, cy - r * 0.5, r * 0.32, r * 0.14, 0.55, -0.6);
 }
 
-/** Pomocníček: veselá houbička. Pózy: mává / mrká / jásá. */
-function mascot(ctx: Ctx, pose: 'idle' | 'blink' | 'joy'): void {
+/** Pomocníček: veselá houbička. Pózy: stojí / mrká / jásá / mává (dvě polohy ruky). */
+function mascot(ctx: Ctx, pose: 'idle' | 'blink' | 'joy' | 'wave1' | 'wave2'): void {
   softShadow(ctx, 100, 214, 64, 12, 0.25);
   // ruce (za tělem)
   const arms: [number, number, number, number][] =
     pose === 'joy'
       ? [[44, 120, 22, 70], [156, 120, 178, 70]] // ruce nahoře, ruka celá v textuře (200 px)
-      : [[44, 122, 22, 82], [156, 126, 178, 160]];
+      : pose === 'wave1'
+        ? [[44, 122, 22, 82], [156, 118, 183, 84]] // pravá ruka nahoře, ven
+        : pose === 'wave2'
+          ? [[44, 122, 22, 82], [156, 118, 177, 56]] // pravá ruka nahoře, k hlavě
+          : [[44, 122, 22, 82], [156, 126, 178, 160]];
   for (const [x0, y0, x1, y1] of arms) {
     ctx.beginPath();
     ctx.moveTo(x0, y0);
@@ -352,6 +356,8 @@ export const UI: Record<string, ArtDef> = {
   mascot: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'idle') },
   mascot_blink: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'blink') },
   mascot_joy: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'joy') },
+  mascot_wave1: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'wave1') },
+  mascot_wave2: { w: 200, h: 224, draw: (ctx) => mascot(ctx, 'wave2') },
 
   /** Kbelík s pěnou (úvodní obrazovka). */
   bucket: { w: 190, h: 180, draw: (ctx) => {

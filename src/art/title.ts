@@ -1,0 +1,300 @@
+/**
+ * Drobnosti, které oživují úvodní obrazovku: ptáček, veverka, kočička, kytičky, déšť,
+ * světlo v okně a dveře chaloupky, obličej sluníčka.
+ * Rozměry chaloupky jsou v souřadnicích její textury (`cottage` v backdrops.ts).
+ */
+import { type Ctx, circle, clipped, darken, ellipse, face, gloss, outline, paint, poly, rrect, rshade, vshade } from './paint';
+import { heart } from './objects';
+import type { ArtDef } from './types';
+
+/** Dveře, okna a komín chaloupky (v její textuře 340×300). */
+export const COTTAGE_DOOR = { x: 146, y: 194, w: 52, h: 102 } as const;
+export const COTTAGE_WINDOWS = [60, 222] as const;
+export const COTTAGE_WINDOW = { y: 166, w: 62, h: 58 } as const;
+export const COTTAGE_CHIMNEY = { x: 245, y: 16 } as const;
+/** Okraj kolem dveří a oken v texturách (obrys přesahuje). */
+export const PAD = 4;
+/** Okno se kreslí jen nad truhlíkem (ten je přes spodek okna). */
+const BOX_TOP = 228;
+
+/** Sluníčko na pozadí (bg_outdoor). */
+export const SUN = { x: 1170, y: 100, r: 60 } as const;
+
+const ORANGE_CAT = '#ffb36b';
+const SQUIRREL = '#c8743a';
+const BIRD = '#5aa9e6';
+
+function door(ctx: Ctx): void {
+  const { w, h } = COTTAGE_DOOR;
+  ctx.translate(PAD, PAD);
+  rrect(ctx, 0, 0, w, h, 24);
+  paint(ctx, vshade(ctx, '#9c6435', 0, h, 0.2), { line: 5 });
+  circle(ctx, 40, 54, 5);
+  paint(ctx, '#ffd23f', { line: 2.5 });
+  heart(ctx, 26, 28, 8);
+  paint(ctx, '#ff8fb1', { line: false });
+}
+
+/** Za dveřmi: teplé světlo z předsíně. */
+function doorway(ctx: Ctx): void {
+  const { w, h } = COTTAGE_DOOR;
+  ctx.translate(PAD, PAD);
+  rrect(ctx, 0, 0, w, h, 24);
+  const g = ctx.createRadialGradient(w * 0.6, h * 0.55, 6, w * 0.6, h * 0.55, h * 0.7);
+  g.addColorStop(0, '#ffe7a3');
+  g.addColorStop(0.5, '#e0a35c');
+  g.addColorStop(1, '#6b4128');
+  paint(ctx, g, { line: 5 });
+}
+
+/** Rozsvícené okno (bez spodku, ten zakrývá truhlík s kytičkami). */
+function windowLight(ctx: Ctx): void {
+  const { y, w, h } = COTTAGE_WINDOW;
+  ctx.translate(PAD, PAD - y);
+  clipped(ctx, () => {
+    ctx.beginPath();
+    ctx.rect(-PAD, y - PAD, w + 2 * PAD, BOX_TOP - y + PAD);
+  }, () => {
+    rrect(ctx, 0, y, w, h, 8);
+    const g = ctx.createRadialGradient(w / 2, y + h / 2, 4, w / 2, y + h / 2, w * 0.7);
+    g.addColorStop(0, '#fff6c4');
+    g.addColorStop(1, '#ffc94d');
+    paint(ctx, g, { line: 5 });
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, y + 2);
+    ctx.lineTo(w / 2, y + h - 2);
+    ctx.moveTo(2, y + h / 2);
+    ctx.lineTo(w - 2, y + h / 2);
+    ctx.stroke();
+    gloss(ctx, 16, y + 12, 8, 4, 0.7);
+    // kytičky v truhlíku jsou přes spodek okna – nakreslit znovu
+    for (let k = 0; k < 4; k++) {
+      circle(ctx, 8 + k * 15, 226, 7);
+      paint(ctx, k % 2 ? '#ffd23f' : '#ff8fb1', { line: 2.5 });
+    }
+  });
+}
+
+/** Kočička spí stočená do klubíčka, ocásek kolem sebe. */
+function sleepingCat(ctx: Ctx): void {
+  const cx = 68;
+  // stín
+  ellipse(ctx, cx, 70, 58, 8);
+  ctx.fillStyle = 'rgba(60,90,40,0.25)';
+  ctx.fill();
+  // ocásek
+  ctx.beginPath();
+  ctx.moveTo(cx + 46, 56);
+  ctx.quadraticCurveTo(cx + 60, 74, cx + 10, 72);
+  ctx.quadraticCurveTo(cx - 30, 72, cx - 40, 66);
+  outline(ctx, 16);
+  ctx.beginPath();
+  ctx.moveTo(cx + 46, 56);
+  ctx.quadraticCurveTo(cx + 60, 74, cx + 10, 72);
+  ctx.quadraticCurveTo(cx - 30, 72, cx - 40, 66);
+  outline(ctx, 9, ORANGE_CAT);
+  // tělíčko
+  ellipse(ctx, cx + 6, 46, 50, 24);
+  paint(ctx, rshade(ctx, ORANGE_CAT, cx + 6, 46, 50, 0.2), { line: 4.5 });
+  for (const x of [cx - 4, cx + 14, cx + 32]) {
+    ctx.beginPath();
+    ctx.moveTo(x, 24);
+    ctx.quadraticCurveTo(x + 4, 33, x, 42);
+    outline(ctx, 3.5, darken(ORANGE_CAT, 0.25));
+  }
+  // hlavička položená na tlapkách
+  ellipse(ctx, cx - 28, 60, 12, 6);
+  paint(ctx, '#fff1e0', { line: 3 });
+  circle(ctx, cx - 34, 46, 20);
+  paint(ctx, rshade(ctx, ORANGE_CAT, cx - 34, 46, 20, 0.2), { line: 4 });
+  for (const [ex, tip] of [[-50, -58], [-24, -22]] as const) {
+    poly(ctx, [[cx + ex - 4, 36], [cx + tip, 18], [cx + ex + 12, 30]], 2);
+    paint(ctx, ORANGE_CAT, { line: 3.5 });
+  }
+  face(ctx, cx - 34, 46, 22, 'blink');
+}
+
+/** Veverka vykukuje: hlavička s ušima a tlapky (vejde se za kmen, ~32 px). */
+function squirrel(ctx: Ctx): void {
+  const cx = 22;
+  for (const s of [-1, 1]) {
+    poly(ctx, [[cx + s * 6, 14], [cx + s * 12, 0], [cx + s * 14, 16]], 2);
+    paint(ctx, SQUIRREL, { line: 3 });
+  }
+  circle(ctx, cx, 24, 14);
+  paint(ctx, rshade(ctx, SQUIRREL, cx, 24, 14, 0.2), { line: 3.5 });
+  ellipse(ctx, cx, 31, 8, 6);
+  paint(ctx, '#fff1e0', { line: false });
+  for (const s of [-1, 1]) {
+    circle(ctx, cx + s * 5.5, 21, 2.8);
+    ctx.fillStyle = '#3a2a20';
+    ctx.fill();
+    circle(ctx, cx + s * 5.5 - 1, 20, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+  circle(ctx, cx, 28, 2.2);
+  ctx.fillStyle = '#5b3a29';
+  ctx.fill();
+  for (const s of [-1, 1]) {
+    ellipse(ctx, cx + s * 7, 41, 5, 4);
+    paint(ctx, darken(SQUIRREL, 0.1), { line: 2.5 });
+  }
+}
+
+/** Letící ptáček (zobák vlevo). `up` = křídlo nahoře. */
+function flyingBird(ctx: Ctx, up: boolean): void {
+  // ocásek
+  poly(ctx, [[48, 30], [62, 22], [62, 36]], 2);
+  paint(ctx, darken(BIRD, 0.15), { line: 3 });
+  ellipse(ctx, 34, 32, 20, 15);
+  paint(ctx, rshade(ctx, BIRD, 30, 28, 20, 0.2), { line: 3.5 });
+  ellipse(ctx, 30, 38, 11, 7);
+  paint(ctx, '#e6f4ff', { line: false });
+  poly(ctx, [[16, 27], [6, 31], [16, 34]], 1);
+  paint(ctx, '#ff9a3c', { line: 2.5 });
+  circle(ctx, 23, 26, 3.2);
+  ctx.fillStyle = '#3a2a20';
+  ctx.fill();
+  circle(ctx, 22, 25, 1.1);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  // křídlo
+  ctx.beginPath();
+  if (up) {
+    ctx.moveTo(30, 28);
+    ctx.quadraticCurveTo(34, 2, 52, 4);
+    ctx.quadraticCurveTo(48, 22, 44, 30);
+  } else {
+    ctx.moveTo(30, 34);
+    ctx.quadraticCurveTo(36, 58, 52, 54);
+    ctx.quadraticCurveTo(48, 40, 44, 32);
+  }
+  ctx.closePath();
+  paint(ctx, darken(BIRD, 0.12), { line: 3 });
+}
+
+/** Sluníčko s obličejem: v klidu, nebo se usmívá. Kreslí celé kolečko (zakryje sluníčko v pozadí). */
+function sunFace(ctx: Ctx, smile: boolean): void {
+  const c = SUN.r + 6;
+  circle(ctx, c, c, SUN.r);
+  paint(ctx, rshade(ctx, '#ffd23f', c, c, SUN.r, 0.35), { line: 6, stroke: '#e0a800' });
+  if (smile) {
+    face(ctx, c, c - 4, 66, 'joy');
+    return;
+  }
+  // v klidu: očička a malá pusinka
+  for (const s of [-1, 1]) {
+    circle(ctx, c + s * 20, c - 4, 6);
+    ctx.fillStyle = '#5b3a29';
+    ctx.fill();
+    circle(ctx, c + s * 20 - 2, c - 6, 2.2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ellipse(ctx, c + s * 30, c + 10, 8, 5);
+    ctx.fillStyle = 'rgba(255,120,130,0.45)';
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(c, c + 6, 7, Math.PI * 0.25, Math.PI * 0.75);
+  outline(ctx, 4);
+}
+
+/** Kytička na stonku (kořen dole uprostřed), pět lístků kolem žlutého středu. */
+const FLOWER_COLORS = { p: '#ff8fb1', v: '#c77dff', w: '#ffffff' } as const;
+export const FLOWER_HEAD = { x: 24, y: 22, r: 15 } as const;
+/** Výška textury kytičky; stonek končí na y = 88 (kytička je posunutá o 2 px). */
+export const FLOWER_H = 96;
+export const FLOWER_ROOT = 88;
+
+function titleFlower(ctx: Ctx, color: string): void {
+  const { x, y, r } = FLOWER_HEAD;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + 4, y + 40, x, 86);
+  outline(ctx, 8, '#3f7f35');
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + 4, y + 40, x, 86);
+  outline(ctx, 4, '#5fae52');
+  ctx.beginPath();
+  ctx.ellipse(x + 11, 62, 10, 5, -0.5, 0, Math.PI * 2);
+  paint(ctx, '#5fae52', { line: 2.5 });
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    circle(ctx, x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72, r * 0.55);
+    paint(ctx, color, { line: 2.5 });
+  }
+  circle(ctx, x, y, r * 0.42);
+  paint(ctx, '#ffd23f', { line: 2.5 });
+}
+
+function petal(ctx: Ctx, color: string, x: number): void {
+  ctx.beginPath();
+  ctx.ellipse(x, 8, 8, 5.5, 0, 0, Math.PI * 2);
+  paint(ctx, color, { line: 2 });
+}
+
+/** Mráček, ze kterého prší (šedomodrý). */
+function rainCloud(ctx: Ctx): void {
+  const parts: [number, number, number][] = [[60, 76, 34], [104, 56, 44], [154, 64, 38], [190, 82, 28], [120, 86, 34], [40, 92, 22]];
+  const g = vshade(ctx, '#aebfd3', 20, 110, 0.15);
+  for (const [x, y, r] of parts) {
+    circle(ctx, x, y + 3, r + 2);
+    ctx.fillStyle = 'rgba(80,100,130,0.3)';
+    ctx.fill();
+  }
+  for (const [x, y, r] of parts) {
+    circle(ctx, x, y, r);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+}
+
+function raindrop(ctx: Ctx): void {
+  ctx.beginPath();
+  ctx.moveTo(7, 1);
+  ctx.quadraticCurveTo(13, 14, 7, 20);
+  ctx.quadraticCurveTo(1, 14, 7, 1);
+  ctx.closePath();
+  paint(ctx, '#4f9fe0', { line: false });
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  circle(ctx, 5.5, 13, 1.8);
+  ctx.fill();
+}
+
+const flowerFrames = Object.fromEntries(
+  Object.keys(FLOWER_COLORS).map((k, i) => [k, [i * 52, 0, 52, FLOWER_H]]),
+) as Record<string, [number, number, number, number]>;
+const petalFrames = Object.fromEntries(
+  Object.keys(FLOWER_COLORS).map((k, i) => [k, [i * 20, 0, 20, 16]]),
+) as Record<string, [number, number, number, number]>;
+
+export const TITLE_ART: Record<string, ArtDef> = {
+  cottage_door: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: door },
+  cottage_doorway: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: doorway },
+  window_light: { w: COTTAGE_WINDOW.w + 2 * PAD, h: BOX_TOP - COTTAGE_WINDOW.y + PAD, draw: windowLight },
+  cat_sleep: { w: 144, h: 84, draw: sleepingCat },
+  squirrel_peek: { w: 44, h: 48, draw: squirrel },
+  bird_fly_up: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, true) },
+  bird_fly_down: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, false) },
+  sun_face: { w: 2 * SUN.r + 12, h: 2 * SUN.r + 12, draw: (ctx) => sunFace(ctx, false) },
+  sun_smile: { w: 2 * SUN.r + 12, h: 2 * SUN.r + 12, draw: (ctx) => sunFace(ctx, true) },
+  title_flower: {
+    w: 52 * 3, h: FLOWER_H, frames: flowerFrames,
+    draw: (ctx) => Object.values(FLOWER_COLORS).forEach((c, i) => {
+      ctx.save();
+      ctx.translate(i * 52 + 2, 2);
+      titleFlower(ctx, c);
+      ctx.restore();
+    }),
+  },
+  petal: {
+    w: 20 * 3, h: 16, frames: petalFrames,
+    draw: (ctx) => Object.values(FLOWER_COLORS).forEach((c, i) => petal(ctx, c, i * 20 + 10)),
+  },
+  cloud_rain: { w: 240, h: 128, draw: rainCloud },
+  raindrop: { w: 14, h: 22, draw: raindrop },
+};

@@ -267,7 +267,33 @@ function flower(ctx: Ctx, x: number, y: number, r: number, color: string): void 
   ctx.fill();
 }
 
-function outdoor(ctx: Ctx): void {
+/**
+ * Venku ve třech vrstvách, aby se dalo schovat za strom (veverka) a nechat padat jablíčka do trávy:
+ * `back` = obloha, slunce, kopce (bg_outdoor), `tree` = jabloň bez jablíček, `front` = tráva, plot, kytičky.
+ * Náhodná čísla se odebírají ve stejném pořadí pro každou vrstvu, takže vrstvy k sobě sedí.
+ */
+export type OutdoorLayer = 'back' | 'tree' | 'front';
+/** Výřez textury jabloně a popředí v souřadnicích obrazovky. */
+export const OUTDOOR_TREE = { x: 1100, y: 155, w: 180, h: 500 } as const;
+export const OUTDOOR_FRONT_Y = 576;
+/** Kde visí jablíčka (sprity, ať můžou spadnout). */
+export const TREE_APPLES: readonly [number, number][] = [[1200, 300], [1240, 230], [1268, 340], [1180, 360]];
+
+function outdoor(ctx: Ctx, layer: OutdoorLayer): void {
+  const r = rand(4);
+  const skip = (n: number) => {
+    for (let i = 0; i < n; i++) r();
+  };
+  if (layer === 'tree') {
+    skip(4 * 7); // keříky na kopcích
+    outdoorTree(ctx, r);
+    return;
+  }
+  if (layer === 'front') {
+    skip(4 * 7 + 4 * 9);
+    outdoorFront(ctx, r);
+    return;
+  }
   const sky = ctx.createLinearGradient(0, 0, 0, 640);
   sky.addColorStop(0, '#6cc0f2');
   sky.addColorStop(1, '#dcf3ff');
@@ -294,7 +320,6 @@ function outdoor(ctx: Ctx): void {
   paint(ctx, rshade(ctx, '#ffd23f', 1170, 100, 60, 0.35), { line: 6, stroke: '#e0a800' });
 
   // vzdálené kopce
-  const r = rand(4);
   for (const [cx, cy, rx, ry, c] of [
     [200, 660, 420, 150, '#b6e3a0'],
     [760, 680, 520, 150, '#a8dc8c'],
@@ -311,7 +336,9 @@ function outdoor(ctx: Ctx): void {
     ctx.fillStyle = '#7fc46a';
     ctx.fill();
   }
+}
 
+function outdoorTree(ctx: Ctx, r: () => number): void {
   // strom vpravo (u zahrady)
   rrect(ctx, 1218, 380, 34, 270, 10);
   paint(ctx, vshade(ctx, '#9c6435', 380, 650, 0.2), { line: 6 });
@@ -319,11 +346,9 @@ function outdoor(ctx: Ctx): void {
     blob(ctx, x, y, rr, r, 9, 0.18);
     paint(ctx, rshade(ctx, '#5fae52', x, y, rr, 0.25), { line: 6 });
   }
-  for (const [x, y] of [[1200, 300], [1240, 230], [1268, 340], [1180, 360]] as const) {
-    circle(ctx, x, y, 9);
-    paint(ctx, rshade(ctx, '#e8574f', x, y, 9), { line: 3 });
-  }
+}
 
+function outdoorFront(ctx: Ctx, r: () => number): void {
   // tráva
   ctx.beginPath();
   ctx.moveTo(0, 640);
@@ -519,6 +544,14 @@ export const BACKDROPS: Record<string, ArtDef> = {
     circle(ctx, 9, 9, 5.5);
     paint(ctx, '#e8574f', { line: 3 });
   } },
-  bg_outdoor: { w: W, h: H, draw: outdoor },
+  bg_outdoor: { w: W, h: H, draw: (ctx) => outdoor(ctx, 'back') },
+  outdoor_tree: { w: OUTDOOR_TREE.w, h: OUTDOOR_TREE.h, draw: (ctx) => {
+    ctx.translate(-OUTDOOR_TREE.x, -OUTDOOR_TREE.y);
+    outdoor(ctx, 'tree');
+  } },
+  outdoor_front: { w: W, h: H - OUTDOOR_FRONT_Y, draw: (ctx) => {
+    ctx.translate(0, -OUTDOOR_FRONT_Y);
+    outdoor(ctx, 'front');
+  } },
   house: { w: 940, h: 640, draw: house },
 };
