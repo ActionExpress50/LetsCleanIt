@@ -77,7 +77,7 @@ function windowLight(ctx: Ctx): void {
 }
 
 /**
- * Černá kočička sedí vedle dveří a podřimuje (zavřená očka), ocásek kolem tlapek.
+ * Černá kočička sedí vedle dveří, kouká zelenýma očima a občas mrkne; ocásek kolem tlapek.
  * Malinko větší, než by byla vedle dveří doopravdy.
  */
 export const CAT_K = 0.36;
@@ -87,7 +87,7 @@ const BLACK_CAT = '#3a3540';
 const CAT_SHADE = '#5a5363';
 const CAT_LINE = '#1f1b24';
 
-function sittingCat(ctx: Ctx): void {
+function sittingCat(ctx: Ctx, blink: boolean): void {
   const K = CAT_K;
   ctx.scale(K, K);
   /** Tloušťka čáry v pixelech na obrazovce → v jednotkách kresby. */
@@ -131,12 +131,22 @@ function sittingCat(ctx: Ctx): void {
   // hlavička
   ellipse(ctx, cx, 40, 28, 25);
   paint(ctx, rshade(ctx, CAT_SHADE, cx - 6, 32, 30, 0.45), { line: L(2.5), stroke: CAT_LINE });
-  // zavřená očka (světlá, ať jsou na černé vidět), čumáček a pusinka
+  // zelená očka (při mrknutí světlé obloučky, ať jsou na černé vidět), čumáček a pusinka
   ctx.lineCap = 'round';
   for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(cx + s * 11, 38, 6, Math.PI * 0.15, Math.PI * 0.85);
-    outline(ctx, L(1.6), '#e8e0f0');
+    const ex = cx + s * 11;
+    if (blink) {
+      ctx.beginPath();
+      ctx.arc(ex, 38, 6, Math.PI * 0.15, Math.PI * 0.85);
+      outline(ctx, L(1.6), '#e8e0f0');
+      continue;
+    }
+    ellipse(ctx, ex, 38, 7.5, 8.5);
+    paint(ctx, rshade(ctx, '#b8e04a', ex, 38, 8.5, 0.25), { line: L(1.2), stroke: CAT_LINE });
+    ellipse(ctx, ex, 38.5, 2.6, 6.5);
+    paint(ctx, '#1a1620', { line: false });
+    circle(ctx, ex - 2.5, 35, 2.2);
+    paint(ctx, '#ffffff', { line: false });
   }
   circle(ctx, cx, 48, 3.5);
   paint(ctx, '#ff9fb8', { line: false });
@@ -317,7 +327,8 @@ export const TITLE_ART: Record<string, ArtDef> = {
   cottage_door: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: door },
   cottage_doorway: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: doorway },
   window_light: { w: COTTAGE_WINDOW.w + 2 * PAD, h: BOX_TOP - COTTAGE_WINDOW.y + PAD, draw: windowLight },
-  cat_sit: { w: Math.ceil(CAT_W * CAT_K), h: Math.ceil(CAT_H * CAT_K), draw: sittingCat },
+  cat_sit: { w: Math.ceil(CAT_W * CAT_K), h: Math.ceil(CAT_H * CAT_K), draw: (ctx) => sittingCat(ctx, false) },
+  cat_sit_blink: { w: Math.ceil(CAT_W * CAT_K), h: Math.ceil(CAT_H * CAT_K), draw: (ctx) => sittingCat(ctx, true) },
   squirrel_peek: { w: 44, h: 48, draw: squirrel },
   bird_fly_up: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, true) },
   bird_fly_down: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, false) },

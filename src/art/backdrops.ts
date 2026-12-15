@@ -385,7 +385,12 @@ function outdoorFront(ctx: Ctx, r: () => number): void {
   }
   const colors = ['#ff8fb1', '#ffffff', '#c77dff', '#ff6b6b', '#8fd3ff'];
   for (let i = 0; i < 22; i++) {
-    flower(ctx, 20 + r() * (W - 40), 664 + r() * 110, 6 + r() * 4, colors[i % colors.length]);
+    const x = 20 + r() * (W - 40);
+    const y = 664 + r() * 110;
+    const size = 6 + r() * 4;
+    // vedle dveří chaloupky na úvodu sedí kočička – kytička pod ní vypadala jako louže
+    if (x > 920 && x < 975 && y < 695) continue;
+    flower(ctx, x, y, size, colors[i % colors.length]);
   }
 }
 

@@ -34,7 +34,7 @@ export type LifeEvent = (typeof LIFE_EVENTS)[number];
 const GAP = { min: 2000, max: 4000 } as const;
 
 /**
- * Úvodní obrazovka žije: kouří se z komína, vedle dveří podřimuje kočička a občas se náhodně
+ * Úvodní obrazovka žije: kouří se z komína, vedle dveří sedí kočička a občas se náhodně
  * něco stane (ptáček, okno, dveře, déšť, jablíčko, veverka, lístek, sluníčko, zamávání).
  */
 export class TitleLife {
@@ -91,27 +91,15 @@ export class TitleLife {
       .setOrigin(PAD / (d.w + 2 * PAD), 0.5)
       .setScale(s);
 
-    // kočička sedí vedle dveří a podřimuje (dýchá, létají z ní „Z“)
+    // kočička sedí vedle dveří, dýchá a občas mrkne
     const cat = scene.add.image(COTTAGE.x + 44, 667, 'cat_sit').setOrigin(0.5, 0.87);
-    scene.tweens.add({ targets: cat, scaleY: 0.96, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    scene.time.addEvent({
-      delay: 2600,
-      loop: true,
-      callback: () => {
-        const z = scene.add.image(cat.x + 10, cat.y - 42, 'cat_zzz').setScale(0.22).setAlpha(0);
-        scene.tweens.add({ targets: z, alpha: 1, duration: 400 });
-        scene.tweens.add({
-          targets: z,
-          x: z.x + 14,
-          y: z.y - 40,
-          scale: 0.45,
-          duration: 2200,
-          ease: 'Sine.easeOut',
-          onComplete: () => z.destroy(),
-        });
-        scene.tweens.add({ targets: z, alpha: 0, delay: 1500, duration: 700 });
-      },
-    });
+    scene.tweens.add({ targets: cat, scaleY: 0.97, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const blink = () => {
+      cat.setTexture('cat_sit_blink');
+      scene.time.delayedCall(160, () => cat.setTexture('cat_sit'));
+      scene.time.delayedCall(Phaser.Math.Between(2500, 5500), blink);
+    };
+    scene.time.delayedCall(2000, blink);
 
     // sluníčko s obličejem (přes sluníčko v pozadí)
     this.sun = scene.add.image(SUN.x, SUN.y, 'sun_face').setDepth(OUTDOOR_DEPTH.back + 1); // pod mraky
