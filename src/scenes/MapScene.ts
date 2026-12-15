@@ -177,14 +177,15 @@ export class MapScene extends Phaser.Scene {
    */
   private atticCard(): void {
     const bg = this.add.image(0, 0, 'attic_card');
-    const emoji = emojiText(this, 0, -2, '📦', 46).setAlpha(0.35);
+    const emoji = emojiText(this, 0, -6, '📦', 44).setAlpha(0.35);
     const label = this.add
-      .text(0, 50, 'Podkroví', { fontFamily: 'system-ui, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#5b3a29' })
+      .text(0, 43, 'Podkroví', { fontFamily: 'system-ui, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#5b3a29' })
       .setOrigin(0.5)
       .setAlpha(0.6);
-    const lock = this.add.image(84, 12, 'lock').setScale(0.62);
-    const sign = emojiText(this, -84, 14, '🚧', 30);
-    const card = this.add.container(490, 100, [bg, emoji, label, lock, sign]).setSize(220, 130).setScale(0.92).setName('attic');
+    const lock = this.add.image(84, 4, 'lock').setScale(0.62);
+    const sign = emojiText(this, -84, 6, '🚧', 30);
+    // velikost a výška: nahoře i dole stejně daleko od okraje střechy
+    const card = this.add.container(490, 108, [bg, emoji, label, lock, sign]).setSize(220, 130).setScale(1.08).setName('attic');
     card.setInteractive({ useHandCursor: true });
     card.on('pointerdown', () => {
       unlockAudio();

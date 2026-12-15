@@ -467,7 +467,7 @@ function atticCard(ctx: Ctx): void {
   shape();
   paint(ctx, '#e9e4dc', { line: false });
   // okno do podkroví s trámy
-  const win = () => poly(ctx, [[26, 110], [26, 80], [120, 28], [214, 80], [214, 110]], 12);
+  const win = () => poly(ctx, [[26, 100], [26, 80], [120, 28], [214, 80], [214, 100]], 12);
   win();
   paint(ctx, '#cfc8be', { line: false });
   clipped(ctx, win, () => {
@@ -475,9 +475,9 @@ function atticCard(ctx: Ctx): void {
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(120, 28);
-    ctx.lineTo(120, 110);
-    ctx.moveTo(26, 94);
-    ctx.lineTo(214, 94);
+    ctx.lineTo(120, 100);
+    ctx.moveTo(26, 88);
+    ctx.lineTo(214, 88);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath();
