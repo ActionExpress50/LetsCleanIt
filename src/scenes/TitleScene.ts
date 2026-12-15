@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { unlockAudio } from '../core/audio';
 import { iconButton } from '../ui/Button';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
-import { driftingClouds, mascotIdle } from '../ui/scenery';
+import { driftingClouds, mascotIdle, outdoorBackdrop } from '../ui/scenery';
+import { COTTAGE, TitleLife } from '../ui/TitleLife';
 import { fadeIn } from '../ui/effects';
 import app from '../../app.config.json';
 
@@ -11,18 +12,21 @@ import app from '../../app.config.json';
  * Je potřeba kvůli prohlížečům: zvuk a celá obrazovka jdou zapnout až po dotyku.
  */
 export class TitleScene extends Phaser.Scene {
+  /** Náhodné drobné příhody v pozadí (ptáček, veverka, déšť…). */
+  life?: TitleLife;
+
   constructor() {
     super('Title');
   }
 
   create(): void {
-    this.add.image(0, 0, 'bg_outdoor').setOrigin(0, 0);
-    driftingClouds(this, [
+    const outdoor = outdoorBackdrop(this);
+    const clouds = driftingClouds(this, [
       [180, 120, 0.9],
       [560, 70, 0.6],
       [900, 170, 0.75],
     ]);
-    this.add.image(905, 664, 'cottage').setOrigin(0.5, 1).setScale(0.95);
+    this.add.image(COTTAGE.x, COTTAGE.y, 'cottage').setOrigin(0.5, 1).setScale(COTTAGE.scale);
 
     const title = this.add
       .text(DESIGN_W / 2, 210, app.name, {
@@ -34,7 +38,8 @@ export class TitleScene extends Phaser.Scene {
         strokeThickness: 14,
       })
       .setOrigin(0.5)
-      .setShadow(0, 6, 'rgba(91,58,41,0.3)', 6, true, true);
+      .setShadow(0, 6, 'rgba(91,58,41,0.3)', 6, true, true)
+      .setDepth(10);
     this.tweens.add({ targets: title, y: 200, angle: { from: -1.2, to: 1.2 }, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     // kbelík s pěnou, ze kterého stoupají bublinky
@@ -48,7 +53,9 @@ export class TitleScene extends Phaser.Scene {
       lifespan: 3200,
       frequency: 420,
     });
-    mascotIdle(this, 370, 590);
+    const mascot = mascotIdle(this, 370, 590);
+    this.life = new TitleLife(this, outdoor, clouds, mascot);
+    this.life.start();
 
     const play = iconButton(this, DESIGN_W / 2, DESIGN_H / 2 + 140, 'play', () => {
       unlockAudio();
@@ -62,7 +69,7 @@ export class TitleScene extends Phaser.Scene {
       }
       this.scene.start('Map');
     });
-    play.setName('play');
+    play.setName('play').setDepth(10);
     this.tweens.add({ targets: play, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     fadeIn(this);
   }

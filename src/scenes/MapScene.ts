@@ -4,7 +4,7 @@ import type { HouseRoom } from '../data/types';
 import { state } from '../core/state';
 import { sfx, speak, unlockAudio } from '../core/audio';
 import { bounce, emojiText, fadeIn, makeSticker } from '../ui/effects';
-import { driftingClouds } from '../ui/scenery';
+import { driftingClouds, outdoorBackdrop } from '../ui/scenery';
 import { playFinale } from '../ui/Finale';
 import { PHRASES } from '../data/voices';
 import { DESIGN_W } from '../core/validate';
@@ -24,7 +24,7 @@ export class MapScene extends Phaser.Scene {
   create(data?: { finale?: boolean }): void {
     this.finales = 0;
     this.finaleOpen = false;
-    this.add.image(0, 0, 'bg_outdoor').setOrigin(0, 0);
+    outdoorBackdrop(this);
     driftingClouds(this, [
       [1000, 260, 0.55],
       [300, 40, 0.45],
