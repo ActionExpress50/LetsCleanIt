@@ -86,6 +86,12 @@ test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', 
   expect(info.tasks.pan.done).toBe(true);
   await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
 
+  // domeček → mapa: na kartu kuchyně plácne známka
+  await tap(page, { x: 70, y: 66 });
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  const stamped = () => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).stamped);
+  await expect.poll(stamped).toBe('kitchen');
+
   // samolepka je uložená a přežije reload
   await page.reload();
   const progress = await page.evaluate(() => window.__pomocnicek!.state.progress);
@@ -93,6 +99,35 @@ test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', 
   expect(progress.stickers).toContain('sticker_kitchen');
   // a obývák se odemkl
   expect(await page.evaluate(() => window.__pomocnicek!.state.isUnlocked('livingroom'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('mapa: podkroví je zatím zamčené, hotová místnost má známku', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?mute');
+  await page.evaluate(() =>
+    localStorage.setItem('pomocnicek.progress.v1', JSON.stringify({
+      version: 1, completedRooms: ['kitchen'], stickers: ['sticker_kitchen'], plays: {}, settings: {},
+    })),
+  );
+  await page.reload();
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  const cards = () =>
+    page.evaluate(() => {
+      const map = window.__pomocnicek!.game.scene.getScene('Map') as any;
+      const stamp = (id: string) => Boolean(map.children.getByName(`room-${id}`).getByName('stamp'));
+      return { attic: Boolean(map.children.getByName('attic')), kitchen: stamp('kitchen'), livingroom: stamp('livingroom'), stamped: map.stamped };
+    });
+  // známka jen u uklizené kuchyně; při obyčejném návratu na mapu znovu nepřilétá
+  expect(await cards()).toEqual({ attic: true, kitchen: true, livingroom: false, stamped: null });
+
+  // ťuknutí na podkroví nikam nevede, jen řekne, že se tu ještě staví
+  await tap(page, { x: 490, y: 112 });
+  await page.waitForTimeout(400);
+  expect(await activeScenes(page)).toEqual(['Map']);
+  expect(await page.evaluate(() => window.__pomocnicek!.voiceLog.at(-1))).toContain('staví');
   expect(errors).toEqual([]);
 });
 

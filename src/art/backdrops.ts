@@ -439,22 +439,45 @@ function house(ctx: Ctx): void {
   });
   roof();
   outline(ctx, 8);
-  // kulaté okénko v podkroví
-  circle(ctx, 470, 92, 32);
-  paint(ctx, '#ffffff', { line: 7 });
-  circle(ctx, 470, 92, 22);
-  paint(ctx, rshade(ctx, '#8fd3ff', 470, 92, 22, 0.3), { line: 4 });
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(448, 92);
-  ctx.lineTo(492, 92);
-  ctx.moveTo(470, 70);
-  ctx.lineTo(470, 114);
-  ctx.stroke();
-  heart(ctx, 470, 92, 7);
-  paint(ctx, '#ff6b8a', { line: false });
+  // místo kulatého okénka je teď v podkroví karta „Podkroví“ (atticCard, MapScene)
   shine(ctx, 60, 146, 820, 5, 0.25);
+}
+
+/**
+ * Karta podkroví na mapě: tvar domečku (štít), aby seděla do střechy. Zatím jen
+ * „připravujeme“ – zamčená, šedá (místnost přijde později, issue #32).
+ * Textura 240×150, střed se klade na (490, 112) – pod hřeben střechy.
+ */
+function atticCard(ctx: Ctx): void {
+  const shape = (dx = 0, dy = 0) =>
+    poly(ctx, [[12 + dx, 136 + dy], [12 + dx, 72 + dy], [120 + dx, 12 + dy], [228 + dx, 72 + dy], [228 + dx, 136 + dy]], 16);
+  shape(4, 7);
+  ctx.fillStyle = 'rgba(91,58,41,0.2)';
+  ctx.fill();
+  shape();
+  paint(ctx, '#e9e4dc', { line: false });
+  // okno do podkroví s trámy
+  const win = () => poly(ctx, [[26, 110], [26, 80], [120, 28], [214, 80], [214, 110]], 12);
+  win();
+  paint(ctx, '#cfc8be', { line: false });
+  clipped(ctx, win, () => {
+    ctx.strokeStyle = 'rgba(91,58,41,0.12)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(120, 28);
+    ctx.lineTo(120, 110);
+    ctx.moveTo(26, 94);
+    ctx.lineTo(214, 94);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(78, 74, 34, 10, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  win();
+  outline(ctx, 3, 'rgba(91,58,41,0.35)');
+  shape();
+  outline(ctx, 6);
 }
 
 /** Malá chaloupka pro úvodní obrazovku: okna, dveře, truhlíky s kytkami. */
@@ -559,4 +582,5 @@ export const BACKDROPS: Record<string, ArtDef> = {
     outdoor(ctx, 'front');
   } },
   house: { w: 940, h: 640, draw: house },
+  attic_card: { w: 240, h: 150, draw: atticCard },
 };

@@ -3,7 +3,7 @@ import { HOUSE, ROOMS } from '../data/rooms';
 import type { HouseRoom } from '../data/types';
 import { state } from '../core/state';
 import { sfx, speak, unlockAudio } from '../core/audio';
-import { bounce, emojiText, fadeIn, makeSticker } from '../ui/effects';
+import { bounce, emojiText, fadeIn, makeSticker, sparkleBurst } from '../ui/effects';
 import { driftingClouds, outdoorBackdrop } from '../ui/scenery';
 import { playFinale } from '../ui/Finale';
 import { PHRASES } from '../data/voices';
@@ -11,8 +11,9 @@ import { DESIGN_W } from '../core/validate';
 
 const CARD_W = 250;
 const CARD_H = 200;
+const STAMP_SCALE = 0.78;
 
-/** Mapa domu: karty místností, zámky, hvězdičky za dokončené a album samolepek dole. */
+/** Mapa domu: karty místností, zámky, známky za dokončené, podkroví a album samolepek dole. */
 export class MapScene extends Phaser.Scene {
   constructor() {
     super('Map');
@@ -20,10 +21,16 @@ export class MapScene extends Phaser.Scene {
 
   /** Kolikrát se ukázala velká oslava (testy). */
   finales = 0;
+  /** Místnost, na kterou právě plácla nová známka (testy). */
+  stamped: string | null = null;
+  /** Místnost uklizená poprvé – její známka přiletí s animací. */
+  private stampRoom: string | null = null;
 
-  create(data?: { finale?: boolean }): void {
+  create(data?: { finale?: boolean; stamp?: string }): void {
     this.finales = 0;
     this.finaleOpen = false;
+    this.stamped = null;
+    this.stampRoom = data?.stamp ?? null;
     outdoorBackdrop(this);
     driftingClouds(this, [
       [1000, 260, 0.55],
@@ -50,6 +57,7 @@ export class MapScene extends Phaser.Scene {
       this.roomCard(room, 210 + col * (CARD_W + 30), 290 + row * (CARD_H + 30));
     });
     if (garden) this.roomCard(garden, 1110, 450, true);
+    this.atticCard();
 
     this.stickerAlbum();
 
@@ -63,7 +71,8 @@ export class MapScene extends Phaser.Scene {
       });
       this.tweens.add({ targets: cup, scale: 0.4, angle: { from: -4, to: 4 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       // právě se uklidila poslední místnost
-      if (data?.finale) this.time.delayedCall(500, () => this.finale());
+      // (až dopadne známka zahrady)
+      if (data?.finale) this.time.delayedCall(this.stampRoom ? 1500 : 500, () => this.finale());
     }
   }
 
@@ -106,7 +115,12 @@ export class MapScene extends Phaser.Scene {
       .setAlpha(unlocked ? 1 : 0.6);
     const parts: Phaser.GameObjects.GameObject[] = [bg, emoji, label];
     if (!unlocked) parts.push(this.add.image(w / 2 - 34, -CARD_H / 2 + 38, 'lock'));
-    if (completed) parts.push(this.add.image(w / 2 - 30, -CARD_H / 2 + 30, 'star').setScale(0.7));
+    let stamp: Phaser.GameObjects.Image | null = null;
+    if (completed) {
+      // známka za uklizenou místnost, nalepená nakřivo přes pravý horní roh
+      stamp = this.add.image(w / 2 - 24, -CARD_H / 2 + 34, 'stamp').setScale(STAMP_SCALE).setAngle(10).setName('stamp');
+      parts.push(stamp);
+    }
     if (unlocked && !hasContent) parts.push(emojiText(this, w / 2 - 34, -CARD_H / 2 + 34, '🚧', 40));
 
     const card = this.add.container(x, y, parts).setSize(w, CARD_H).setName(`room-${room.id}`);
@@ -129,10 +143,55 @@ export class MapScene extends Phaser.Scene {
       this.time.delayedCall(180, () => this.scene.start('Room', { roomId: room.id }));
     });
 
+    if (stamp && room.id === this.stampRoom) this.stampLanding(card, stamp, room.id);
+
     // Odemčenou, ještě nehranou místnost lehce rozhoupeme – "pojď sem".
     if (unlocked && hasContent && !completed) {
       this.tweens.add({ targets: card, scale: 1.04, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
+  }
+
+  /** Právě uklizená místnost: známka přiletí zvětšená a plácne na kartu. */
+  private stampLanding(card: Phaser.GameObjects.Container, stamp: Phaser.GameObjects.Image, roomId: string): void {
+    stamp.setScale(STAMP_SCALE * 2.6).setAlpha(0).setAngle(-14);
+    this.tweens.add({
+      targets: stamp,
+      scale: STAMP_SCALE,
+      alpha: 1,
+      angle: 10,
+      delay: 450,
+      duration: 340,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        sfx.stamp();
+        this.stamped = roomId;
+        bounce(this, card, 1.06);
+        sparkleBurst(this, card.x + stamp.x, card.y + stamp.y, 12);
+      },
+    });
+  }
+
+  /**
+   * Podkroví: zatím jen „připravujeme“ (místnost přijde až nakonec, issue #32). Karta sedí
+   * ve střeše místo kulatého okénka; ťuknutí s ní zatřese a řekne, že se tu ještě staví.
+   */
+  private atticCard(): void {
+    const bg = this.add.image(0, 0, 'attic_card');
+    const emoji = emojiText(this, 0, -2, '📦', 46).setAlpha(0.35);
+    const label = this.add
+      .text(0, 50, 'Podkroví', { fontFamily: 'system-ui, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#5b3a29' })
+      .setOrigin(0.5)
+      .setAlpha(0.6);
+    const lock = this.add.image(84, 12, 'lock').setScale(0.62);
+    const sign = emojiText(this, -84, 14, '🚧', 30);
+    const card = this.add.container(490, 112, [bg, emoji, label, lock, sign]).setSize(220, 130).setName('attic');
+    card.setInteractive({ useHandCursor: true });
+    card.on('pointerdown', () => {
+      unlockAudio();
+      sfx.locked();
+      this.tweens.add({ targets: card, angle: { from: -4, to: 4 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => card.setAngle(0) });
+      speak(PHRASES.underConstruction);
+    });
   }
 
   private stickerAlbum(): void {

@@ -97,7 +97,75 @@ function mascot(ctx: Ctx, pose: 'idle' | 'blink' | 'joy' | 'wave1' | 'wave2'): v
   }
 }
 
+/** Obrys poštovní známky: obdélník s vykousnutými zoubky (perforací) po celém okraji. */
+function perforated(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
+  const nx = Math.round(w / (r * 2.4));
+  const ny = Math.round(h / (r * 2.4));
+  const sx = w / nx;
+  const sy = h / ny;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  for (let i = 0; i < nx; i++) ctx.arc(x + (i + 0.5) * sx, y, r, Math.PI, 0, true);
+  ctx.lineTo(x + w, y);
+  for (let i = 0; i < ny; i++) ctx.arc(x + w, y + (i + 0.5) * sy, r, -Math.PI / 2, Math.PI / 2, true);
+  ctx.lineTo(x + w, y + h);
+  for (let i = nx - 1; i >= 0; i--) ctx.arc(x + (i + 0.5) * sx, y + h, r, 0, Math.PI, true);
+  ctx.lineTo(x, y + h);
+  for (let i = ny - 1; i >= 0; i--) ctx.arc(x, y + (i + 0.5) * sy, r, Math.PI / 2, -Math.PI / 2, true);
+  ctx.closePath();
+}
+
+/** Známka za uklizenou místnost: poštovní známka s usměvavou hvězdičkou a razítkem přes roh. */
+function stamp(ctx: Ctx): void {
+  const x = 10, y = 8, w = 92, h = 108;
+  ctx.save();
+  ctx.translate(3, 5);
+  perforated(ctx, x, y, w, h, 5);
+  ctx.fillStyle = 'rgba(91,58,41,0.22)';
+  ctx.fill();
+  ctx.restore();
+  perforated(ctx, x, y, w, h, 5);
+  paint(ctx, '#ffffff', { line: 4 });
+  // obrázek známky
+  const pic = () => rrect(ctx, x + 11, y + 11, w - 22, h - 22, 6);
+  pic();
+  paint(ctx, vshade(ctx, '#8fd3ff', y + 11, y + h - 11, 0.25), { line: 3 });
+  clipped(ctx, pic, () => {
+    // kopeček dole a pár třpytek na nebi
+    ctx.fillStyle = '#9be37a';
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h - 6, 52, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const [px, py, pr] of [[30, 30, 3], [84, 34, 2.5], [28, 70, 2], [86, 64, 2]] as const) {
+      star(ctx, px, py, pr * 2, pr * 0.8, 4);
+      ctx.fill();
+    }
+  });
+  star(ctx, x + w / 2, y + 52, 30, 14);
+  paint(ctx, rshade(ctx, GOLD, x + w / 2, y + 52, 30, 0.4), { line: 4 });
+  face(ctx, x + w / 2, y + 56, 22, 'happy');
+  gloss(ctx, x + w / 2 - 9, y + 38, 6, 3, 0.7, -0.7);
+  // razítko přes pravý dolní roh
+  ctx.save();
+  ctx.strokeStyle = 'rgba(70,60,150,0.5)';
+  ctx.lineWidth = 3;
+  circle(ctx, x + w - 16, y + h - 18, 15);
+  ctx.stroke();
+  circle(ctx, x + w - 16, y + h - 18, 9);
+  ctx.stroke();
+  for (let k = 0; k < 3; k++) {
+    const yy = y + h - 27 + k * 9;
+    ctx.beginPath();
+    ctx.moveTo(x + w - 66, yy);
+    for (let t = 0; t <= 4; t++) ctx.quadraticCurveTo(x + w - 62 + t * 7 - 3.5, yy + (t % 2 ? -4 : 4), x + w - 62 + t * 7, yy);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export const UI: Record<string, ArtDef> = {
+  stamp: { w: 112, h: 128, draw: stamp },
   star: { w: 84, h: 84, draw: (ctx) => {
     star(ctx, 42, 45, 37, 18);
     paint(ctx, rshade(ctx, GOLD, 42, 45, 37, 0.45), { line: 5 });
