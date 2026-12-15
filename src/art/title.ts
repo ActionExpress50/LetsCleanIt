@@ -20,7 +20,6 @@ const BOX_TOP = 228;
 /** Sluníčko na pozadí (bg_outdoor). */
 export const SUN = { x: 1170, y: 100, r: 60 } as const;
 
-const ORANGE_CAT = '#ffb36b';
 const SQUIRREL = '#c8743a';
 const BIRD = '#5aa9e6';
 
@@ -77,43 +76,57 @@ function windowLight(ctx: Ctx): void {
   });
 }
 
-/** Kočička spí stočená do klubíčka, ocásek kolem sebe. */
+/** Černá kočička spí stočená do klubíčka, ocásek kolem sebe. Malinko větší než by byla vedle dveří doopravdy. */
+export const CAT_K = 0.42;
+const CAT_W = 144;
+const CAT_H = 84;
+const BLACK_CAT = '#3a3540';
+const CAT_LINE = '#1f1b24';
+
 function sleepingCat(ctx: Ctx): void {
+  const K = CAT_K;
+  ctx.scale(K, K);
+  /** Tloušťka čáry v pixelech na obrazovce → v jednotkách kresby. */
+  const L = (px: number) => px / K;
   const cx = 68;
   // stín
-  ellipse(ctx, cx, 70, 58, 8);
-  ctx.fillStyle = 'rgba(60,90,40,0.25)';
+  ellipse(ctx, cx, 72, 60, 9);
+  ctx.fillStyle = 'rgba(60,90,40,0.3)';
   ctx.fill();
   // ocásek
-  ctx.beginPath();
-  ctx.moveTo(cx + 46, 56);
-  ctx.quadraticCurveTo(cx + 60, 74, cx + 10, 72);
-  ctx.quadraticCurveTo(cx - 30, 72, cx - 40, 66);
-  outline(ctx, 16);
-  ctx.beginPath();
-  ctx.moveTo(cx + 46, 56);
-  ctx.quadraticCurveTo(cx + 60, 74, cx + 10, 72);
-  ctx.quadraticCurveTo(cx - 30, 72, cx - 40, 66);
-  outline(ctx, 9, ORANGE_CAT);
+  const tail = () => {
+    ctx.beginPath();
+    ctx.moveTo(cx + 46, 56);
+    ctx.quadraticCurveTo(cx + 60, 74, cx + 10, 72);
+    ctx.quadraticCurveTo(cx - 30, 72, cx - 40, 66);
+  };
+  tail();
+  outline(ctx, 9 + L(5), CAT_LINE);
+  tail();
+  outline(ctx, 9, BLACK_CAT);
   // tělíčko
   ellipse(ctx, cx + 6, 46, 50, 24);
-  paint(ctx, rshade(ctx, ORANGE_CAT, cx + 6, 46, 50, 0.2), { line: 4.5 });
-  for (const x of [cx - 4, cx + 14, cx + 32]) {
-    ctx.beginPath();
-    ctx.moveTo(x, 24);
-    ctx.quadraticCurveTo(x + 4, 33, x, 42);
-    outline(ctx, 3.5, darken(ORANGE_CAT, 0.25));
-  }
+  paint(ctx, rshade(ctx, '#5a5363', cx + 2, 40, 54, 0.45), { line: L(2.5), stroke: CAT_LINE });
   // hlavička položená na tlapkách
-  ellipse(ctx, cx - 28, 60, 12, 6);
-  paint(ctx, '#fff1e0', { line: 3 });
-  circle(ctx, cx - 34, 46, 20);
-  paint(ctx, rshade(ctx, ORANGE_CAT, cx - 34, 46, 20, 0.2), { line: 4 });
+  ellipse(ctx, cx - 26, 62, 14, 7);
+  paint(ctx, BLACK_CAT, { line: L(2), stroke: CAT_LINE });
   for (const [ex, tip] of [[-50, -58], [-24, -22]] as const) {
-    poly(ctx, [[cx + ex - 4, 36], [cx + tip, 18], [cx + ex + 12, 30]], 2);
-    paint(ctx, ORANGE_CAT, { line: 3.5 });
+    poly(ctx, [[cx + ex - 4, 36], [cx + tip, 16], [cx + ex + 12, 30]], 2);
+    paint(ctx, BLACK_CAT, { line: L(2.2), stroke: CAT_LINE });
+    poly(ctx, [[cx + ex, 33], [cx + tip + (tip < -40 ? 2 : -2), 22], [cx + ex + 8, 30]], 1);
+    paint(ctx, '#ff9fb8', { line: false });
   }
-  face(ctx, cx - 34, 46, 22, 'blink');
+  circle(ctx, cx - 34, 46, 20);
+  paint(ctx, rshade(ctx, '#5a5363', cx - 38, 40, 24, 0.45), { line: L(2.5), stroke: CAT_LINE });
+  // zavřená očička (světlá, ať jsou na černé vidět) a růžový čumáček
+  ctx.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(cx - 34 + s * 8, 44, 5, Math.PI * 0.15, Math.PI * 0.85);
+    outline(ctx, L(1.6), '#e8e0f0');
+  }
+  circle(ctx, cx - 34, 53, 3);
+  paint(ctx, '#ff9fb8', { line: false });
 }
 
 /** Veverka vykukuje: hlavička s ušima a tlapky (vejde se za kmen, ~32 px). */
@@ -276,7 +289,7 @@ export const TITLE_ART: Record<string, ArtDef> = {
   cottage_door: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: door },
   cottage_doorway: { w: COTTAGE_DOOR.w + 2 * PAD, h: COTTAGE_DOOR.h + 2 * PAD, draw: doorway },
   window_light: { w: COTTAGE_WINDOW.w + 2 * PAD, h: BOX_TOP - COTTAGE_WINDOW.y + PAD, draw: windowLight },
-  cat_sleep: { w: 144, h: 84, draw: sleepingCat },
+  cat_sleep: { w: Math.ceil(CAT_W * CAT_K), h: Math.ceil(CAT_H * CAT_K), draw: sleepingCat },
   squirrel_peek: { w: 44, h: 48, draw: squirrel },
   bird_fly_up: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, true) },
   bird_fly_down: { w: 66, h: 60, draw: (ctx) => flyingBird(ctx, false) },

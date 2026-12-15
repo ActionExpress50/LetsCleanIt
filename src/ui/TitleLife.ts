@@ -51,6 +51,7 @@ export class TitleLife {
   private readonly flowers: Phaser.GameObjects.Image[];
   /** Jablíčka, která zrovna visí na stromě. */
   private readonly hanging: Set<Phaser.GameObjects.Image>;
+  private lastApple?: Phaser.GameObjects.Image;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -63,7 +64,8 @@ export class TitleLife {
 
     // kouř z komína
     const chimney = cot(COTTAGE_CHIMNEY.x, COTTAGE_CHIMNEY.y);
-    scene.add.particles(chimney.x, chimney.y, 'cloud', {
+    // za chaloupkou (pod ní), ať se obláček nepřekrývá s hranou komína a vychází z něj
+    const smoke = scene.add.particles(chimney.x, chimney.y + 4, 'cloud', {
       speedY: { min: -36, max: -22 },
       speedX: { min: 4, max: 14 },
       scale: { start: 0.06, end: 0.24 },
@@ -71,6 +73,7 @@ export class TitleLife {
       lifespan: 3200,
       frequency: 650,
     });
+    smoke.setDepth(-1); // chaloupka má hloubku 0
 
     // rozsvícená okna (zatím zhasnutá)
     this.windows = COTTAGE_WINDOWS.map((x) => {
@@ -89,19 +92,19 @@ export class TitleLife {
       .setScale(s);
 
     // kočička spí před dveřmi
-    const cat = scene.add.image(COTTAGE.x + 2, 694, 'cat_sleep').setOrigin(0.5, 0.9).setScale(0.95);
-    scene.tweens.add({ targets: cat, scaleY: 0.9, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const cat = scene.add.image(COTTAGE.x - 2, 674, 'cat_sleep').setOrigin(0.5, 0.88);
+    scene.tweens.add({ targets: cat, scaleY: 0.93, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     scene.time.addEvent({
       delay: 2600,
       loop: true,
       callback: () => {
-        const z = scene.add.image(cat.x - 36, cat.y - 40, 'cat_zzz').setScale(0.35).setAlpha(0);
+        const z = scene.add.image(cat.x - 16, cat.y - 22, 'cat_zzz').setScale(0.22).setAlpha(0);
         scene.tweens.add({ targets: z, alpha: 1, duration: 400 });
         scene.tweens.add({
           targets: z,
-          x: z.x - 26,
-          y: z.y - 60,
-          scale: 0.75,
+          x: z.x - 14,
+          y: z.y - 40,
+          scale: 0.45,
           duration: 2200,
           ease: 'Sine.easeOut',
           onComplete: () => z.destroy(),
@@ -287,7 +290,10 @@ export class TitleLife {
   private dropApple(done: () => void): boolean {
     const { scene } = this;
     if (!this.hanging.size) return false;
-    const a = Phaser.Utils.Array.GetRandom([...this.hanging]);
+    // pokaždé jiné než minule
+    const options = [...this.hanging].filter((x) => x !== this.lastApple);
+    const a = Phaser.Utils.Array.GetRandom(options.length ? options : [...this.hanging]);
+    this.lastApple = a;
     this.hanging.delete(a);
     const home = { x: a.x, y: a.y };
     const ground = Phaser.Math.Between(694, 730);
