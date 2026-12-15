@@ -92,7 +92,7 @@ export class TitleLife {
       .setScale(s);
 
     // kočička sedí vedle dveří a podřimuje (dýchá, létají z ní „Z“)
-    const cat = scene.add.image(COTTAGE.x + 41, 667, 'cat_sit').setOrigin(0.5, 0.95);
+    const cat = scene.add.image(COTTAGE.x + 44, 667, 'cat_sit').setOrigin(0.5, 0.87);
     scene.tweens.add({ targets: cat, scaleY: 0.96, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     scene.time.addEvent({
       delay: 2600,

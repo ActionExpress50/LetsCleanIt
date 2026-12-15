@@ -81,8 +81,8 @@ function windowLight(ctx: Ctx): void {
  * Malinko větší, než by byla vedle dveří doopravdy.
  */
 export const CAT_K = 0.36;
-const CAT_W = 104;
-const CAT_H = 126;
+const CAT_W = 116;
+const CAT_H = 136;
 const BLACK_CAT = '#3a3540';
 const CAT_SHADE = '#5a5363';
 const CAT_LINE = '#1f1b24';
