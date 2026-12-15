@@ -54,7 +54,8 @@ export class MapScene extends Phaser.Scene {
     indoor.forEach((room, i) => {
       const col = i % 3;
       const row = Math.floor(i / 3);
-      this.roomCard(room, 210 + col * (CARD_W + 30), 290 + row * (CARD_H + 30));
+      // horní řada kousek pod střechou, ať se karty nedotýkají jejího okraje
+      this.roomCard(room, 210 + col * (CARD_W + 30), 306 + row * (CARD_H + 22));
     });
     if (garden) this.roomCard(garden, 1110, 450, true);
     this.atticCard();
