@@ -64,13 +64,7 @@ export const MUG_RIM = 0.3;
 
 // ---------- vana ----------
 
-/** Obrys vnějšího okraje vany a otvoru (otvor je průhledný, je v něm vidět voda). */
-function tubRim(ctx: Ctx): void {
-  const o = BATHROOM.tubHole;
-  tubRimOuter(ctx);
-  rrect(ctx, o.x, o.y, o.w, o.h, 28);
-}
-
+/** Vnější okraj vany (otvor uprostřed je průhledný, je v něm vidět voda). */
 function tubRimOuter(ctx: Ctx): void {
   rrect(ctx, 6, 14, 508, 82, 40);
 }
@@ -132,12 +126,11 @@ function bathtub(ctx: Ctx): void {
   });
   heart(ctx, w / 2, 168, 14);
   paint(ctx, PINK, { line: 3 });
-  // okraj vany (prstenec kolem otvoru)
-  ctx.save();
-  tubRim(ctx);
+  // okraj vany: celá deska (otvor se z ní vyřízne níž), zakryje vnitřní půlky obrysů,
+  // takže kolem dokola zůstane jen tenký společný obrys
+  tubRimOuter(ctx);
   ctx.fillStyle = vshade(ctx, ENAMEL, 14, 96, 0.18);
-  ctx.fill('evenodd');
-  ctx.restore();
+  ctx.fill();
   // jemný stín pod okrajem (jen uprostřed, ke krajům se ztratí)
   const lip = ctx.createLinearGradient(40, 0, 480, 0);
   lip.addColorStop(0, 'rgba(138,160,180,0)');
@@ -689,9 +682,16 @@ function sink(ctx: Ctx, clean: boolean): void {
   bowl();
   ctx.fillStyle = vshade(ctx, ENAMEL, 62, 140, 0.16);
   ctx.fill();
+  // ozdobný proužek je zahnutý stejně jako přední okraj mísy (umyvadlo je kulaté)
   clipped(ctx, bowl, () => {
-    ctx.fillStyle = vshade(ctx, MINT, 96, 108, 0.2);
-    ctx.fillRect(0, 96, S.w, 10);
+    ctx.beginPath();
+    ctx.moveTo(0, 80);
+    ctx.quadraticCurveTo(cx, 136, S.w, 80);
+    ctx.lineTo(S.w, 92);
+    ctx.quadraticCurveTo(cx, 148, 0, 92);
+    ctx.closePath();
+    ctx.fillStyle = vshade(ctx, MINT, 100, 120, 0.2);
+    ctx.fill();
   });
   rim();
   ctx.fillStyle = vshade(ctx, ENAMEL, 26, 98, 0.12);
@@ -982,22 +982,59 @@ function toiletBrush(ctx: Ctx): void {
   }
 }
 
-/** Stojánek na štětku: kalíšek zepředu (štětka v něm stojí, tohle je jeho přední stěna). */
-function brushHolder(ctx: Ctx): void {
-  softShadow(ctx, 30, 58, 26, 4, 0.25);
-  ctx.beginPath();
-  ctx.moveTo(6, 10);
-  ctx.quadraticCurveTo(30, 18, 54, 10);
-  ctx.lineTo(50, 54);
-  ctx.quadraticCurveTo(30, 60, 10, 54);
-  ctx.closePath();
-  paint(ctx, hshade(ctx, '#ffffff', 6, 54, 0.15), { line: 4.5 });
-  ctx.fillStyle = 'rgba(255,143,177,0.8)';
-  for (const [x, y] of [[20, 30], [38, 38], [28, 46], [42, 24]] as const) {
-    circle(ctx, x, y, 3.5);
-    ctx.fill();
+/**
+ * Stojánek na štětku: kulatý kalíšek viděný trochu shora. `inside` = zadní stěna a tmavý
+ * vnitřek (za štětkou), jinak přední stěna s předním okrajem (před štětkou).
+ */
+export const HOLDER = { w: 64, h: 70, top: 14, rx: 26, ry: 8, bottom: 60 } as const;
+
+function brushHolder(ctx: Ctx, part: 'front' | 'inside'): void {
+  const { w, top, rx, ry, bottom } = HOLDER;
+  const cx = w / 2;
+  const brx = rx - 4;
+  if (part === 'inside') {
+    // otvor: tmavý vnitřek, zadní stěna je vidět nad předním okrajem
+    ellipse(ctx, cx, top, rx, ry);
+    const g = ctx.createLinearGradient(0, top - ry, 0, top + ry);
+    g.addColorStop(0, '#d8cfe6');
+    g.addColorStop(1, '#8f84a6');
+    paint(ctx, g, { line: 3.5 });
+    return;
   }
-  shine(ctx, 12, 18, 3, 26, 0.6);
+  softShadow(ctx, cx, bottom + 2, rx + 2, 5, 0.25);
+  // přední stěna: od přední půlky okraje dolů, dole oblé dno
+  const body = () => {
+    ctx.beginPath();
+    ctx.ellipse(cx, top, rx, ry, 0, Math.PI, 0, true);
+    ctx.lineTo(cx + brx, bottom);
+    ctx.ellipse(cx, bottom, brx, ry - 2, 0, 0, Math.PI);
+    ctx.closePath();
+  };
+  body();
+  paint(ctx, hshade(ctx, '#ffffff', cx - rx, cx + rx, 0.28), { line: 4 });
+  clipped(ctx, body, () => {
+    // puntíky se po kulaté stěně ke krajům zužují
+    ctx.fillStyle = 'rgba(255,143,177,0.85)';
+    for (const [x, y] of [[cx - 12, 30], [cx + 6, 38], [cx - 2, 50], [cx + 16, 26], [cx - 18, 46]] as const) {
+      const k = 1 - Math.abs(x - cx) / (rx + 6);
+      ellipse(ctx, x, y, 3.8 * k, 3.8);
+      ctx.fill();
+    }
+    // stín na pravé straně a odlesk vlevo
+    const g = ctx.createLinearGradient(cx + 6, 0, cx + rx, 0);
+    g.addColorStop(0, 'rgba(120,110,150,0)');
+    g.addColorStop(1, 'rgba(120,110,150,0.25)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx, 0, rx + 4, bottom + 10);
+  });
+  shine(ctx, cx - rx + 6, top + 8, 3.5, 34, 0.7);
+  // přední hrana okraje (tlustší, ať je vidět tloušťka stěny)
+  ctx.beginPath();
+  ctx.ellipse(cx, top, rx, ry, 0, 0, Math.PI);
+  outline(ctx, 4);
+  ctx.beginPath();
+  ctx.ellipse(cx, top + 1.5, rx - 3, ry - 2, 0, 0.15, Math.PI - 0.15);
+  outline(ctx, 2, 'rgba(255,255,255,0.9)');
 }
 
 /** Vír vody při spláchnutí (kruh, ve hře se zploští do mísy a točí se). */
@@ -1411,7 +1448,8 @@ export const BATHROOM_ART: Record<string, ArtDef> = {
   toilet_gel_none: { w: BATHROOM.toilet.w, h: TOILET_BOWL.h, draw: () => {} },
   toilet_cleaner: { w: 64, h: 112, draw: toiletCleaner },
   toilet_brush: { w: 44, h: 142, draw: toiletBrush },
-  brush_holder: { w: 60, h: 62, draw: brushHolder },
+  brush_holder: { w: HOLDER.w, h: HOLDER.h, draw: (ctx) => brushHolder(ctx, 'front') },
+  brush_holder_inside: { w: HOLDER.w, h: HOLDER.h, draw: (ctx) => brushHolder(ctx, 'inside') },
   toilet_swirl: { w: 80, h: 80, draw: toiletSwirl },
   toilet_icon: { w: 110, h: 110, draw: toiletIcon },
   sash_left: { w: BATH_WINDOW.w / 2, h: BATH_WINDOW.h, draw: (ctx) => sash(ctx, 'left') },

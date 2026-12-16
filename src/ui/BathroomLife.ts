@@ -279,14 +279,16 @@ export class Shampoos {
           y: home.y - 18,
           duration: 260,
           ease: 'Sine.easeOut',
-          // je nad vanou: odteď je za přední stěnou
-          onComplete: () => img.setDepth(4.5),
         },
         {
           y: landY + 30,
           x: home.x - 70,
           duration: 300,
           ease: 'Quad.easeIn',
+          // za přední stěnu jde, až je pod zadním okrajem (jinak by přes ni byl vidět okraj)
+          onUpdate: () => {
+            if (img.depth > 5 && img.y > landY + 8) img.setDepth(4.5);
+          },
           onComplete: () => {
             if (full) {
               sfx.drop();
@@ -318,7 +320,8 @@ export class Shampoos {
   }
 }
 
-/** Přední stěna stojánku na štětku (štětka v něm stojí, takže je před ní). */
+/** Stojánek na štětku: vnitřek za štětkou (30), přední stěna před ní (31). */
 export function addBrushHolder(scene: Phaser.Scene, x: number, y: number): void {
+  scene.add.image(x, y, 'brush_holder_inside').setDepth(29);
   scene.add.image(x, y, 'brush_holder').setDepth(31);
 }
