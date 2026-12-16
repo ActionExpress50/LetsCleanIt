@@ -322,6 +322,11 @@ export interface HoldControl extends Placed {
   w: number;
   h: number;
   part?: string;
+  /**
+   * Víc pohyblivých kusů (baterie: kohout s teplou a se studenou vodou). `dx`, `dy` = posun
+   * od středu ovládání, `dir` = kam se při `turn` otočí (1 po směru hodinek, -1 proti).
+   */
+  parts?: { sprite: string; dx: number; dy: number; dir?: number }[];
   anim?: 'turn' | 'pump';
 }
 
@@ -339,8 +344,11 @@ export interface HoldTaskDef extends TaskBase {
   tool?: ToolDef;
   /** proud vody z kohoutku, teče jen při držení (origin nahoře uprostřed = ústí kohoutku) */
   stream?: Placed;
-  /** co z nástroje padá: `water` (výchozí, bublinky a kapky) nebo `powder` (prášek na praní) */
-  pour?: 'water' | 'powder';
+  /**
+   * co z nástroje padá: `water` (výchozí, bublinky a kapky), `powder` (prášek na praní)
+   * nebo `gel` (modrý čisticí gel do záchodu)
+   */
+  pour?: 'water' | 'powder' | 'gel';
   /**
    * Nástroj je na hadici: vede z navijáku (`x`, `y`) k přípojce na nástroji, která leží
    * `dx`, `dy` px od bodu nástroje (`origin`, ústí hubice) v nenatočeném obrázku.

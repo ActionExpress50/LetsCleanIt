@@ -4,7 +4,7 @@ import { sfx } from '../core/audio';
 import { MIN_TOUCH } from '../core/validate';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
-import { bubbles, sparkleBurst } from '../ui/effects';
+import { bubbles, gelDrops, sparkleBurst } from '../ui/effects';
 
 interface SpotState {
   def: HoldSpot;
@@ -32,6 +32,8 @@ export class HoldTask extends Task<HoldTaskDef> {
   private spots: SpotState[] = [];
   private control: Phaser.GameObjects.Image | null = null;
   private part: Phaser.GameObjects.Image | null = null;
+  /** další pohyblivé kusy ovládání (kohouty baterie) a kam se otáčí */
+  private parts: { img: Phaser.GameObjects.Image; dir: number }[] = [];
   private partTween: Phaser.Tweens.Tween | null = null;
   private stream: Phaser.GameObjects.Image | null = null;
   private tool: ToolView | null = null;
@@ -49,7 +51,7 @@ export class HoldTask extends Task<HoldTaskDef> {
       const depth = s.depth ?? 14;
       const img = scene.add.image(s.x, s.y, s.sprite).setDepth(depth).setScale(s.from ?? 1).setName(s.id);
       const over = s.fill !== 'level' && s.done
-        ? scene.add.image(s.x, s.y, s.done).setDepth(depth + 0.1).setAlpha(0).setScale(s.from ?? 1)
+        ? scene.add.image(s.x, s.y, s.done).setDepth(depth + 0.1).setAlpha(0).setScale(s.from ?? 1).setName(`${s.id}_done`)
         : null;
       const st: SpotState = { def: s, img, over, progress: 0, done: false };
       this.spots.push(st);
@@ -107,6 +109,9 @@ export class HoldTask extends Task<HoldTaskDef> {
     });
     this.control = img;
     if (c.part) this.part = scene.add.image(c.x, c.y, c.part).setDepth(23);
+    for (const p of c.parts ?? []) {
+      this.parts.push({ img: scene.add.image(c.x + p.dx, c.y + p.dy, p.sprite).setDepth(23).setName(p.sprite), dir: p.dir ?? 1 });
+    }
     img.on('pointerdown', () => this.press());
     scene.input.on('pointerup', () => this.release());
     scene.input.on('gameout', () => this.release());
@@ -144,6 +149,13 @@ export class HoldTask extends Task<HoldTaskDef> {
 
   /** Kohoutek se otočí, píst pumpičky jezdí nahoru a dolů. */
   private animatePart(on: boolean): void {
+    if (this.parts.length) {
+      for (const { img, dir } of this.parts) {
+        this.scene.tweens.killTweensOf(img);
+        this.scene.tweens.add({ targets: img, angle: on ? 90 * dir : 0, duration: 180, ease: 'Back.easeOut' });
+      }
+      return;
+    }
     const part = this.part ?? this.control;
     if (!part) return;
     this.partTween?.stop();
@@ -216,6 +228,9 @@ export class HoldTask extends Task<HoldTaskDef> {
         if (this.def.pour === 'powder') {
           // prášek se sype z krabice do šuplíku
           sparkleBurst(this.scene, fx, fy + 10, 3, 'blue');
+        } else if (this.def.pour === 'gel') {
+          // modrý gel kape z hubice lahve do záchodu
+          gelDrops(this.scene, fx, fy, s.def.y);
         } else {
           // vana: bublinky na hladině; konev: kapky dopadají na kytku
           const top = s.def.fill === 'level' ? this.levelY(s) : fy;

@@ -112,6 +112,11 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     this.dirt.on('pointerdown', () => {
       if (this.done || tool.inHand) return;
       this.events.onActivity();
+      // ještě to nejde (štětka čeká na gel): poskočí to, co je na řadě dřív
+      if (this.blocked) {
+        for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
+        return;
+      }
       tool.nudge();
     });
   }

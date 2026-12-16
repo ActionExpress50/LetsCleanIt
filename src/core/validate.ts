@@ -15,8 +15,9 @@ export function validateRoom(room: RoomDef): string[] {
   const where = (t: TaskDef) => `${room.id}/${t.id}`;
   const ids = new Set<string>();
 
-  if (room.tasks.length < 1 || room.tasks.length > 6) {
-    errors.push(`${room.id}: místnost má mít 1–6 úkolů, má ${room.tasks.length}`);
+  // víc než 7 ikon se do lišty úkolů mezi domeček a žárovku nevejde
+  if (room.tasks.length < 1 || room.tasks.length > 7) {
+    errors.push(`${room.id}: místnost má mít 1–7 úkolů, má ${room.tasks.length}`);
   }
 
   for (const task of room.tasks) {

@@ -252,6 +252,9 @@ export class RoomScene extends Phaser.Scene {
 
   private onTaskComplete(task: Task): void {
     this.bar.markDone(task.def.id);
+    // živé dekorace můžou na hotový úkol reagovat (záchod se po vydrhnutí sám spláchne);
+    // druhý argument = obnovení uklizené místnosti (potichu, bez animací)
+    this.events.emit('task-done', task.def.id, this.tidy);
     if (this.tidy) {
       this.settleTidy();
       return;

@@ -18,7 +18,7 @@ import { sparkleBurst } from './effects';
 export const LIFE_MS = { lamp: 5000, curtains: 4000, cactus: 5000, tv: 6000, picture: 4500 } as const;
 
 /** Odpočet, po kterém se efekt sám vrátí; nový odpočet starý zruší. */
-class AutoBack {
+export class AutoBack {
   private timer: Phaser.Time.TimerEvent | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {}
