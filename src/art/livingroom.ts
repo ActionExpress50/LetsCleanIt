@@ -755,9 +755,10 @@ function rugFlap(ctx: Ctx): void {
       ctx.lineTo(x0 - 9, y + 2);
       ctx.stroke();
     }
-    // tloušťka: hrana koberce pod rubem (lícem dolů prosvítá červený okraj)
+    // přeložený kus je jeden tvar: navrchu rub, pod ním je vidět hrana koberce (tloušťka).
+    // Obrys má jen vnější silueta; mezi rubem a hranou je jen jemný přechod, ne druhá čára.
     body(thick);
-    paint(ctx, vshade(ctx, '#d98a74', cy - ry, cy + ry + thick, 0.25), { line: 5 });
+    paint(ctx, vshade(ctx, '#d9a48a', cy - lift, cy - lift + ry + thick, 0.3), { line: 5 });
     body();
     paint(ctx, vshade(ctx, '#f3e6ca', cy - ry, cy + ry, 0.18), { line: false });
     clipped(ctx, () => body(), () => {
@@ -797,8 +798,24 @@ function rugFlap(ctx: Ctx): void {
       ctx.fillStyle = top;
       ctx.fillRect(0, 0, flapW, h);
     });
-    body();
-    outline(ctx, 5);
+    // obrys rubu jen nahoře a na konci; dole obrys dělá hrana koberce
+    clipped(ctx, () => {
+      ctx.beginPath();
+      ctx.rect(0, 0, flapW, cy - lift + 2);
+    }, () => {
+      body();
+      outline(ctx, 5);
+    });
+    // jemný přechod rubu do hrany (koberec se tu zaobluje dolů)
+    clipped(ctx, () => {
+      ctx.beginPath();
+      ctx.rect(0, cy - lift, flapW, h);
+    }, () => {
+      body();
+      outline(ctx, 2, 'rgba(140,85,50,0.45)');
+      body(2);
+      outline(ctx, 3, 'rgba(255,255,255,0.18)');
+    });
   });
   // oblý hřbet přehybu: k ose přehybu se koberec stáčí (stín), přes osu vystupuje lesklá rolka
   clipped(ctx, () => body(), () => {
