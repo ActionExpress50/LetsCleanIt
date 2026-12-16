@@ -145,7 +145,9 @@ export class CoverTask extends Task<CoverTaskDef> {
   private finish(): void {
     if (this.done) return;
     this.dirt.disableInteractive();
-    this.tool.finish();
+    // nástroj s `stow` (vysavač) dojede na své místo (do nabíječky)
+    const toolMs = this.tool.finish();
+    if (this.def.tool.stow) this.finishMs = Math.max(this.finishMs, toolMs);
     // co vysavač nenasál (forceComplete), zmizí s vrstvou špíny
     for (const c of this.crumbs) this.scene.tweens.add({ targets: c, alpha: 0, duration: 600, onComplete: () => c.destroy() });
     this.crumbs = [];
@@ -193,6 +195,6 @@ export class CoverTask extends Task<CoverTaskDef> {
     const { x, y, w, h } = this.def.object;
     const tool = { x: this.def.tool.x, y: this.def.tool.y };
     const crumbs = this.crumbs.map((c) => ({ x: c.x, y: c.y }));
-    return { type: 'cover', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool, crumbs };
+    return { toolStowed: this.tool.stowed, type: 'cover', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool, crumbs };
   }
 }

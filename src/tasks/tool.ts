@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { ToolDef } from '../data/types';
 import { sfx } from '../core/audio';
 import { MIN_TOUCH } from '../core/validate';
+import { sparkleBurst } from '../ui/effects';
 
 export interface ToolEvents {
   onActivity(): void;
@@ -9,16 +10,34 @@ export interface ToolEvents {
   onMove(x: number, y: number): void;
 }
 
+/** Jak dlouho trvá obrátit se (vysavač se otočí po směru jízdy). */
+const TURN_MS = 180;
+/** Nejvíc o kolik stupňů se nástroj při jízdě nakloní. */
+const MAX_LEAN = 11;
+
 /**
  * Nástroj (houbička, prachovka, vysavač): sebrat, pracovat s ním, pustit – vrátí se na místo.
  * Obrázek má origin v bodě, kterým nástroj čistí, takže `img.x/img.y` je přesně to místo.
  * Jméno herního objektu = klíč textury (e2e testy ho tak najdou).
+ *
+ * Po splnění úkolu se nástroj s `stow` uklidí tam, kam patří (vysavač do nabíječky,
+ * prachovka do skříňky), a už nejde sebrat.
  */
 export class ToolView {
   readonly img: Phaser.GameObjects.Image;
   inHand = false;
   private finished = false;
+  /** úkol je hotový a nástroj už jde (nebo došel) na své místo; tah prstem se ignoruje */
+  private leaving = false;
+  /** nástroj je uklizený na svém místě */
+  stowed = false;
   private readonly scale: number;
+  /** k = zvětšení v ruce, f = kam se dívá (1 doprava, -1 doleva; mezi tím se otáčí) */
+  private readonly pose: { k: number; f: number };
+  private readonly restFace: number;
+  private facing: number;
+  private lastX = 0;
+  private lean = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -28,8 +47,13 @@ export class ToolView {
     wobble = 12,
   ) {
     this.scale = def.scale ?? 1;
+    this.restFace = def.face ?? 1;
+    this.facing = this.restFace;
+    this.pose = { k: 1, f: this.restFace };
     const [ox, oy] = def.origin ?? [0.5, 0.5];
-    const img = scene.add.image(def.x, def.y, def.sprite).setOrigin(ox, oy).setDepth(30).setScale(this.scale);
+    const img = scene.add.image(def.x, def.y, def.sprite).setOrigin(ox, oy).setDepth(30).setAngle(def.angle ?? 0);
+    this.img = img;
+    this.applyPose();
     // dotyková plocha aspoň MIN_TOUCH (v px obrazovky), ať se nástroj dá chytit i malým prstem
     const w = Math.max(img.width, (MIN_TOUCH + 4) / this.scale);
     const h = Math.max(img.height, (MIN_TOUCH + 4) / this.scale);
@@ -40,32 +64,69 @@ export class ToolView {
       useHandCursor: true,
     });
     img.setName(def.sprite);
-    this.img = img;
 
     img.on('dragstart', () => {
+      if (this.leaving) return;
       this.inHand = true;
       events.onActivity();
-      scene.tweens.killTweensOf(img);
-      img.setDepth(100).setScale(this.scale * 1.15);
+      scene.tweens.killTweensOf([img, this.pose]);
+      this.pose.k = 1.15;
+      this.lastX = img.x;
+      this.lean = 0;
+      img.setDepth(100);
+      this.applyPose();
       sfx.pick();
     });
     img.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
-      img.setPosition(x, y).setAngle(Math.sin(x / 14) * wobble);
+      if (this.leaving) return;
+      if (def.turn) {
+        const dx = x - this.lastX;
+        this.lastX = x;
+        if (Math.abs(dx) > 1.5) {
+          const want = dx > 0 ? 1 : -1;
+          if (want !== this.facing) this.turnTo(want);
+        }
+        // nakloní se do jízdy a pomalu se zase narovná
+        this.lean = Phaser.Math.Linear(this.lean, Phaser.Math.Clamp(dx * 1.1, -MAX_LEAN, MAX_LEAN), 0.3);
+        img.setPosition(x, y).setAngle(this.lean);
+      } else {
+        img.setPosition(x, y).setAngle(Math.sin(x / 14) * wobble);
+      }
       events.onActivity();
       events.onMove(x, y);
     });
     img.on('dragend', () => {
+      if (this.leaving) {
+        // vypnout dotyk až po puštění: uprostřed tažení by Phaser tažení neukončil
+        img.disableInteractive();
+        return;
+      }
       this.inHand = false;
-      // vypnout dotyk až po puštění: uprostřed tažení by Phaser tažení neukončil
       if (this.finished) img.disableInteractive();
       events.onActivity();
       this.returnHome();
     });
   }
 
+  private applyPose(): void {
+    this.img.setScale(this.scale * this.pose.k * this.pose.f, this.scale * this.pose.k);
+  }
+
+  /** Obrátí se na druhou stranu (obrázek se "protočí" přes úzký bok). */
+  private turnTo(face: number, duration = TURN_MS): void {
+    this.facing = face;
+    this.scene.tweens.add({
+      targets: this.pose,
+      f: face,
+      duration,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => this.applyPose(),
+    });
+  }
+
   /** "Vezmi mě": nástroj poskočí (dítě ťuklo prstem na špínu bez nástroje). */
   nudge(): void {
-    if (this.inHand) return;
+    if (this.inHand || this.leaving) return;
     sfx.neutral();
     this.scene.tweens.add({ targets: this.img, y: this.def.y - 18, duration: 160, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
   }
@@ -75,19 +136,108 @@ export class ToolView {
       targets: this.img,
       x: this.def.x,
       y: this.def.y,
-      angle: 0,
-      scale: this.scale,
+      angle: this.def.angle ?? 0,
       duration: 380,
       ease: 'Back.easeOut',
       onComplete: () => this.img.setDepth(30),
     });
+    this.facing = this.restFace;
+    this.scene.tweens.add({
+      targets: this.pose,
+      k: 1,
+      f: this.restFace,
+      duration: 380,
+      ease: 'Sine.easeOut',
+      onUpdate: () => this.applyPose(),
+    });
   }
 
-  /** Hotovo: nástroj už nejde sebrat. V ruce ho dítě dopustí, pak se vrátí sám. */
-  finish(): void {
+  /**
+   * Hotovo: nástroj už nejde sebrat. V ruce ho dítě dopustí, pak se vrátí sám.
+   * Nástroj s `stow` vyklouzne z ruky hned a jde na své místo.
+   * Vrací, jak dlouho (ms) bude nástroj ještě v pohybu.
+   */
+  finish(): number {
     this.finished = true;
-    if (this.inHand) return;
+    if (this.def.stow) return this.stowAway();
+    if (this.inHand) return 0;
     this.img.disableInteractive();
     this.returnHome();
+    return 400;
+  }
+
+  /** Nástroj dojde (dojede, doletí) na místo, kam patří, a tam se uklidí. */
+  private stowAway(): number {
+    const s = this.def.stow!;
+    const { scene, img } = this;
+    // tah prstem už nástroj nepohne; dotyk se vypne, až dítě pustí (nebo hned, když ho nedrží)
+    this.leaving = true;
+    if (!this.inHand) img.disableInteractive();
+    this.inHand = false;
+    scene.tweens.killTweensOf([img, this.pose]);
+    img.setDepth(100);
+    const dist = Phaser.Math.Distance.Between(img.x, img.y, s.x, s.y);
+    const travel = Math.round(Phaser.Math.Clamp(dist * 1.3, 450, 1300));
+    // na cestu se otočí po směru jízdy, na místě tam, kam se tam dívá
+    if (this.def.turn && Math.abs(s.x - img.x) > 4) this.turnTo(s.x < img.x ? -1 : 1);
+    scene.tweens.add({ targets: this.pose, k: s.scale ?? 1, duration: travel, ease: 'Sine.easeInOut', onUpdate: () => this.applyPose() });
+    scene.tweens.add({
+      targets: img,
+      x: s.x,
+      y: s.y,
+      angle: s.angle ?? 0,
+      duration: travel,
+      ease: 'Sine.easeInOut',
+      onComplete: () => (s.into ? this.slideIn() : this.settle()),
+    });
+    return travel + (s.into ? 1100 : 500);
+  }
+
+  /** Na místě (nabíječka): otočí se, vymění obrázek (usne) a zajiskří. */
+  private settle(): void {
+    const s = this.def.stow!;
+    const { img } = this;
+    img.setDepth(30);
+    const face = s.face ?? this.restFace;
+    if (face !== this.facing) this.turnTo(face, 260);
+    if (s.sprite) img.setTexture(s.sprite);
+    this.stowed = true;
+    sfx.correct();
+    sparkleBurst(this.scene, img.x, img.y - img.displayHeight * 0.5, 10);
+  }
+
+  /** Do skříňky: dvířka se otevřou, nástroj zajede dovnitř a dvířka se zavřou. */
+  private slideIn(): void {
+    const s = this.def.stow!;
+    const into = s.into!;
+    const { scene, img } = this;
+    const door = scene.add.image(into.x, into.y, into.sprite).setDepth(7).setAlpha(0).setName(`${this.def.sprite}_door`);
+    img.setDepth(8);
+    sfx.doorOpen();
+    scene.tweens.chain({
+      tweens: [
+        { targets: door, alpha: 1, duration: 160 },
+        {
+          targets: this.pose,
+          k: (s.scale ?? 1) * 0.7,
+          duration: 380,
+          ease: 'Sine.easeIn',
+          onUpdate: () => this.applyPose(),
+        },
+        { targets: img, alpha: 0, duration: 160 },
+        {
+          targets: door,
+          alpha: 0,
+          duration: 160,
+          delay: 120,
+          onStart: () => sfx.doorClose(),
+          onComplete: () => {
+            door.destroy();
+            img.setVisible(false);
+            this.stowed = true;
+          },
+        },
+      ],
+    });
   }
 }

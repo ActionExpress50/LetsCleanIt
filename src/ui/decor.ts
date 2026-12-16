@@ -9,6 +9,7 @@ import { Radio } from './Radio';
 import { BirdHouse } from './BirdHouse';
 import { SillFlower } from './SillFlower';
 import { WindowWind } from './WindowWind';
+import { Cactus, Curtains, FloorLamp, LivingTv } from './LivingRoomLife';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
@@ -44,6 +45,22 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   /** rádio na poličce v garáži, na ťuknutí zahraje písničku; x, y = střed rádia */
   radio: (scene, d) => {
     scene.data.set('radio', new Radio(scene, d.x, d.y));
+  },
+  /** stojací lampa v obýváku, na ťuknutí se rozsvítí / zhasne (poloha je dána kresbou) */
+  floor_lamp: (scene) => {
+    scene.data.set('lamp', new FloorLamp(scene));
+  },
+  /** závěsy na okně v obýváku, ťuknutí na okno je zatáhne / roztáhne */
+  curtain: (scene) => {
+    scene.data.set('curtains', new Curtains(scene));
+  },
+  /** kaktus na poličce v obýváku, na ťuknutí vykvete */
+  cactus: (scene) => {
+    scene.data.set('cactus', new Cactus(scene));
+  },
+  /** televize v obýváku, ťuknutí na obrazovku ji zapne (medvídek) / vypne */
+  tv_bear: (scene) => {
+    scene.data.set('tv', new LivingTv(scene));
   },
   /** ptačí budka v zahradě, na ťuknutí vylétne ptáček; x, y = střed budky */
   birdhouse: (scene, d) => {
