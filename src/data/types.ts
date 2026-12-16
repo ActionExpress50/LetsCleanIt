@@ -34,7 +34,7 @@ export interface Placed {
  *  - `cupboard`: skříňka s policemi (zóny) – dvířka se otevřou, až se do ní dá uklízet
  *    (hned na začátku úkolu, nebo ve druhé fázi), a po uložení všeho se zavřou (potřebuje `<sprite>_door`),
  *  - `drawer`: šuplík s přihrádkami (zóny) – vysune se, až se do něj dá uklízet, a po uložení
- *    všeho se zasune (`<sprite>` = čelo šuplíku, `<sprite>_inside` = vnitřek vidět shora).
+ *    všeho se zasune (`<sprite>` = čelo šuplíku, `<sprite>_inside` = vnitřek vidět zepředu a trochu shora).
  *  - `washer`: pračka s kulatým okénkem – prádlo zapadne do bubnu, dvířka se zavřou, buben
  *    se točí, pračka se třese, cinkne a dvířka se otevřou (potřebuje `<sprite>_door` a `<sprite>_swirl`;
  *    otvor bubnu je `WASHER_DRUM` v kresbě prádelny).

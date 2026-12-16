@@ -55,8 +55,11 @@ export const PAN_HANG = { w: 124, h: 216, hole: { x: 62, y: 16 } } as const;
 /** Utěrka na háčku: poutko nahoře. */
 export const TOWEL = { w: 104, h: 166, loop: { x: 52, y: 8 } } as const;
 
-/** Kontrolka a vír na zavřených dvířkách (souřadnice textury dvířek 250×176). */
-export const DW_DOOR = { led: { x: 218, y: 18 }, swirl: { x: 125, y: 100 } } as const;
+/**
+ * Kontrolka a displej s proužkem (jak dlouho se ještě myje) na ovládací liště zavřených dvířek
+ * (souřadnice textury dvířek 250×176). Myčka nemá okénko dovnitř jako pračka.
+ */
+export const DW_DOOR = { led: { x: 218, y: 18 }, display: { x: 20, y: 9, w: 92, h: 18 } } as const;
 
 const STEEL = '#c3ced8';
 const BLUE = '#5aa9e6';
@@ -236,12 +239,17 @@ function dishwasherDoor(ctx: Ctx): void {
     circle(ctx, x, DW_DOOR.led.y, 5);
     paint(ctx, '#cfd8e0', { line: 2, stroke: '#4a5560' });
   }
+  // displej (proužek mytí je vlastní textura `dw_progress`)
+  const dp = DW_DOOR.display;
+  rrect(ctx, dp.x, dp.y, dp.w, dp.h, 5);
+  paint(ctx, '#2f3a44', { line: 2.5, stroke: '#4a5560' });
   // madlo
   rrect(ctx, 60, 44, 130, 12, 6);
   paint(ctx, hshade(ctx, STEEL, 60, 190, 0.4), { line: 3.5 });
-  // znak: talíř s bublinkami
-  circle(ctx, DW_DOOR.swirl.x, DW_DOOR.swirl.y, 34);
-  paint(ctx, 'rgba(255,255,255,0.5)', { line: 3, stroke: '#6fa89a' });
+  // plná dvířka (bez okénka), jen jemná drážka dole
+  rrect(ctx, 16, 150, 218, 6, 3);
+  ctx.fillStyle = 'rgba(94,154,140,0.35)';
+  ctx.fill();
   shine(ctx, 12, 40, 5, 110, 0.35);
 }
 
@@ -542,35 +550,76 @@ function drawerFront(ctx: Ctx): void {
   paint(ctx, vshade(ctx, STEEL, 3 + h / 2 - 4, 3 + h / 2 + 5), { line: 2.5 });
 }
 
-/** Vysunutý šuplík vidět shora: dno, boky a přepážka (vidličky vlevo, lžíce vpravo). */
+/**
+ * Vnitřek vysunutého šuplíku v perspektivě (vidět zepředu a trochu shora, jako linka):
+ * nahoře tmavý otvor pod deskou, zadní stěna, dno se zkosenými boky (šuplík je vysunutý
+ * k nám, takže se dopředu rozšiřuje) a přepážka (vidličky vlevo, lžíce vpravo).
+ * Dole horní hrana čela, přes kterou se pak posune samotné čelo s madlem.
+ */
+export const DRAWER_FLOOR = { top: 26, bottom: 84 } as const;
 function drawerInside(ctx: Ctx): void {
   const w = DRAWER.w;
-  const h = DRAWER.depth;
-  rrect(ctx, 3, 3, w - 6, h - 6, 6);
-  paint(ctx, vshade(ctx, '#f1d3a6', 0, h, 0.15), { line: 4 });
-  rrect(ctx, 12, 6, w - 24, h - 16, 4);
-  paint(ctx, vshade(ctx, '#e3c08e', 6, h - 10, 0.1), { line: 2.5, stroke: '#b9895a' });
-  rrect(ctx, w / 2 - 3, 6, 6, h - 16, 3);
-  paint(ctx, '#f1d3a6', { line: 2.5, stroke: '#b9895a' });
-  // obrysy příborů na dně: kam co patří
+  const { top: ft, bottom: fb } = DRAWER_FLOOR;
+  // otvor pod deskou (za vysunutým šuplíkem je tma)
+  rrect(ctx, 6, 1, w - 12, 19, 3);
+  const hole = ctx.createLinearGradient(0, 0, 0, 20);
+  hole.addColorStop(0, '#2a1a10');
+  hole.addColorStop(1, '#4a3020');
+  paint(ctx, hole, { line: false });
+  // horní okraje boků a zadní stěny (rám šuplíku)
+  const rim: [number, number][] = [[12, 9], [w - 12, 9], [w - 4, fb + 4], [4, fb + 4]];
+  poly(ctx, rim, 4);
+  paint(ctx, '#f1d3a6', { line: 4 });
+  // zadní stěna zevnitř
+  poly(ctx, [[16, 12], [w - 16, 12], [w - 22, ft], [22, ft]], 2);
+  paint(ctx, vshade(ctx, '#d9b07a', 12, ft, 0.15), { line: 2.5, stroke: '#b9895a' });
+  // boky zevnitř (levý světlejší, na pravý padá stín)
+  poly(ctx, [[16, 12], [22, ft], [14, fb], [7, fb + 2]], 2);
+  paint(ctx, '#e8c592', { line: 2.5, stroke: '#b9895a' });
+  poly(ctx, [[w - 16, 12], [w - 22, ft], [w - 14, fb], [w - 7, fb + 2]], 2);
+  paint(ctx, '#d4a86f', { line: 2.5, stroke: '#b9895a' });
+  // dno
+  const floor: [number, number][] = [[22, ft], [w - 22, ft], [w - 14, fb], [14, fb]];
+  poly(ctx, floor, 2);
+  const g = ctx.createLinearGradient(0, ft, 0, fb);
+  g.addColorStop(0, '#d3ad79');
+  g.addColorStop(1, '#ecca98');
+  paint(ctx, g, { line: 2.5, stroke: '#b9895a' });
+  // stín od zadní stěny
+  clipped(ctx, () => poly(ctx, floor, 2), () => {
+    ctx.fillStyle = 'rgba(91,58,41,0.18)';
+    ctx.fillRect(0, ft, w, 8);
+  });
+  // přepážka uprostřed: horní hrana a bok
+  const cx = w / 2;
+  poly(ctx, [[cx - 2, ft - 8], [cx + 2, ft - 8], [cx + 3, fb], [cx - 3, fb]], 1);
+  paint(ctx, '#d4a86f', { line: 2, stroke: '#b9895a' });
+  poly(ctx, [[cx - 5, ft - 10], [cx - 1, ft - 10], [cx - 1, fb + 2], [cx - 7, fb + 2]], 1.5);
+  paint(ctx, '#f1d3a6', { line: 2, stroke: '#b9895a' });
+  // obrysy příborů na dně (ležící, zkrácené pohledem): kam co patří
   ctx.save();
-  ctx.setLineDash([5, 5]);
+  ctx.setLineDash([4, 4]);
   ctx.lineCap = 'round';
-  const fx = w / 4 + 3;
-  rrect(ctx, fx - 4, h / 2 - 6, 8, 40, 4);
-  outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
+  const line = 'rgba(91,58,41,0.35)';
+  const my = (ft + fb) / 2;
+  const fx = w / 4 + 2;
+  rrect(ctx, fx - 3.5, my - 4, 7, 28, 3.5);
+  outline(ctx, 2.5, line);
   for (let i = -1.5; i <= 1.5; i++) {
     ctx.beginPath();
-    ctx.moveTo(fx + i * 5, h / 2 - 36);
-    ctx.lineTo(fx + i * 5, h / 2 - 14);
-    outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
+    ctx.moveTo(fx + i * 4.5, my - 24);
+    ctx.lineTo(fx + i * 4.5, my - 8);
+    outline(ctx, 2.5, line);
   }
-  const sx = (w * 3) / 4 - 3;
-  ellipse(ctx, sx, h / 2 - 22, 9, 13);
-  outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
-  rrect(ctx, sx - 3.5, h / 2 - 8, 7, 42, 3.5);
-  outline(ctx, 2.5, 'rgba(91,58,41,0.35)');
+  const sx = (w * 3) / 4 - 2;
+  ellipse(ctx, sx, my - 15, 8, 10);
+  outline(ctx, 2.5, line);
+  rrect(ctx, sx - 3, my - 5, 6, 28, 3);
+  outline(ctx, 2.5, line);
   ctx.restore();
+  // horní hrana čela (tloušťka desky), samotné čelo se posune pod ni
+  rrect(ctx, 2, fb - 2, w - 4, 10, 4);
+  paint(ctx, vshade(ctx, lighten(FRONT, 0.12), fb - 2, fb + 8, 0.15), { line: 3.5, stroke: '#5e9a8c' });
 }
 
 /** Lišta s háčky na hrnky (háčky dole, hrnky visí za ucho). Textura je vyšší o místo na hrnky. */

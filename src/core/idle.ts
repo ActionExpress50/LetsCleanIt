@@ -1,4 +1,4 @@
-/** Hlídá nečinnost dítěte, aby se po ~10 s ukázala nápověda. */
+/** Hlídá nečinnost dítěte, aby se po ~10 s nabídla žárovka s nápovědou. */
 export class IdleTracker {
   private last: number;
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { activeScenes, collectErrors, drag, roomInfo, scrub, scrubWith, tap } from './helpers';
 import voiceManifest from '../../src/data/voice-manifest.json' with { type: 'json' };
+import kitchen from '../../src/data/rooms/kitchen.json' with { type: 'json' };
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const KITCHEN = '/?mute&seed=1&room=kitchen';
@@ -339,16 +340,44 @@ test('hodiny ukazují skutečný čas, obrázek na zdi na ťuknutí ožije', asy
   expect(errors).toEqual([]);
 });
 
-test('po nečinnosti se ukáže nápověda, dotyk ji schová', async ({ page }) => {
+test('nápověda jen na přání: po nečinnosti se nabídne žárovka, ťuknutím ukáže ručičku', async ({ page }) => {
   await page.goto(`${KITCHEN}&hint=1`);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
-  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 5000 }).toBe(true);
-  // s delší prodlevou: po dotyku nápověda zmizí
-  await page.goto(`${KITCHEN}&hint=3`);
-  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
-  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 8000 }).toBe(true);
+  // po chvíli nečinnosti se žárovka zavrtí, ale ručička se sama neukáže
+  await expect.poll(async () => (await roomInfo(page)).hintInvite, { timeout: 5000 }).toBe(true);
+  await page.waitForTimeout(1500);
+  expect((await roomInfo(page)).hintActive).toBe(false);
+  // ťuknutí na žárovku: ručička ukáže, co dál
+  await tap(page, { x: 1210, y: 66 });
+  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 2000 }).toBe(true);
+  expect((await roomInfo(page)).hintInvite).toBe(false);
+  // dotyk kamkoli ji schová
   await tap(page, { x: 640, y: 560 });
   await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 1000 }).toBe(false);
+  // žárovka funguje i bez čekání
+  await tap(page, { x: 1210, y: 66 });
+  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 2000 }).toBe(true);
+});
+
+test('kuchyň ožije: kytičce upadne lísteček, za oknem fouká vítr, hodiny se protočí', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const live = () =>
+    page.evaluate(() => {
+      const s = window.__pomocnicek!.game.scene.getScene('Room') as any;
+      return { petals: s.data.get('flower').dropped, wind: s.data.get('window').blown, clock: s.data.get('clockSpins') };
+    });
+  await tap(page, { x: 632, y: 175 }); // kytička
+  await tap(page, { x: 560, y: 190 }); // okno
+  await tap(page, { x: 1010, y: 120 }); // hodiny
+  expect(await live()).toEqual({ petals: 1, wind: 1, clock: 1 });
+  // když opadají všechny lístečky, vyrostou nové a jde to znovu
+  for (let i = 0; i < 5; i++) await tap(page, { x: 632, y: 175 });
+  await page.waitForTimeout(3500);
+  await tap(page, { x: 632, y: 175 });
+  expect((await live()).petals).toBe(7);
+  expect(errors).toEqual([]);
 });
 
 test('nápověda nepřeruší úvod, i když dítě dlouho stálo na mapě', async ({ page }) => {
@@ -393,6 +422,10 @@ test('komentáře jsou ve výchozím stavu utlumené', async ({ page }) => {
 });
 
 test('hlas hraje z nahrávek (ne ze syntézy prohlížeče)', async ({ page }) => {
+  // Nahrávky jsou volitelné: věta bez nahrávky se smí přečíst syntézou, ostatní musí hrát z nahrávky.
+  const files = voiceManifest.files as Record<string, string>;
+  const kitchenVoices = [kitchen.intro.text, ...kitchen.tasks.map((t) => t.voice.text)];
+  const withoutRecording = kitchenVoices.filter((t) => !files[t]).length;
   const errors = collectErrors(page);
   await page.goto('/?voice'); // bez ?mute, komentáře zapnuté
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
@@ -403,7 +436,7 @@ test('hlas hraje z nahrávek (ne ze syntézy prohlížeče)', async ({ page }) =
   await expect.poll(async () => (await stats()).recorded, { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
   const s = await stats();
   expect(s.failed).toBe(0);
-  expect(s.tts).toBe(0);
+  expect(s.tts).toBeLessThanOrEqual(withoutRecording);
   expect(errors).toEqual([]);
 });
 

@@ -512,14 +512,16 @@ function garden(ctx: Ctx): void {
   sky.addColorStop(1, '#d6f0ff');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, G.grassTop + 10);
-  circle(ctx, 1180, 96, 56);
-  paint(ctx, rshade(ctx, YELLOW, 1170, 86, 56, 0.15), { line: 4.5 });
-  face(ctx, 1180, 98, 56, 'happy');
+  // slunce je kousek vlevo, vpravo nahoře je tlačítko nápovědy (žárovka)
+  const [sx, sy] = [1035, 130];
+  circle(ctx, sx, sy, 56);
+  paint(ctx, rshade(ctx, YELLOW, sx - 10, sy - 10, 56, 0.15), { line: 4.5 });
+  face(ctx, sx, sy + 2, 56, 'happy');
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     ctx.beginPath();
-    ctx.moveTo(1180 + Math.cos(a) * 68, 96 + Math.sin(a) * 68);
-    ctx.lineTo(1180 + Math.cos(a) * 88, 96 + Math.sin(a) * 88);
+    ctx.moveTo(sx + Math.cos(a) * 68, sy + Math.sin(a) * 68);
+    ctx.lineTo(sx + Math.cos(a) * 88, sy + Math.sin(a) * 88);
     outline(ctx, 6, YELLOW);
   }
   for (const [x, r, c] of [[300, 420, '#a8dd8f'], [900, 520, '#9ad681']] as const) {

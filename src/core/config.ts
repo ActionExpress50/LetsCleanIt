@@ -1,7 +1,7 @@
 /**
  * Běhová konfigurace. Ladicí přepínače se zapínají parametry v URL, např.:
  *   ?debug            – ladicí panel (reset postupu, odemknout vše, splnit místnost…)
- *   ?hint=3           – nápověda už po 3 s místo 10 s
+ *   ?hint=3           – žárovka s nápovědou se nabídne už po 3 s nečinnosti místo 10 s
  *   ?room=kitchen     – rovnou do místnosti (přeskočí úvod a mapu)
  *   ?mute             – bez zvuku a hlasu
  *   ?voice            – zapne mluvené komentáře (zatím jsou ve výchozím stavu vypnuté)

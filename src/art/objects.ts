@@ -3,8 +3,8 @@
  * (střed obrázku = souřadnice v datech), proto je neměň bez kontroly rozmístění.
  */
 import {
-  type Ctx, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly,
-  rrect, rshade, shine, vshade,
+  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly,
+  rrect, shine, vshade,
 } from './paint';
 import type { ArtDef } from './types';
 import { KITCHEN_ART } from './kitchen';
@@ -14,6 +14,7 @@ const BLUE = '#5aa9e6';
 const RED = '#e8574f';
 const YELLOW = '#ffd23f';
 const PAPER_BLUE = '#3d7dd8';
+const GLASS_GREEN = '#4fb86a';
 
 export function heart(ctx: Ctx, cx: number, cy: number, s: number): void {
   ctx.beginPath();
@@ -48,13 +49,30 @@ function bottlePath(ctx: Ctx, x: number, y: number, s: number): void {
  *  - `lid` = víko, otáčí se kolem pantu vlevo (BIN_HINGE).
  * Předmět padá mezi `inside` a `body`, takže zmizí uvnitř.
  */
-/** Koše jsou nakreslené pro 180×200 a zmenšené (stojí na zemi vedle linky). */
-export const BIN_SCALE = 0.8;
+/** Koše jsou nakreslené pro 180×200 a zmenšené (tři stojí na zemi vedle linky). */
+export const BIN_SCALE = 0.7;
 const BIN_W = Math.round(180 * BIN_SCALE);
 const BIN_H = Math.round(200 * BIN_SCALE);
 export const BIN_HINGE = { x: 6 * BIN_SCALE, y: 38 * BIN_SCALE };
 
-function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper', part: 'body' | 'lid' | 'inside'): void {
+/** Skleněná láhev (víno, šťáva) jako silueta: dlouhé hrdlo, kulatá ramena. (x, y) = levý horní roh 40×100. */
+function glassBottlePath(ctx: Ctx, x: number, y: number, s: number): void {
+  const P = (px: number, py: number): [number, number] => [x + px * s, y + py * s];
+  ctx.beginPath();
+  ctx.moveTo(...P(14, 0));
+  ctx.lineTo(...P(26, 0));
+  ctx.lineTo(...P(26, 30));
+  ctx.quadraticCurveTo(...P(40, 38), ...P(40, 52));
+  ctx.lineTo(...P(40, 92));
+  ctx.quadraticCurveTo(...P(40, 100), ...P(32, 100));
+  ctx.lineTo(...P(8, 100));
+  ctx.quadraticCurveTo(...P(0, 100), ...P(0, 92));
+  ctx.lineTo(...P(0, 52));
+  ctx.quadraticCurveTo(...P(0, 38), ...P(14, 30));
+  ctx.closePath();
+}
+
+function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper' | 'glass', part: 'body' | 'lid' | 'inside'): void {
   ctx.scale(BIN_SCALE, BIN_SCALE);
   if (part === 'inside') {
     rrect(ctx, 18, 24, 144, 30, 12);
@@ -93,6 +111,16 @@ function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper', part: 'bo
     paint(ctx, darken(color, 0.25), { line: false });
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(80, 121, 22, 8);
+  } else if (symbol === 'glass') {
+    // láhev a vedle ní zavařovačka
+    glassBottlePath(ctx, 68, 90, 0.64);
+    paint(ctx, darken(color, 0.3), { line: false });
+    rrect(ctx, 96, 112, 22, 26, 5);
+    paint(ctx, darken(color, 0.3), { line: false });
+    rrect(ctx, 94, 106, 26, 8, 3);
+    paint(ctx, darken(color, 0.45), { line: false });
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(72, 128, 18, 9);
   } else {
     ctx.save();
     ctx.translate(90, 122);
@@ -111,11 +139,11 @@ function drawBin(ctx: Ctx, color: string, symbol: 'plastic' | 'paper', part: 'bo
 }
 
 function miniBin(ctx: Ctx, x: number, color: string): void {
-  poly(ctx, [[x, 34], [x + 44, 34], [x + 40, 102], [x + 4, 102]], 6);
+  poly(ctx, [[x, 34], [x + 30, 34], [x + 27, 102], [x + 3, 102]], 5);
   paint(ctx, vshade(ctx, color, 34, 102), { line: 4 });
-  rrect(ctx, x - 4, 24, 52, 14, 6);
+  rrect(ctx, x - 3, 24, 36, 14, 6);
   paint(ctx, vshade(ctx, lighten(color, 0.1), 24, 38), { line: 4 });
-  circle(ctx, x + 22, 68, 12);
+  circle(ctx, x + 15, 68, 8.5);
   paint(ctx, 'rgba(255,255,255,0.9)', { line: false });
 }
 
@@ -393,23 +421,16 @@ export const OBJECTS: Record<string, ArtDef> = {
   } },
 
   /** Vodní vír v kolečku na dvířkách – točí se, když myčka myje. */
-  swirl: { w: 64, h: 64, draw: (ctx) => {
-    circle(ctx, 32, 32, 29);
-    paint(ctx, rshade(ctx, '#8fd3ff', 32, 32, 29, 0.35), { line: 3, stroke: '#4f8fc0' });
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.arc(32, 32, 19, a, a + 1.4);
-      outline(ctx, 4.5, 'rgba(255,255,255,0.9)');
-      ctx.beginPath();
-      ctx.arc(32, 32, 10, a + 1, a + 2.1);
-      outline(ctx, 3.5, 'rgba(255,255,255,0.7)');
-    }
-    for (const [x, y, r] of [[44, 18, 3.5], [16, 40, 3], [40, 46, 2.5]] as const) {
-      circle(ctx, x, y, r);
-      paint(ctx, 'rgba(255,255,255,0.85)', { line: false });
-    }
+  /** Proužek na displeji myčky: jak se myje, proužek se plní zleva doprava. */
+  dw_progress: { w: 80, h: 10, draw: (ctx) => {
+    rrect(ctx, 1, 1, 78, 8, 4);
+    const g = ctx.createLinearGradient(0, 0, 80, 0);
+    g.addColorStop(0, '#5ad1ff');
+    g.addColorStop(1, '#7cff6b');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(4, 2, 72, 2);
   } },
 
   /** Kontrolka myčky: modrá = myje, zelená = hotovo. */
@@ -431,15 +452,82 @@ export const OBJECTS: Record<string, ArtDef> = {
     },
   },
 
+  /** Zelená skleněná láhev od šťávy (patří do zeleného koše na sklo). */
+  glass_bottle: { w: 56, h: 136, draw: (ctx) => {
+    const path = () => glassBottlePath(ctx, 6, 14, 1.15);
+    path();
+    paint(ctx, hshade(ctx, '#5fc27a', 6, 52, 0.35), { line: false });
+    clipped(ctx, path, () => {
+      // trocha šťávy na dně
+      ctx.fillStyle = 'rgba(255,170,60,0.55)';
+      ctx.fillRect(0, 112, 56, 30);
+      // etiketa
+      rrect(ctx, 0, 74, 56, 30, 0);
+      ctx.fillStyle = '#fff6da';
+      ctx.fill();
+      circle(ctx, 29, 89, 9);
+      paint(ctx, '#ff8a3d', { line: 2, stroke: '#c25a1c' });
+      ctx.fillStyle = '#4f9a42';
+      ellipse(ctx, 33, 79, 4, 2.2);
+      ctx.fill();
+    });
+    path();
+    outline(ctx, 4.5);
+    // zátka
+    rrect(ctx, 19, 4, 18, 14, 4);
+    paint(ctx, vshade(ctx, '#e8574f', 4, 18, 0.3), { line: 3.5 });
+    shine(ctx, 13, 66, 5, 40, 0.65);
+    shine(ctx, 23, 22, 3, 18, 0.5);
+  } },
+
+  /** Prázdná sklenička od marmelády s víčkem (patří do zeleného koše na sklo). */
+  jar: { w: 84, h: 96, draw: (ctx) => {
+    const body = () => rrect(ctx, 10, 22, 64, 68, 16);
+    body();
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    paint(ctx, hshade(ctx, '#dff4ff', 10, 74, 0.25), { line: false });
+    ctx.restore();
+    clipped(ctx, body, () => {
+      // zbytek marmelády na dně
+      blob(ctx, 42, 92, 30, () => 0.5, 7, 0.1);
+      ctx.fillStyle = 'rgba(214,40,80,0.75)';
+      ctx.fill();
+      // etiketa s jahodou
+      rrect(ctx, 10, 44, 64, 26, 0);
+      ctx.fillStyle = '#fff6da';
+      ctx.fill();
+    });
+    heart(ctx, 42, 58, 8);
+    paint(ctx, '#e8384f', { line: 2 });
+    body();
+    outline(ctx, 4.5);
+    // hrdlo a víčko
+    rrect(ctx, 16, 16, 52, 10, 3);
+    paint(ctx, 'rgba(223,244,255,0.9)', { line: 3.5 });
+    rrect(ctx, 12, 4, 60, 16, 5);
+    paint(ctx, vshade(ctx, '#e8574f', 4, 20, 0.3), { line: 4 });
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let x = 20; x < 68; x += 10) {
+      circle(ctx, x, 12, 2.2);
+      ctx.fill();
+    }
+    shine(ctx, 18, 30, 5, 44, 0.7);
+  } },
+
   bin_plastic: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'body') },
   bin_plastic_lid: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'lid') },
   bin_plastic_inside: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, YELLOW, 'plastic', 'inside') },
   bin_paper: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'body') },
   bin_paper_lid: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'lid') },
   bin_paper_inside: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, PAPER_BLUE, 'paper', 'inside') },
+  bin_glass: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, GLASS_GREEN, 'glass', 'body') },
+  bin_glass_lid: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, GLASS_GREEN, 'glass', 'lid') },
+  bin_glass_inside: { w: BIN_W, h: BIN_H, draw: (ctx) => drawBin(ctx, GLASS_GREEN, 'glass', 'inside') },
 
   bins: { w: 110, h: 110, draw: (ctx) => {
-    miniBin(ctx, 8, YELLOW);
-    miniBin(ctx, 58, PAPER_BLUE);
+    miniBin(ctx, 6, YELLOW);
+    miniBin(ctx, 40, PAPER_BLUE);
+    miniBin(ctx, 74, GLASS_GREEN);
   } },
 };

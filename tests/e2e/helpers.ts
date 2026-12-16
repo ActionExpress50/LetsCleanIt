@@ -70,6 +70,8 @@ export type RoomInfo = {
   room: string;
   celebrated: boolean;
   hintActive: boolean;
+  /** žárovka s nápovědou se nabízí (kývá se) */
+  hintInvite: boolean;
   /** dokončená místnost (má samolepku) se ukazuje uklizená */
   tidy: boolean;
   /** uklizená místnost je dokončená a odkrytá */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROOMS } from '../../src/data/rooms';
 import { ART } from '../../src/art/all';
-import { KITCHEN_CLOCK, KITCHEN_PICTURE } from '../../src/art/backdrops';
+import { KITCHEN_CLOCK, KITCHEN_PICTURE, KITCHEN_WINDOW, SILL_FLOWER } from '../../src/art/backdrops';
 import { mix } from '../../src/art/paint';
 import { isDragTask } from '../../src/data/types';
 import { CUPBOARD, CUP_RAIL, DRAWER, DW_ZONES, KITCHEN, PAN, PAN_HANG, TOWEL, WALL_HOOKS } from '../../src/art/kitchen';
@@ -86,7 +86,7 @@ describe('grafika', () => {
         }
       }
     }
-    expect(['led', 'swirl'].filter((k) => !ART[k])).toEqual([]);
+    expect(['led', 'dw_progress'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('myčka a její koše v datech sedí s kresbou linky', () => {
@@ -105,6 +105,17 @@ describe('grafika', () => {
     const pin = ROOMS.kitchen.decor.find((d) => d.sprite === 'clock_pin')!;
     expect([pin.x, pin.y]).toEqual([KITCHEN_CLOCK.x, KITCHEN_CLOCK.y]);
     expect(['clock_hour', 'clock_minute'].filter((k) => !ART[k])).toEqual([]);
+  });
+
+  it('kytička na parapetu a vítr za oknem sedí s kresbou okna', () => {
+    const flower = ROOMS.kitchen.decor.find((d) => d.sprite === 'flower_pot')!;
+    expect([flower.x, flower.y]).toEqual([SILL_FLOWER.x, SILL_FLOWER.base]);
+    const win = ROOMS.kitchen.decor.find((d) => d.sprite === 'wind_leaf')!;
+    const W = KITCHEN_WINDOW;
+    expect([win.x, win.y]).toEqual([W.x + W.w / 2, W.y + W.h / 2]);
+    // okno je nad dřezem
+    expect(Math.abs(W.x + W.w / 2 - (KITCHEN.sink.x + KITCHEN.sink.w / 2))).toBeLessThanOrEqual(1);
+    expect(['flower_stem', 'flower_petal', 'flower_center'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('obrázek na zdi: sluníčko a domeček sedí v rámečku z pozadí', () => {
