@@ -37,7 +37,7 @@ export const KIDSROOM = {
     sheet: { x: 297, y: 557 },
     pillow: { x: 174, y: 533 },
     duvet: { x: 346, y: 566 },
-    bunny: { x: 201, y: 543 },
+    bunny: { x: 233, y: 543 },
   },
   window: { x: 96, y: 176, w: 170, h: 150 },
   /** pomalovaná zeď (objekt pro drhnutí, sám je průhledný) */
@@ -498,7 +498,34 @@ function bunnySleep(ctx: Ctx): void {
   const hx = 128;
   const hy = 92;
   const body = { x: DUVET_FOLD.left + DUVET_FOLD.w / 2 + dx / 2, y: MAT.front + dy / 2 };
-  // tělíčko (přikryje ho kraj peřiny)
+  // tělíčko leží zleva doprava pod peřinou: peřina se nad ním vyboulí až k nožičkám
+  const PINKY = '#ffd6e4';
+  const hump = { x0: body.x + 6, x1: body.x + 96, y: body.y - 4 };
+  softShadow(ctx, (hump.x0 + hump.x1) / 2 + 4, hump.y + 12, (hump.x1 - hump.x0) / 2 + 6, 5, 0.22);
+  ctx.beginPath();
+  ctx.moveTo(hump.x0, hump.y + 12);
+  ctx.quadraticCurveTo(hump.x0 + 6, hump.y - 18, hump.x0 + 40, hump.y - 18);
+  ctx.quadraticCurveTo(hump.x1 - 30, hump.y - 19, hump.x1 - 20, hump.y - 7);
+  // nožičky na konci
+  ctx.quadraticCurveTo(hump.x1 - 8, hump.y - 18, hump.x1 + 4, hump.y - 4);
+  ctx.quadraticCurveTo(hump.x1 + 10, hump.y + 8, hump.x1, hump.y + 12);
+  ctx.closePath();
+  ctx.fillStyle = vshade(ctx, PINKY, hump.y - 18, hump.y + 12, 0.16);
+  ctx.fill();
+  // obrys jen nahoře (dole boule splyne s peřinou)
+  ctx.beginPath();
+  ctx.moveTo(hump.x0, hump.y + 12);
+  ctx.quadraticCurveTo(hump.x0 + 6, hump.y - 18, hump.x0 + 40, hump.y - 18);
+  ctx.quadraticCurveTo(hump.x1 - 30, hump.y - 19, hump.x1 - 20, hump.y - 7);
+  ctx.quadraticCurveTo(hump.x1 - 8, hump.y - 18, hump.x1 + 4, hump.y - 4);
+  ctx.quadraticCurveTo(hump.x1 + 10, hump.y + 8, hump.x1, hump.y + 12);
+  outline(ctx, 3.5, 'rgba(150,80,110,0.85)');
+  shine(ctx, hump.x0 + 26, hump.y - 13, 34, 3, 0.6);
+  for (const [sx, sy, c] of [[hump.x0 + 30, hump.y + 2, YELLOW], [hump.x0 + 62, hump.y - 2, '#ffffff']] as const) {
+    star(ctx, sx, sy, 6, 2.6);
+    ctx.fillStyle = c;
+    ctx.fill();
+  }
   ellipse(ctx, body.x, body.y, 24, 13);
   paint(ctx, C, { line: 4 });
   duvetFold(ctx, body);
@@ -1339,7 +1366,7 @@ export const KIDSROOM_ART: Record<string, ArtDef> = {
   duvet: { w: 152, h: 94, draw: duvetHeap },
   duvet_spread: { w: 312, h: 100, draw: duvetSpread },
   bunny: { w: 84, h: 112, draw: bunny },
-  bunny_sleep: { w: 170, h: 134, draw: bunnySleep },
+  bunny_sleep: { w: 234, h: 134, draw: bunnySleep },
   ...Object.fromEntries(
     Object.entries(BOOKS).flatMap(([k, c], i) => [
       [`book_${k}`, { w: 92, h: 76, draw: (ctx: Ctx) => bookCover(ctx, c, i) }],

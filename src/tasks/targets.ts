@@ -61,7 +61,30 @@ export class OpenTarget extends TargetView {
 
   hover(on: boolean, _zone?: string): void {
     // velký cíl (gauč) se nafoukne méně, ať "neuskočí"
-    this.img.setScale(on ? 1 + Math.min(0.05, 12 / this.def.w) : 1);
+    const s = on ? 1 + Math.min(0.05, 12 / this.def.w) : 1;
+    if (this.layered) this.groupScale(s, s);
+    else this.img.setScale(s);
+  }
+
+  /**
+   * Cíl s místy pro konkrétní předměty (postel): uložené věci leží přesně na kresbě cíle
+   * (prostěradlo na matraci), takže se cíl musí nafouknout a zhoupnout i s nimi, jinak by
+   * čáry přestaly navazovat.
+   */
+  private get layered(): boolean {
+    return Boolean(this.def.slots?.some((q) => q.item));
+  }
+
+  /** Uložené věci, které už dosedly: kde a jak velké jsou v klidu. */
+  private readonly settled: { img: Img; x: number; y: number; sx: number; sy: number }[] = [];
+
+  /** Zvětší cíl i uložené věci kolem středu cíle. */
+  private groupScale(sx: number, sy: number): void {
+    const { x, y } = this.def;
+    this.img.setScale(sx, sy);
+    for (const p of this.settled) {
+      p.img.setPosition(x + (p.x - x) * sx, y + (p.y - y) * sy).setScale(p.sx * sx, p.sy * sy);
+    }
   }
 
   /**
@@ -99,6 +122,7 @@ export class OpenTarget extends TargetView {
       ease: 'Back.easeOut',
       onComplete: () => {
         img.setDepth(slot.depth ?? 10);
+        if (this.layered) this.settled.push({ img, x: slot.x, y: slot.y, sx: img.scaleX, sy: img.scaleY });
         // kachnička na vodě se pohupuje
         if (slot.float) {
           this.scene.tweens.add({
@@ -113,7 +137,18 @@ export class OpenTarget extends TargetView {
         }
       },
     });
-    this.scene.tweens.add({ targets: this.img, scaleX: 1.04, scaleY: 0.98, duration: 110, yoyo: true });
+    if (this.layered) {
+      const k = { sx: 1, sy: 1 };
+      this.scene.tweens.add({
+        targets: k,
+        sx: 1.04,
+        sy: 0.98,
+        duration: 110,
+        yoyo: true,
+        onUpdate: () => this.groupScale(k.sx, k.sy),
+        onComplete: () => this.groupScale(1, 1),
+      });
+    } else this.scene.tweens.add({ targets: this.img, scaleX: 1.04, scaleY: 0.98, duration: 110, yoyo: true });
     sparkleBurst(this.scene, slot.x, slot.y, 10);
   }
 }
