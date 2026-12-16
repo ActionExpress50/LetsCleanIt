@@ -172,7 +172,9 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     this.dirt.disableInteractive();
     // houbička, která zrovna není v ruce (forceComplete), se vrátí ke dřezu hned;
     // z ruky se vrátí po puštění
-    this.tool?.finish();
+    // nástroj s `stow` (prachovka) se uklidí na své místo (do skříňky)
+    const toolMs = this.tool?.finish() ?? 0;
+    if (this.tool?.def.stow) this.finishMs = Math.max(this.finishMs, toolMs);
     this.scene.tweens.add({ targets: this.dirt, alpha: 0, duration: 500 });
     // umytý předmět se usměje / zaleskne (textura `<jméno>_clean`)
     const clean = `${this.def.object.sprite}_clean`;
@@ -208,6 +210,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   describe(): Record<string, unknown> {
     const { x, y, w, h } = this.def.object;
     const tool = this.def.tool ? { x: this.def.tool.x, y: this.def.tool.y } : null;
-    return { type: 'scrub', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool };
+    const toolStowed = this.tool?.stowed ?? false;
+    return { toolStowed, type: 'scrub', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool };
   }
 }

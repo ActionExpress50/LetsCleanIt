@@ -146,6 +146,38 @@ export interface DragTaskDef extends TaskBase {
 export interface ToolDef extends Placed {
   scale?: number;
   origin?: [number, number];
+  /** Jak nástroj leží na svém místě (stupně): prachovka pohozená na zemi. */
+  angle?: number;
+  /** Kam se dívá, když stojí na místě: 1 = doprava (jak je nakreslený), -1 = doleva. */
+  face?: number;
+  /** Při tahu se natáčí: obrátí se po směru pohybu a nakloní se do jízdy (vysavač). */
+  turn?: boolean;
+  /**
+   * Obrázek zepředu, který se ukáže uprostřed otočky (vysavač se při obracení na chvilku
+   * podívá na nás), ať se nástroj neotáčí jako placatá kartička.
+   */
+  turnSprite?: string;
+  /**
+   * Kam se nástroj po splnění úkolu uklidí (místo, kam patří). Bez toho se vrátí, odkud vzal.
+   * Když ho dítě zrovna drží, vyklouzne z ruky a jde tam sám.
+   */
+  stow?: ToolStow;
+}
+
+export interface ToolStow {
+  x: number;
+  y: number;
+  angle?: number;
+  scale?: number;
+  /** kam se tam dívá (viz `face`) */
+  face?: number;
+  /** na místě vymění obrázek (vysavač usne) */
+  sprite?: string;
+  /**
+   * Nástroj se schová dovnitř (do skříňky): na místě se ukáže obrázek otevřených
+   * dvířek `sprite` se středem v `x`, `y`, nástroj zajede dovnitř a dvířka se zavřou.
+   */
+  into?: Placed;
 }
 
 export interface ScrubTaskDef extends TaskBase {
@@ -221,6 +253,8 @@ export interface FlattenTaskDef extends TaskBase {
   under: string;
   /** Kolik px je potřeba táhnout doprava na úplné narovnání. */
   pull: number;
+  /** O kolik px přečnívá oblý ohyb přehybu doprava přes osu (pravý kraj obrázku `flap`). */
+  overhang?: number;
 }
 
 export interface Rect {

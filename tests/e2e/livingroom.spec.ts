@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrub, scrubWith } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, scrub, scrubWith, tap, toPage } from './helpers';
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const LIVINGROOM = '/?mute&seed=1&room=livingroom';
@@ -182,4 +182,135 @@ test('vysavač nasaje drobky z koberce', async ({ page }) => {
   const after = (await roomInfo(page)).tasks.vacuum;
   expect(after.crumbs).toEqual([]);
   expect(after.done).toBe(true);
+});
+
+/** Stav herního objektu podle jména (nástroje se jmenují podle textury). */
+async function objectState(page: import('@playwright/test').Page, name: string) {
+  return page.evaluate((n) => {
+    const room = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    const o = room.children.getByName(n);
+    return o ? { x: o.x, y: o.y, scaleX: o.scaleX, angle: o.angle, visible: o.visible, alpha: o.alpha, texture: o.texture?.key } : null;
+  }, name);
+}
+
+test('vysavač se při jízdě natáčí po směru a nakloní se', async ({ page }) => {
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const rug = (await roomInfo(page)).tasks.vacuum;
+  // na svém místě stojí čelem do pokoje (doleva)
+  expect((await objectState(page, 'vacuum'))!.scaleX).toBeLessThan(0);
+  const a = await toPage(page, rug.tool);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  // jede doprava → obrátí se doprava a nakloní se dopředu
+  for (let i = 1; i <= 12; i++) await page.mouse.move(a.x - 200 + i * 30, a.y + 40, { steps: 2 });
+  await page.waitForTimeout(300);
+  let v = (await objectState(page, 'vacuum'))!;
+  expect(v.scaleX).toBeGreaterThan(0);
+  expect(v.angle).toBeGreaterThan(2);
+  // jede doleva → obrátí se doleva
+  for (let i = 1; i <= 12; i++) await page.mouse.move(a.x + 160 - i * 40, a.y + 40, { steps: 2 });
+  await page.waitForTimeout(300);
+  v = (await objectState(page, 'vacuum'))!;
+  expect(v.scaleX).toBeLessThan(0);
+  expect(v.angle).toBeLessThan(-2);
+  await page.mouse.up();
+});
+
+test('po úklidu vysavač dojede do nabíječky a prachovka se schová do skříňky', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  // prachovka leží pohozená na zemi
+  const duster = (await objectState(page, 'duster'))!;
+  expect(Math.abs(duster.angle)).toBeGreaterThan(60);
+  expect(duster.y).toBeGreaterThan(560);
+
+  // prach utřený s prachovkou v ruce: prachovka sama vyklouzne a zajede do skříňky
+  const tv = (await roomInfo(page)).tasks.dust;
+  for (let i = 0; i < 8 && !(await roomInfo(page)).tasks.dust.done; i++) {
+    await scrubWith(page, tv.tool, { x: tv.x, y: tv.y - tv.h * 0.08 }, tv.w * 0.72, tv.h * 0.58);
+  }
+  await expect.poll(async () => (await roomInfo(page)).tasks.dust.toolStowed, { timeout: 6000 }).toBe(true);
+  expect((await objectState(page, 'duster'))!.visible).toBe(false);
+
+  // vysátý koberec: vysavač dojede do svého rohu a usne
+  await clearRug(page);
+  await page.waitForTimeout(800);
+  await vacuumRug(page);
+  await expect.poll(async () => (await roomInfo(page)).tasks.vacuum.toolStowed, { timeout: 6000 }).toBe(true);
+  const v = (await objectState(page, 'vacuum'))!;
+  expect([Math.round(v.x), Math.round(v.y)]).toEqual([82, 578]);
+  expect(v.texture).toBe('vacuum_sleep');
+  expect(v.scaleX).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('uklizený obývák: vysavač spí v nabíječce, prachovka je ve skříňce', async ({ page }) => {
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.evaluate(() => window.__pomocnicek!.state.completeRoom('livingroom', 'sticker_livingroom'));
+  await page.reload();
+  await expect.poll(async () => (await roomInfo(page)).tidyReady).toBe(true);
+  const v = (await objectState(page, 'vacuum'))!;
+  expect([Math.round(v.x), Math.round(v.y), v.texture]).toEqual([82, 578, 'vacuum_sleep']);
+  expect((await objectState(page, 'duster'))!.visible).toBe(false);
+  expect(await objectState(page, 'duster_door')).toBeNull();
+});
+
+test('lampa, závěsy, kaktus, televize a obrázek reagují na ťuknutí', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const life = () =>
+    page.evaluate(() => {
+      const d = (window.__pomocnicek!.game.scene.getScene('Room') as any).data;
+      return {
+        lamp: d.get('lamp').on,
+        curtains: d.get('curtains').closed,
+        cactus: d.get('cactus').bloomed,
+        tv: d.get('tv').on,
+        picture: d.get('picture').night,
+      };
+    });
+  const off = { lamp: false, curtains: false, cactus: false, tv: false, picture: false };
+  const on = { lamp: true, curtains: true, cactus: true, tv: true, picture: true };
+  const tapAll = async () => {
+    await tap(page, { x: 668, y: 320 });
+    await tap(page, { x: 1174, y: 260 });
+    await tap(page, { x: 980, y: 190 });
+    await tap(page, { x: 930, y: 345 });
+    await tap(page, { x: 355, y: 240 });
+  };
+  expect(await life()).toEqual(off);
+  await tapAll();
+  expect(await life()).toEqual(on);
+  await page.waitForTimeout(500);
+  expect((await objectState(page, 'tv_screen'))!.visible).toBe(true);
+  // ťuknutí, zatímco efekt běží, ho vrátí hned
+  await tapAll();
+  expect(await life()).toEqual(off);
+  await page.waitForTimeout(600);
+  expect((await objectState(page, 'tv_screen'))!.visible).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('efekty se po chvilce samy vrátí a televize ukáže pokaždé jiné zvířátko', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const d = (k: string, f: string) =>
+    page.evaluate(([key, field]) => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get(key)[field], [k, f]);
+  await tap(page, { x: 1174, y: 260 });
+  await tap(page, { x: 930, y: 345 });
+  expect(await d('curtains', 'closed')).toBe(true);
+  expect(await d('tv', 'on')).toBe(true);
+  const first = await d('tv', 'animal');
+  // závěsy se samy roztáhnou, televize se sama vypne
+  await expect.poll(() => d('curtains', 'closed'), { timeout: 8000 }).toBe(false);
+  await expect.poll(() => d('tv', 'on'), { timeout: 8000 }).toBe(false);
+  await tap(page, { x: 930, y: 345 });
+  expect(await d('tv', 'on')).toBe(true);
+  expect(await d('tv', 'animal')).not.toBe(first);
+  expect(errors).toEqual([]);
 });
