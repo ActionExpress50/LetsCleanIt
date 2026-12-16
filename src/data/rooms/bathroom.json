@@ -6,17 +6,28 @@
   "intro": { "text": "Jejda, v koupelně je nepořádek! Pomůžeš mi uklidit?" },
   "done": { "text": "Hurá! Koupelna se celá blyští. Tady máš samolepku!" },
   "decor": [
-    { "sprite": "toilet", "x": 1160, "y": 628 }
+    { "sprite": "toilet", "x": 1160, "y": 628 },
+    { "sprite": "sash_left", "x": 320, "y": 218 },
+    { "sprite": "bath_cactus", "x": 356, "y": 226 },
+    { "sprite": "sink_water", "x": 700, "y": 463 },
+    { "sprite": "shampoo_pink", "x": 448, "y": 475 },
+    { "sprite": "brush_holder", "x": 1040, "y": 722 }
   ],
   "tasks": [
     {
       "id": "bath",
       "type": "hold",
       "icon": "bath_icon",
-      "voice": { "text": "Napustíme vanu! Podrž prst na kohoutku, dokud nebude vana plná." },
+      "voice": { "text": "Napustíme vanu! Podrž prst na kohoutcích, dokud nebude vana plná." },
       "ms": 5000,
-      "control": { "sprite": "bath_tap", "x": 118, "y": 432, "w": 130, "h": 110, "part": "bath_knob", "anim": "turn" },
-      "stream": { "sprite": "bath_stream", "x": 169, "y": 479 },
+      "control": {
+        "sprite": "bath_tap", "x": 150, "y": 432, "w": 190, "h": 110, "anim": "turn",
+        "parts": [
+          { "sprite": "bath_knob_hot",  "dx": -63, "dy": -5, "dir": -1 },
+          { "sprite": "bath_knob_cold", "dx": 63,  "dy": -5, "dir": 1 }
+        ]
+      },
+      "stream": { "sprite": "bath_stream", "x": 150, "y": 477 },
       "spots": [
         { "id": "tub", "sprite": "bath_water", "x": 300, "y": 533, "w": 448, "h": 56, "fill": "level", "done": "bath_water_full", "depth": 4 }
       ]
@@ -53,7 +64,7 @@
       ],
       "items": [
         { "id": "brush_pink",  "sprite": "toothbrush_pink",  "x": 575, "y": 772, "target": "mug", "scale": 0.8, "angle": 82 },
-        { "id": "brush_blue",  "sprite": "toothbrush_blue",  "x": 505, "y": 494, "target": "mug", "scale": 0.8, "angle": 90 },
+        { "id": "brush_blue",  "sprite": "toothbrush_blue",  "x": 270, "y": 497, "target": "mug", "scale": 0.8, "angle": 90 },
         { "id": "brush_green", "sprite": "toothbrush_green", "x": 925, "y": 772, "target": "mug", "scale": 0.8, "angle": -78 },
         { "id": "paste",       "sprite": "toothpaste",       "x": 1185, "y": 772, "target": "mug", "scale": 0.8, "angle": 70 }
       ]
@@ -75,8 +86,8 @@
       ],
       "items": [
         { "id": "towel_pink", "sprite": "towel_pink", "x": 800, "y": 730, "target": "rail", "placedSprite": "towel_pink_hang" },
-        { "id": "towel_blue", "sprite": "towel_blue", "x": 330, "y": 766, "target": "rail", "placedSprite": "towel_blue_hang" },
-        { "id": "towel_mint", "sprite": "towel_mint", "x": 1012, "y": 694, "target": "rail", "placedSprite": "towel_mint_hang" }
+        { "id": "towel_blue", "sprite": "towel_blue", "x": 330, "y": 752, "target": "rail", "placedSprite": "towel_blue_hang" },
+        { "id": "towel_mint", "sprite": "towel_mint", "x": 600, "y": 664, "target": "rail", "placedSprite": "towel_mint_hang" }
       ]
     },
     {
@@ -94,6 +105,36 @@
       "threshold": 0.9,
       "brushRadius": 24,
       "dirtSpots": 12,
+      "passes": 2
+    },
+    {
+      "id": "toilet_gel",
+      "type": "hold",
+      "icon": "toilet_cleaner",
+      "voice": { "text": "Záchod je špinavý. Vezmi modrou lahev a nalij čisticí gel do záchodu!" },
+      "ms": 2500,
+      "spots": [
+        { "id": "toilet_gel", "sprite": "toilet_gel_none", "x": 1160, "y": 628, "w": 160, "h": 80, "fill": "fade", "done": "toilet_gel", "depth": 15.4 }
+      ],
+      "tool": { "sprite": "toilet_cleaner", "x": 953, "y": 660, "scale": 0.85, "origin": [0.09, 0.07] },
+      "pour": "gel"
+    },
+    {
+      "id": "toilet_brush",
+      "type": "scrub",
+      "icon": "toilet_icon",
+      "after": ["toilet_gel"],
+      "voice": { "text": "A teď vezmi štětku a záchod vydrhni!" },
+      "object": {
+        "sprite": "toilet_bowl", "x": 1160, "y": 628, "w": 180, "h": 80,
+        "area": { "cx": 0.5, "cy": 0.5, "rx": 0.32, "ry": 0.22 }
+      },
+      "dirt": "toilet_dirt",
+      "dirtFlat": 0.6,
+      "tool": { "sprite": "toilet_brush", "x": 1040, "y": 726, "scale": 0.85, "origin": [0.5, 0.87] },
+      "threshold": 0.9,
+      "brushRadius": 22,
+      "dirtSpots": 10,
       "passes": 2
     }
   ],

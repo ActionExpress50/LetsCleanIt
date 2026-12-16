@@ -43,6 +43,24 @@ export function bubbles(scene: Phaser.Scene, x: number, y: number, count = 3, sp
   scene.time.delayedCall(1200, () => p.destroy());
 }
 
+/** Kapky modrého gelu: padají z (`x`, `y`) dolů do výšky `toY` a tam se rozplácnou. */
+export function gelDrops(scene: Phaser.Scene, x: number, y: number, toY: number, count = 2): void {
+  for (let i = 0; i < count; i++) {
+    const d = scene.add
+      .ellipse(x + (Math.random() - 0.5) * 8, y, 9, 12, 0x3d8fe6)
+      .setStrokeStyle(2, 0x1f5fa8)
+      .setDepth(95);
+    scene.tweens.add({
+      targets: d,
+      y: Math.max(y + 20, toY + (Math.random() - 0.5) * 14),
+      duration: 260 + Math.random() * 120,
+      delay: i * 90,
+      ease: 'Quad.easeIn',
+      onComplete: () => scene.tweens.add({ targets: d, scaleX: 1.8, scaleY: 0.4, alpha: 0, duration: 220, onComplete: () => d.destroy() }),
+    });
+  }
+}
+
 /** Obláček prachu (utírání prachovkou, vysávání). */
 export function dustPuff(scene: Phaser.Scene, x: number, y: number, count = 3, spread = 20): void {
   const p = scene.add.particles(x, y, 'dustpuff', {

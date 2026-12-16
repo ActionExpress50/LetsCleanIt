@@ -94,6 +94,10 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 - ✅ **Koupelna**: podržet kohoutek a napustit vanu (`hold`), kachničky do vany (`drag` s `after`, plavou a pohupují se),
   kartáčky a pasta do kelímku na poličce (`drag`, kelímek jako krabice), ručníky na věšák (`drag` s `placedSprite`:
   na háčku visí), houbičkou umýt zubní pastu z umyvadla (`scrub`, 2 tahy). Záchod se na ťuknutí spláchne.
+  - ✅ Vyčistit záchod: nalít modrý gel z lahve (`hold` s nástrojem, `pour: gel`), pak vydrhnout štětkou
+    (`scrub` s `after`); záchod se sám spláchne a gel odplaví. Vanová baterie s teplou a studenou vodou
+    (`control.parts`). Efekty: okno (přiletí ptáček), kaktus (zalije ho mráček), umyvadlo (napustí se
+    a samo vypustí), šampon spadne do vany (`src/ui/BathroomLife.ts`).
 - ✅ **Obývák**: hračky do krabic podle barvy (`sort`, krabice `box`), polštáře na gauč (`drag` s místy `slots`),
   prachovkou utřít prach z televize (`scrub` s `dirt: dust`), vysát koberec (`cover`). Odemkne se po kuchyni.
   - ✅ Ovladač od televize na skříňku (`drag`), shrnutý koberec narovnat tahem (`flatten`).

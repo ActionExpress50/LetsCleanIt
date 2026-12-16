@@ -6,7 +6,7 @@ import { mix } from '../../src/art/paint';
 import { isDragTask } from '../../src/data/types';
 import { CUPBOARD, CUP_RAIL, DRAWER, DW_ZONES, KITCHEN, PAN, PAN_HANG, TOWEL, WALL_HOOKS } from '../../src/art/kitchen';
 import { BOX_RIM, LIVINGROOM } from '../../src/art/livingroom';
-import { BATHROOM, MUG_RIM, TOWEL_HANG } from '../../src/art/bathroom';
+import { BATHROOM, MUG_RIM, SHAMPOO_BASE, TOILET_BOWL, TOWEL_HANG } from '../../src/art/bathroom';
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
 import { GARAGE, TOOL_SIZE } from '../../src/art/garage';
@@ -235,6 +235,29 @@ describe('grafika', () => {
     for (const k of ['cx', 'cy', 'rx', 'ry'] as const) expect(sink.object.area?.[k]).toBeCloseTo(B.sinkArea[k], 2);
     const toilet = room.decor.find((d) => d.sprite === 'toilet')!;
     expect([toilet.x, toilet.y]).toEqual([B.toilet.x, B.toilet.y]);
+    // baterie: kohouty (teplá, studená) sedí na růžicích v kresbě
+    expect(bath.control!.parts!.map((p) => [p.sprite, p.dx, p.dy])).toEqual(B.knobs.map((k) => [k.sprite, k.dx, k.dy]));
+    // šampony stojí na zadním okraji vany, před otvorem (okraj je nepřekryje, nepadají do vody)
+    const tubTop = B.tub.y - B.tub.h / 2;
+    expect(SHAMPOO_BASE).toBeGreaterThan(tubTop + 14);
+    expect(SHAMPOO_BASE).toBeLessThanOrEqual(tubTop + hole.y);
+    // záchod: gel i drhnutí leží přesně na výřezu prkénka a mísy v kresbě záchodu
+    const gel = byId('toilet_gel');
+    const scrub = byId('toilet_brush');
+    if (gel.type !== 'hold' || scrub.type !== 'scrub') throw new Error('špatné typy úkolů záchodu');
+    const bowlY = B.toilet.y - B.toilet.h / 2 + TOILET_BOWL.top + TOILET_BOWL.h / 2;
+    expect(at(scrub.object)).toEqual([B.toilet.x, bowlY, B.toilet.w, TOILET_BOWL.h]);
+    expect([ART.toilet_bowl.w, ART.toilet_bowl.h]).toEqual([B.toilet.w, TOILET_BOWL.h]);
+    expect([gel.spots[0].x, gel.spots[0].y]).toEqual([B.toilet.x, bowlY]);
+    expect(gel.spots[0].id).toBe('toilet_gel');
+    // gel je nad mísou (15), ale pod šmouhami (16), ať se šmouhy drhnou z gelu
+    expect(gel.spots[0].depth).toBeGreaterThan(15);
+    expect(gel.spots[0].depth! + 0.1).toBeLessThan(16);
+    expect(scrub.after).toEqual(['toilet_gel']);
+    // štětka stojí ve stojánku
+    const holder = room.decor.find((d) => d.sprite === 'brush_holder')!;
+    expect(Math.abs(scrub.tool!.x - holder.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(scrub.tool!.y - holder.y)).toBeLessThanOrEqual(10);
   });
 
   it('dětský pokoj v datech sedí s kresbou (postel, polička, skříň, krabička, lampička)', () => {

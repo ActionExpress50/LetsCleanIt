@@ -10,6 +10,7 @@ import { BirdHouse } from './BirdHouse';
 import { SillFlower } from './SillFlower';
 import { WindowWind } from './WindowWind';
 import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
+import { addBrushHolder, BathCactus, BathWindow, Shampoos, SinkTap } from './BathroomLife';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
@@ -34,6 +35,24 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   toilet: (scene, d) => {
     scene.data.set('toilet', new Toilet(scene, d.x, d.y));
   },
+  /** okno v koupelně: otevře se a přiletí ptáček (poloha je dána kresbou okna) */
+  sash_left: (scene) => {
+    scene.data.set('window', new BathWindow(scene));
+  },
+  /** kaktus na parapetu v koupelně: zalije ho mráček a vykvete (poloha je dána kresbou) */
+  bath_cactus: (scene) => {
+    scene.data.set('cactus', new BathCactus(scene));
+  },
+  /** umyvadlo v koupelně: ťuknutí na kohoutek ho napustí, samo se vypustí */
+  sink_water: (scene) => {
+    scene.data.set('sinkTap', new SinkTap(scene));
+  },
+  /** šampony na okraji vany: ťuknutá lahvička spadne do vany a objeví se nová */
+  shampoo_pink: (scene) => {
+    scene.data.set('shampoos', new Shampoos(scene));
+  },
+  /** stojánek na štětku u záchodu (přední stěna před štětkou); x, y = střed */
+  brush_holder: (scene, d) => addBrushHolder(scene, d.x, d.y),
   /** noční lampička v dětském pokoji: rozsvítí hvězdičky; x, y = střed lampičky */
   nightlamp: (scene, d) => {
     scene.data.set('nightlamp', new NightLamp(scene, d.x, d.y));

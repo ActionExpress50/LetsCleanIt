@@ -19,7 +19,7 @@ Hra pro pětileté dítě (holčička), ve které plní domácí úkoly v místn
 ## 3. Základní herní smyčka
 
 1. Dítě vybere místnost na mapě domu.
-2. Místnost je v nepořádku. Nahoře je lišta s 3–6 úkoly (ikony). Úkol může čekat na jiný (vysavač až po uklizení hraček z koberce): jeho ikona je do té doby vybledlá.
+2. Místnost je v nepořádku. Nahoře je lišta s 3–7 úkoly (ikony). Úkol může čekat na jiný (vysavač až po uklizení hraček z koberce): jeho ikona je do té doby vybledlá.
 3. Hlas představí úkol („Dej nádobí do myčky!“). Tap na ikonu úkolu přehraje instrukci znovu.
 4. Úkoly lze plnit v libovolném pořadí.
 5. Splněný úkol → ikona se odškrtne hvězdičkou, krátká animace a zvuk.
@@ -53,7 +53,7 @@ Poznámka: `sort` je rozšířený `drag` s více cíli. Lze ho implementovat ja
 |---|---|
 | **Kuchyň** | nádobí do myčky (`drag`), umýt pánev, která do myčky nesmí (`scrub`), utřít stůl (`scrub`), vynést koš a roztřídit plast/papír (`sort`) |
 | **Obývák** | vysát koberec (`cover`), uklidit hračky do krabic podle barvy (`sort`), srovnat polštáře (`drag`), ovladač na skříňku (`drag`), narovnat shrnutý koberec (`flatten`), utřít prach (`scrub`) |
-| **Koupelna** | umýt umyvadlo (`scrub`), pověsit ručníky (`drag`), uklidit kartáčky do kelímku (`drag`), napustit vanu (`hold`) |
+| **Koupelna** | umýt umyvadlo (`scrub`), pověsit ručníky (`drag`), uklidit kartáčky do kelímku (`drag`), napustit vanu (`hold`), vyčistit záchod: gel (`hold` s nástrojem) a štětka (`scrub`) |
 | **Dětský pokoj** | ustlat postel (`sequence`), knížky do poličky (`drag`), oblečení do skříně podle druhu (`sort`) |
 | **Prádelna** | třídit prádlo podle barev (`sort`), pověsit prádlo na šňůru (`drag`), párovat ponožky (`sort`) |
 | **Zahrada** | zalít květiny (`hold`), sklidit mrkev a jahody (`drag`), shrabat listí (`cover`), nakrmit slepice/králíka (`count`) |
