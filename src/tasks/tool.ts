@@ -11,7 +11,7 @@ export interface ToolEvents {
 }
 
 /** Jak dlouho trvá obrátit se (vysavač se otočí po směru jízdy). */
-const TURN_MS = 180;
+const TURN_MS = 220;
 /** Nejvíc o kolik stupňů se nástroj při jízdě nakloní. */
 const MAX_LEAN = 11;
 
@@ -38,6 +38,8 @@ export class ToolView {
   private facing: number;
   private lastX = 0;
   private lean = 0;
+  /** právě běžící otočka */
+  private turnTween: Phaser.Tweens.Tween | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -112,15 +114,52 @@ export class ToolView {
     this.img.setScale(this.scale * this.pose.k * this.pose.f, this.scale * this.pose.k);
   }
 
-  /** Obrátí se na druhou stranu (obrázek se "protočí" přes úzký bok). */
-  private turnTo(face: number, duration = TURN_MS): void {
+  /**
+   * Obrátí se na druhou stranu. S `turnSprite` (vysavač) se otočí "doopravdy": z profilu se
+   * zúží, na chvilku se podívá na nás (obrázek zepředu) a rozšíří se do druhého profilu.
+   * Bez něj se obrázek jen protočí přes úzký bok.
+   */
+  private turnTo(face: number, duration = TURN_MS, onDone?: () => void): void {
+    const from = this.facing;
     this.facing = face;
-    this.scene.tweens.add({
-      targets: this.pose,
-      f: face,
-      duration,
-      ease: 'Sine.easeInOut',
-      onUpdate: () => this.applyPose(),
+    this.turnTween?.stop();
+    const front = this.def.turnSprite;
+    if (!front) {
+      this.turnTween = this.scene.tweens.add({
+        targets: this.pose,
+        f: face,
+        duration,
+        ease: 'Sine.easeInOut',
+        onUpdate: () => this.applyPose(),
+        onComplete: () => onDone?.(),
+      });
+      return;
+    }
+    const base = this.def.sprite;
+    const t = { v: 0 };
+    this.turnTween = this.scene.tweens.add({
+      targets: t,
+      v: 1,
+      duration: Math.round(duration * 1.4),
+      onUpdate: () => {
+        let tex = base;
+        let f: number;
+        if (t.v < 1 / 3) f = from * (1 - 1.2 * t.v);
+        else if (t.v < 2 / 3) {
+          tex = front;
+          f = 0.86 + 0.14 * Math.sin((t.v - 1 / 3) * 3 * Math.PI);
+        } else f = face * (0.6 + 1.2 * (t.v - 2 / 3));
+        if (this.img.texture.key !== tex) this.img.setTexture(tex);
+        this.pose.f = f;
+        this.applyPose();
+      },
+      onComplete: () => {
+        this.img.setTexture(base);
+        this.pose.f = face;
+        this.applyPose();
+        this.turnTween = null;
+        onDone?.();
+      },
     });
   }
 
@@ -141,15 +180,8 @@ export class ToolView {
       ease: 'Back.easeOut',
       onComplete: () => this.img.setDepth(30),
     });
-    this.facing = this.restFace;
-    this.scene.tweens.add({
-      targets: this.pose,
-      k: 1,
-      f: this.restFace,
-      duration: 380,
-      ease: 'Sine.easeOut',
-      onUpdate: () => this.applyPose(),
-    });
+    this.scene.tweens.add({ targets: this.pose, k: 1, duration: 380, ease: 'Sine.easeOut', onUpdate: () => this.applyPose() });
+    if (this.facing !== this.restFace) this.turnTo(this.restFace, 280);
   }
 
   /**
@@ -175,6 +207,12 @@ export class ToolView {
     if (!this.inHand) img.disableInteractive();
     this.inHand = false;
     scene.tweens.killTweensOf([img, this.pose]);
+    // rozpracovaná otočka se dokončí hned (ať nezůstane obrázek zepředu)
+    this.turnTween?.stop();
+    this.turnTween = null;
+    img.setTexture(this.def.sprite);
+    this.pose.f = this.facing;
+    this.applyPose();
     img.setDepth(100);
     const dist = Phaser.Math.Distance.Between(img.x, img.y, s.x, s.y);
     const travel = Math.round(Phaser.Math.Clamp(dist * 1.3, 450, 1300));
@@ -199,11 +237,14 @@ export class ToolView {
     const { img } = this;
     img.setDepth(30);
     const face = s.face ?? this.restFace;
-    if (face !== this.facing) this.turnTo(face, 260);
-    if (s.sprite) img.setTexture(s.sprite);
-    this.stowed = true;
-    sfx.correct();
-    sparkleBurst(this.scene, img.x, img.y - img.displayHeight * 0.5, 10);
+    const rest = () => {
+      if (s.sprite) img.setTexture(s.sprite);
+      this.stowed = true;
+      sfx.correct();
+      sparkleBurst(this.scene, img.x, img.y - img.displayHeight * 0.5, 10);
+    };
+    if (face !== this.facing) this.turnTo(face, 260, rest);
+    else rest();
   }
 
   /** Do skříňky: dvířka se otevřou, nástroj zajede dovnitř a dvířka se zavřou. */

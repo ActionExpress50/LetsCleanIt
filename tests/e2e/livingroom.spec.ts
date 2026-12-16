@@ -258,29 +258,59 @@ test('uklizený obývák: vysavač spí v nabíječce, prachovka je ve skříňc
   expect(await objectState(page, 'duster_door')).toBeNull();
 });
 
-test('lampa, závěsy, kaktus a televize reagují na ťuknutí', async ({ page }) => {
+test('lampa, závěsy, kaktus, televize a obrázek reagují na ťuknutí', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(LIVINGROOM);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   const life = () =>
     page.evaluate(() => {
       const d = (window.__pomocnicek!.game.scene.getScene('Room') as any).data;
-      return { lamp: d.get('lamp').on, curtains: d.get('curtains').closed, cactus: d.get('cactus').bloomed, tv: d.get('tv').on };
+      return {
+        lamp: d.get('lamp').on,
+        curtains: d.get('curtains').closed,
+        cactus: d.get('cactus').bloomed,
+        tv: d.get('tv').on,
+        picture: d.get('picture').night,
+      };
     });
-  expect(await life()).toEqual({ lamp: false, curtains: false, cactus: false, tv: false });
-  await tap(page, { x: 668, y: 320 });
-  await tap(page, { x: 1174, y: 260 });
-  await tap(page, { x: 980, y: 190 });
-  await tap(page, { x: 930, y: 345 });
-  expect(await life()).toEqual({ lamp: true, curtains: true, cactus: true, tv: true });
+  const off = { lamp: false, curtains: false, cactus: false, tv: false, picture: false };
+  const on = { lamp: true, curtains: true, cactus: true, tv: true, picture: true };
+  const tapAll = async () => {
+    await tap(page, { x: 668, y: 320 });
+    await tap(page, { x: 1174, y: 260 });
+    await tap(page, { x: 980, y: 190 });
+    await tap(page, { x: 930, y: 345 });
+    await tap(page, { x: 355, y: 240 });
+  };
+  expect(await life()).toEqual(off);
+  await tapAll();
+  expect(await life()).toEqual(on);
   await page.waitForTimeout(500);
-  expect((await objectState(page, 'tv_bear'))!.visible).toBe(true);
-  await tap(page, { x: 668, y: 320 });
-  await tap(page, { x: 1174, y: 260 });
-  await tap(page, { x: 980, y: 190 });
-  await tap(page, { x: 930, y: 345 });
-  expect(await life()).toEqual({ lamp: false, curtains: false, cactus: false, tv: false });
+  expect((await objectState(page, 'tv_screen'))!.visible).toBe(true);
+  // ťuknutí, zatímco efekt běží, ho vrátí hned
+  await tapAll();
+  expect(await life()).toEqual(off);
   await page.waitForTimeout(600);
-  expect((await objectState(page, 'tv_bear'))!.visible).toBe(false);
+  expect((await objectState(page, 'tv_screen'))!.visible).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('efekty se po chvilce samy vrátí a televize ukáže pokaždé jiné zvířátko', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(LIVINGROOM);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const d = (k: string, f: string) =>
+    page.evaluate(([key, field]) => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get(key)[field], [k, f]);
+  await tap(page, { x: 1174, y: 260 });
+  await tap(page, { x: 930, y: 345 });
+  expect(await d('curtains', 'closed')).toBe(true);
+  expect(await d('tv', 'on')).toBe(true);
+  const first = await d('tv', 'animal');
+  // závěsy se samy roztáhnou, televize se sama vypne
+  await expect.poll(() => d('curtains', 'closed'), { timeout: 8000 }).toBe(false);
+  await expect.poll(() => d('tv', 'on'), { timeout: 8000 }).toBe(false);
+  await tap(page, { x: 930, y: 345 });
+  expect(await d('tv', 'on')).toBe(true);
+  expect(await d('tv', 'animal')).not.toBe(first);
   expect(errors).toEqual([]);
 });

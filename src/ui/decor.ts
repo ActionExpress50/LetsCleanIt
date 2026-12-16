@@ -9,7 +9,7 @@ import { Radio } from './Radio';
 import { BirdHouse } from './BirdHouse';
 import { SillFlower } from './SillFlower';
 import { WindowWind } from './WindowWind';
-import { Cactus, Curtains, FloorLamp, LivingTv } from './LivingRoomLife';
+import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
@@ -58,9 +58,13 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   cactus: (scene) => {
     scene.data.set('cactus', new Cactus(scene));
   },
-  /** televize v obýváku, ťuknutí na obrazovku ji zapne (medvídek) / vypne */
+  /** televize v obýváku, ťuknutí na obrazovku ji zapne (pokaždé jiné zvířátko), sama se vypne */
   tv_bear: (scene) => {
     scene.data.set('tv', new LivingTv(scene));
+  },
+  /** obrázek nad gaučem v obýváku, na ťuknutí v něm zapadne slunce a přijde noc */
+  lr_pic_hills: (scene) => {
+    scene.data.set('picture', new LivingPicture(scene));
   },
   /** ptačí budka v zahradě, na ťuknutí vylétne ptáček; x, y = střed budky */
   birdhouse: (scene, d) => {

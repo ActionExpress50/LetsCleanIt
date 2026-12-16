@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CACTUS_FLOWERS, CURTAIN, LIVINGROOM } from '../art/livingroom';
+import { CACTUS_FLOWERS, CURTAIN, LIVINGROOM, TV_ANIMALS } from '../art/livingroom';
 import { sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
 
@@ -8,16 +8,44 @@ import { sparkleBurst } from './effects';
  *  - stojací lampa se rozsvítí a zhasne,
  *  - závěsy na okně se zatáhnou a roztáhnou,
  *  - kaktus vykvete (a zase odkvete),
- *  - televize se zapne a ukáže obrázek s medvídkem.
+ *  - televize se zapne a ukáže zvířátko (pokaždé jiné),
+ *  - v obrázku nad gaučem zapadne slunce a přijde noc.
+ * Každý efekt se po chvilce sám vrátí (lampa zhasne, závěsy se roztáhnou…), ať jde pustit znovu.
+ * Ťuknutí, zatímco efekt běží, ho vrátí hned.
  */
+
+/** Jak dlouho efekt vydrží, než se sám vrátí (ms). */
+export const LIFE_MS = { lamp: 5000, curtains: 4000, cactus: 5000, tv: 6000, picture: 4500 } as const;
+
+/** Odpočet, po kterém se efekt sám vrátí; nový odpočet starý zruší. */
+class AutoBack {
+  private timer: Phaser.Time.TimerEvent | null = null;
+
+  constructor(private readonly scene: Phaser.Scene) {}
+
+  start(ms: number, back: () => void): void {
+    this.cancel();
+    this.timer = this.scene.time.delayedCall(ms, () => {
+      this.timer = null;
+      back();
+    });
+  }
+
+  cancel(): void {
+    this.timer?.remove();
+    this.timer = null;
+  }
+}
 
 /** Stojací lampa: ťuknutí rozsvítí (záře kolem stínidla a světlo na podlaze), další zhasne. */
 export class FloorLamp {
   on = false;
   private readonly lamp: Phaser.GameObjects.Image;
   private readonly glow: Phaser.GameObjects.Image;
+  private readonly back: AutoBack;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.back = new AutoBack(scene);
     const L = LIVINGROOM.lamp;
     const G = LIVINGROOM.lampGlow;
     this.glow = scene.add.image(G.x, G.y, 'lamp_glow').setOrigin(0, 0).setDepth(1).setAlpha(0);
@@ -37,7 +65,10 @@ export class FloorLamp {
     scene.tweens.killTweensOf(this.glow);
     this.lamp.setTexture(this.on ? 'floor_lamp_on' : 'floor_lamp');
     scene.tweens.add({ targets: this.glow, alpha: this.on ? 1 : 0, duration: this.on ? 260 : 200 });
-    if (this.on) sparkleBurst(scene, LIVINGROOM.lamp.cx, 236, 6);
+    if (this.on) {
+      sparkleBurst(scene, LIVINGROOM.lamp.cx, 236, 6);
+      this.back.start(LIFE_MS.lamp, () => this.on && this.toggle());
+    } else this.back.cancel();
   }
 }
 
@@ -45,8 +76,10 @@ export class FloorLamp {
 export class Curtains {
   closed = false;
   private readonly panels: Phaser.GameObjects.Image[];
+  private readonly back: AutoBack;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.back = new AutoBack(scene);
     const { x, y, w, h } = LIVINGROOM.window;
     const top = y - 16;
     // levý závěs roste od levého kraje, pravý (zrcadlově) od pravého
@@ -65,6 +98,8 @@ export class Curtains {
   toggle(): void {
     this.closed = !this.closed;
     sfx.lidOpen();
+    if (this.closed) this.back.start(LIFE_MS.curtains, () => this.closed && this.toggle());
+    else this.back.cancel();
     this.scene.tweens.killTweensOf(this.panels);
     this.scene.tweens.add({
       targets: this.panels,
@@ -82,8 +117,10 @@ export class Cactus {
   bloomed = false;
   private readonly plant: Phaser.GameObjects.Image;
   private readonly flowers: Phaser.GameObjects.Image[];
+  private readonly back: AutoBack;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.back = new AutoBack(scene);
     const { x, y } = LIVINGROOM.cactus;
     // pata květináče (dole v obrázku) stojí na poličce
     this.plant = scene.add.image(x, y + 6, 'cactus').setOrigin(0.5, 1).setDepth(2);
@@ -109,6 +146,7 @@ export class Cactus {
       ],
     });
     if (this.bloomed) {
+      this.back.start(LIFE_MS.cactus, () => this.bloomed && this.tap());
       sfx.correct();
       this.flowers.forEach((f, i) => {
         f.setScale(0).setAngle(-90);
@@ -116,6 +154,7 @@ export class Cactus {
         scene.time.delayedCall(200 + i * 160, () => sparkleBurst(scene, f.x, f.y, 5));
       });
     } else {
+      this.back.cancel();
       sfx.tap();
       this.flowers.forEach((f, i) => {
         scene.tweens.add({ targets: f, scale: 0, angle: 90, duration: 260, delay: i * 80, ease: 'Back.easeIn' });
@@ -126,23 +165,32 @@ export class Cactus {
 
 /**
  * Televize: ťuknutí na obrazovku ji zapne (obraz se rozsvítí z čárky uprostřed jako u staré
- * televize) a ukáže obrázek s medvídkem, další ťuknutí ji vypne. Zapnout jde i zaprášená:
- * prach zůstane na skle před obrazem. Na obrazovku se neťuká přes dotykovou zónu, ať dál
- * funguje i "vezmi prachovku" (ťuknutí na prach prachovku zavolá).
+ * televize) a ukáže zvířátko, po chvilce se sama vypne. Každé zapnutí ukáže další zvířátko.
+ * Zapnout jde i zaprášená: prach zůstane na skle před obrazem. Na obrazovku se neťuká přes
+ * dotykovou zónu, ať dál funguje i "vezmi prachovku" (ťuknutí na prach prachovku zavolá).
  */
 export class LivingTv {
   on = false;
+  /** kolikrát už se zapnula (= které zvířátko je na řadě) */
+  shows = 0;
   private readonly screen: Phaser.GameObjects.Image;
   private bob: Phaser.Tweens.Tween | null = null;
+  private readonly back: AutoBack;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.back = new AutoBack(scene);
     const S = LIVINGROOM.tvScreen;
     // nad televizí (15), pod prachem (16)
-    this.screen = scene.add.image(S.x, S.y, 'tv_bear').setDepth(15.5).setScale(1, 0).setVisible(false).setName('tv_bear');
+    this.screen = scene.add.image(S.x, S.y, 'tv_bear').setDepth(15.5).setScale(1, 0).setVisible(false).setName('tv_screen');
     const area = new Phaser.Geom.Rectangle(S.x - S.w / 2, S.y - S.h / 2, S.w, S.h);
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (area.contains(p.worldX, p.worldY)) this.toggle();
     });
+  }
+
+  /** zvířátko, které televize zrovna ukazuje (nebo ukázala naposled) */
+  get animal(): string {
+    return this.screen.texture.key.replace('tv_', '');
   }
 
   toggle(): void {
@@ -153,18 +201,22 @@ export class LivingTv {
     this.bob = null;
     if (this.on) {
       sfx.ding();
-      screen.setVisible(true).setScale(1, 0.03).setAlpha(1).setY(LIVINGROOM.tvScreen.y);
+      screen.setTexture(`tv_${TV_ANIMALS[this.shows % TV_ANIMALS.length]}`);
+      this.shows++;
+      screen.setVisible(true).setScale(1, 0.03).setAlpha(1);
       scene.tweens.add({
         targets: screen,
         scaleY: 1,
         duration: 280,
         ease: 'Back.easeOut',
         onComplete: () => {
-          // medvídek se lehce pohupuje
+          // zvířátko se lehce pohupuje
           this.bob = scene.tweens.add({ targets: screen, scaleX: 1.015, scaleY: 0.985, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         },
       });
+      this.back.start(LIFE_MS.tv, () => this.on && this.toggle());
     } else {
+      this.back.cancel();
       sfx.tap();
       scene.tweens.chain({
         targets: screen,
@@ -173,6 +225,77 @@ export class LivingTv {
           { scaleX: 0, duration: 120, ease: 'Sine.easeIn', onComplete: () => screen.setVisible(false) },
         ],
       });
+    }
+  }
+}
+
+/**
+ * Obrázek nad gaučem (krajinka): na ťuknutí slunce zapadne za kopce, setmí se, vyjdou
+ * hvězdičky a měsíc. Po chvilce měsíc zase zapadne a vyjde slunce. Slunce a měsíc jsou
+ * vidět jen uvnitř rámu (maska), kopce jsou před nimi.
+ */
+export class LivingPicture {
+  night = false;
+  private readonly sun: Phaser.GameObjects.Image;
+  private readonly moon: Phaser.GameObjects.Image;
+  private readonly sky: Phaser.GameObjects.Image;
+  private readonly darkHills: Phaser.GameObjects.Image;
+  private readonly sunAt: { x: number; y: number };
+  private readonly moonAt: { x: number; y: number };
+  /** kam slunce a měsíc zapadnou (pod kopce) */
+  private readonly below: number;
+  private readonly back: AutoBack;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.back = new AutoBack(scene);
+    const P = LIVINGROOM.picture;
+    const ix = P.x + 12;
+    const iy = P.y + 12;
+    const iw = P.w - 24;
+    const ih = P.h - 24;
+    const shape = scene.make.graphics({}, false);
+    shape.fillStyle(0xffffff).fillRoundedRect(ix, iy, iw, ih, 4);
+    const mask = shape.createGeometryMask();
+    this.sunAt = { x: P.x + P.w * 0.7, y: P.y + P.h * 0.45 };
+    this.moonAt = { x: P.x + P.w * 0.32, y: P.y + P.h * 0.36 };
+    this.below = iy + ih + 24;
+    // obrázky krajinky mají kolem 2 px okraj (obrys rámečku uvnitř)
+    this.sky = scene.add.image(ix - 2, iy - 2, 'lr_pic_night').setOrigin(0, 0).setDepth(1.01).setAlpha(0);
+    this.sun = scene.add.image(this.sunAt.x, this.sunAt.y, 'lr_pic_sun').setDepth(1.02).setMask(mask);
+    this.moon = scene.add.image(this.moonAt.x, this.below, 'lr_pic_moon').setDepth(1.02).setMask(mask);
+    scene.add.image(ix - 2, iy - 2, 'lr_pic_hills').setOrigin(0, 0).setDepth(1.03);
+    this.darkHills = scene.add.image(ix - 2, iy - 2, 'lr_pic_hills_night').setOrigin(0, 0).setDepth(1.04).setAlpha(0);
+    scene.add
+      .zone(P.x + P.w / 2, P.y + P.h / 2, P.w, P.h)
+      .setDepth(3)
+      .setInteractive({ useHandCursor: true })
+      .setName('picture')
+      .on('pointerdown', () => this.toggle());
+  }
+
+  toggle(): void {
+    const { scene } = this;
+    this.night = !this.night;
+    scene.tweens.killTweensOf([this.sun, this.moon, this.sky, this.darkHills]);
+    if (this.night) {
+      sfx.tap();
+      scene.tweens.add({ targets: this.sun, y: this.below, duration: 900, ease: 'Sine.easeIn' });
+      scene.tweens.add({ targets: [this.sky, this.darkHills], alpha: 1, duration: 900, delay: 300 });
+      scene.tweens.add({
+        targets: this.moon,
+        y: this.moonAt.y,
+        duration: 900,
+        delay: 1000,
+        ease: 'Back.easeOut',
+        onComplete: () => sparkleBurst(scene, this.moonAt.x, this.moonAt.y, 6),
+      });
+      this.back.start(LIFE_MS.picture, () => this.night && this.toggle());
+    } else {
+      this.back.cancel();
+      sfx.correct();
+      scene.tweens.add({ targets: this.moon, y: this.below, duration: 700, ease: 'Sine.easeIn' });
+      scene.tweens.add({ targets: [this.sky, this.darkHills], alpha: 0, duration: 800, delay: 300 });
+      scene.tweens.add({ targets: this.sun, y: this.sunAt.y, duration: 900, delay: 700, ease: 'Back.easeOut' });
     }
   }
 }

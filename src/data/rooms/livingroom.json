@@ -9,7 +9,8 @@
     { "sprite": "floor_lamp", "x": 668, "y": 548 },
     { "sprite": "curtain", "x": 1174, "y": 170 },
     { "sprite": "cactus", "x": 980, "y": 236 },
-    { "sprite": "tv_bear", "x": 930, "y": 345 }
+    { "sprite": "tv_bear", "x": 930, "y": 345 },
+    { "sprite": "lr_pic_hills", "x": 355, "y": 240 }
   ],
   "tasks": [
     {
@@ -87,7 +88,7 @@
       },
       "dirt": "dust",
       "tool": {
-        "sprite": "duster", "x": 1080, "y": 610, "origin": [0.5, 0.26], "angle": 84,
+        "sprite": "duster", "x": 1075, "y": 594, "origin": [0.5, 0.26], "angle": 90,
         "stow": { "x": 884, "y": 503, "angle": 90, "scale": 0.7, "into": { "sprite": "cabinet_open", "x": 824, "y": 508 } }
       },
       "threshold": 0.88,
@@ -103,7 +104,7 @@
       "voice": { "text": "Na koberci jsou drobky. Vezmi vysavač a vysaj celý koberec!" },
       "object": { "sprite": "rug", "x": 520, "y": 690, "w": 560, "h": 170 },
       "tool": {
-        "sprite": "vacuum", "x": 1200, "y": 615, "origin": [0.5, 0.92], "face": -1, "turn": true,
+        "sprite": "vacuum", "x": 1200, "y": 615, "origin": [0.5, 0.92], "face": -1, "turn": true, "turnSprite": "vacuum_front",
         "stow": { "x": 95, "y": 760, "face": 1, "sprite": "vacuum_sleep" }
       },
       "threshold": 0.9,

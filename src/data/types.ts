@@ -153,6 +153,11 @@ export interface ToolDef extends Placed {
   /** Při tahu se natáčí: obrátí se po směru pohybu a nakloní se do jízdy (vysavač). */
   turn?: boolean;
   /**
+   * Obrázek zepředu, který se ukáže uprostřed otočky (vysavač se při obracení na chvilku
+   * podívá na nás), ať se nástroj neotáčí jako placatá kartička.
+   */
+  turnSprite?: string;
+  /**
    * Kam se nástroj po splnění úkolu uklidí (místo, kam patří). Bez toho se vrátí, odkud vzal.
    * Když ho dítě zrovna drží, vyklouzne z ruky a jde tam sám.
    */

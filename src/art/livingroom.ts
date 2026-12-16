@@ -4,7 +4,7 @@
  * s rozmístěním v `src/data/rooms/livingroom.json` (hlídá to unit test).
  */
 import {
-  type Ctx, OUTLINE, blob, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly, rand,
+  type Ctx, OUTLINE, blob, circle, rgba, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly, rand,
   rrect, rshade, shine, softShadow, star, vshade,
 } from './paint';
 import { heart, sparkleStar } from './objects';
@@ -45,6 +45,8 @@ export const LIVINGROOM = {
   lamp: { x: 603, y: 186, w: 130, h: 380, cx: 668, floor: 548 },
   /** záře rozsvícené lampy (levý horní roh a rozměr) */
   lampGlow: { x: 488, y: 70, w: 360, h: 510 },
+  /** obrázek nad gaučem (rám), uvnitř je o 12 px menší krajinka */
+  picture: { x: 250, y: 170, w: 210, h: 140 },
   /** okno se závěsy (sklo) */
   window: { x: 1118, y: 170, w: 112, h: 190 },
   /** kaktus na poličce: pata květináče */
@@ -317,6 +319,61 @@ function vacuum(ctx: Ctx, sleep = false): void {
       outline(ctx, 3.5 * k, '#ffffff');
     }
     ctx.restore();
+  }
+}
+
+/**
+ * Vysavač zepředu (čelem k nám): mezistupeň, když se obrací z jedné strany na druhou,
+ * ať se při otáčení neukáže jako placatá kartička. Tělo je kulaté (stín po obou bocích),
+ * hadice je schovaná za ním, hubice je vidět zepředu i s horní plochou.
+ */
+function vacuumFront(ctx: Ctx): void {
+  softShadow(ctx, 75, 240, 62, 8, 0.3);
+  // hadice vykukuje zezadu nad tělem
+  ctx.beginPath();
+  ctx.moveTo(60, 110);
+  ctx.bezierCurveTo(52, 92, 98, 92, 90, 110);
+  outline(ctx, 13);
+  ctx.beginPath();
+  ctx.moveTo(60, 110);
+  ctx.bezierCurveTo(52, 92, 98, 92, 90, 110);
+  outline(ctx, 6, '#8a8f9a');
+  // tyč s rukojetí
+  rrect(ctx, 68, 26, 14, 110, 7);
+  paint(ctx, hshade(ctx, '#c3ced8', 68, 82, 0.4), { line: 4 });
+  rrect(ctx, 50, 6, 50, 30, 14);
+  paint(ctx, vshade(ctx, '#5b4a8a', 6, 36, 0.25), { line: 4.5 });
+  rrect(ctx, 60, 14, 30, 13, 6);
+  paint(ctx, '#fff4dc', { line: 3 });
+  // tělo: kulaté, oba boky ve stínu
+  const body = () => rrect(ctx, 32, 96, 86, 112, 36);
+  body();
+  paint(ctx, vshade(ctx, '#9b7bea', 96, 208, 0.25), { line: 5 });
+  clipped(ctx, body, () => {
+    const round = ctx.createLinearGradient(32, 0, 118, 0);
+    round.addColorStop(0, 'rgba(60,30,120,0.28)');
+    round.addColorStop(0.3, 'rgba(60,30,120,0)');
+    round.addColorStop(0.7, 'rgba(60,30,120,0)');
+    round.addColorStop(1, 'rgba(60,30,120,0.28)');
+    ctx.fillStyle = round;
+    ctx.fillRect(32, 96, 86, 112);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(32, 182, 86, 8);
+  });
+  face(ctx, 75, 138, 42, 'happy');
+  gloss(ctx, 56, 112, 10, 5, 0.6, -0.4);
+  // hubice zepředu: horní plocha, čelo se světýlkem uprostřed
+  rrect(ctx, 22, 200, 106, 14, 7);
+  paint(ctx, vshade(ctx, '#8a8f9a', 200, 214, 0.2), { line: 4.5 });
+  rrect(ctx, 18, 208, 114, 28, 12);
+  paint(ctx, vshade(ctx, '#6c6f7a', 208, 236, 0.25), { line: 5 });
+  rrect(ctx, 26, 226, 98, 10, 4);
+  paint(ctx, '#ffd23f', { line: 3 });
+  circle(ctx, 75, 218, 5);
+  paint(ctx, '#fff7b0', { line: 2.5 });
+  for (const x of [26, 124]) {
+    circle(ctx, x, 236, 7);
+    paint(ctx, '#3a3a44', { line: 3 });
   }
 }
 
@@ -910,14 +967,7 @@ function picture(ctx: Ctx, x: number, y: number, w: number, h: number): void {
   sky.addColorStop(0, '#ffcf9e');
   sky.addColorStop(1, '#fff1d6');
   paint(ctx, sky, { line: 3 });
-  clipped(ctx, () => rrect(ctx, x + 12, y + 12, w - 24, h - 24, 4), () => {
-    circle(ctx, x + w * 0.7, y + h * 0.45, 16);
-    paint(ctx, '#ff9f68', { line: false });
-    for (const [cx, rx, c] of [[0.3, 0.5, '#8fd17a'], [0.8, 0.45, '#6cbf5f']] as const) {
-      ellipse(ctx, x + w * cx, y + h - 10, w * rx, h * 0.38);
-      paint(ctx, c, { line: false });
-    }
-  });
+  // sluníčko a kopce jsou samostatné obrázky: na ťuknutí slunce zapadne a přijde noc
   circle(ctx, x + w / 2, y - 14, 5);
   paint(ctx, '#c3ced8', { line: 3 });
   ctx.beginPath();
@@ -925,6 +975,43 @@ function picture(ctx: Ctx, x: number, y: number, w: number, h: number): void {
   ctx.lineTo(x + w / 2, y - 14);
   ctx.lineTo(x + w - 20, y + 2);
   outline(ctx, 2.5);
+}
+
+/** Kopce v obrázku nad gaučem (ve dne nebo v noci), přes ně zapadá slunce. */
+function pictureHills(ctx: Ctx, night: boolean): void {
+  const P = LIVINGROOM.picture;
+  const iw = P.w - 24;
+  const ih = P.h - 24;
+  ctx.translate(2, 2);
+  const inner = () => rrect(ctx, 0, 0, iw, ih, 4);
+  clipped(ctx, inner, () => {
+    const hills: [number, number, string, string][] = [[0.3, 0.5, '#8fd17a', '#3f6e4f'], [0.8, 0.45, '#6cbf5f', '#335c42']];
+    for (const [cx, rx, day, dark] of hills) {
+      ellipse(ctx, P.w * cx - 12, P.h - 22, P.w * rx, P.h * 0.38);
+      paint(ctx, night ? dark : day, { line: false });
+    }
+  });
+  inner();
+  outline(ctx, 3);
+}
+
+/** Noční nebe v obrázku: tmavomodré, s hvězdičkami. */
+function pictureNight(ctx: Ctx): void {
+  const P = LIVINGROOM.picture;
+  const iw = P.w - 24;
+  const ih = P.h - 24;
+  ctx.translate(2, 2);
+  rrect(ctx, 0, 0, iw, ih, 4);
+  const sky = ctx.createLinearGradient(0, 0, 0, ih);
+  sky.addColorStop(0, '#1f2f5c');
+  sky.addColorStop(1, '#5a5f9a');
+  paint(ctx, sky, { line: 3 });
+  const r = rand(9);
+  for (let i = 0; i < 14; i++) {
+    const sz = 1.5 + r() * 2.5;
+    star(ctx, 10 + r() * (iw - 20), 8 + r() * (ih * 0.5), sz * 1.7, sz * 0.7);
+    paint(ctx, '#fff4c2', { line: false });
+  }
 }
 
 /** Stojací lampa (samostatný obrázek, na ťuknutí se rozsvítí). Kreslí se v souřadnicích pokoje. */
@@ -1178,66 +1265,279 @@ function cactusFlower(ctx: Ctx): void {
   paint(ctx, rshade(ctx, '#ffd23f', 18, 18, 5), { line: 2.5 });
 }
 
-/** Zapnutá televize: na obrazovce je obrázek s hnědým medvídkem na louce. */
-function tvBear(ctx: Ctx): void {
+/** Pozadí pořadu v televizi: den na louce, západ slunce, noc s měsícem, nebo rybníček. */
+type TvScene = 'day' | 'sunset' | 'night' | 'pond';
+
+/** Zvířátka, která se střídají v televizi (každé zapnutí ukáže další). */
+export const TV_ANIMALS = ['bear', 'bunny', 'cat', 'dog', 'pig', 'fox', 'owl', 'frog'] as const;
+export type TvAnimal = (typeof TV_ANIMALS)[number];
+
+/** Hlava zvířátka (kruh s obličejem) a tělíčko pod ní, ať mají všechna stejnou postavičku. */
+function critter(ctx: Ctx, bx: number, color: string, belly: string, ears: () => void, extra?: () => void): void {
+  ellipse(ctx, bx, 98, 25, 21);
+  paint(ctx, rshade(ctx, color, bx, 98, 25, 0.25), { line: 3.5 });
+  ellipse(ctx, bx, 102, 13, 11);
+  paint(ctx, belly, { line: false });
+  for (const sx of [-1, 1]) {
+    ellipse(ctx, bx + sx * 14, 116, 9, 6);
+    paint(ctx, color, { line: 3 });
+  }
+  ears();
+  circle(ctx, bx, 52, 24);
+  paint(ctx, rshade(ctx, color, bx, 52, 24, 0.3), { line: 3.5 });
+  extra?.();
+}
+
+function tvAnimal(ctx: Ctx, bx: number, animal: TvAnimal): void {
+  switch (animal) {
+    case 'bear': {
+      const brown = '#b9773f';
+      const light = '#e8c08f';
+      critter(ctx, bx, brown, light, () => {
+        for (const sx of [-1, 1]) {
+          circle(ctx, bx + sx * 19, 30, 9);
+          paint(ctx, brown, { line: 3 });
+          circle(ctx, bx + sx * 19, 30, 4.5);
+          paint(ctx, light, { line: false });
+        }
+      }, () => {
+        ellipse(ctx, bx, 62, 10, 7);
+        paint(ctx, light, { line: 2.5 });
+        face(ctx, bx, 50, 28, 'happy');
+        // mašle
+        for (const sx of [-1, 1]) {
+          poly(ctx, [[bx, 77], [bx + sx * 13, 70], [bx + sx * 13, 84]], 2);
+          paint(ctx, '#ffd23f', { line: 2.5 });
+        }
+        circle(ctx, bx, 77, 3.5);
+        paint(ctx, '#ffb800', { line: 2 });
+      });
+      return;
+    }
+    case 'bunny': {
+      const c = '#f4f1ec';
+      critter(ctx, bx, c, '#ffffff', () => {
+        for (const sx of [-1, 1]) {
+          ellipse(ctx, bx + sx * 11, 18, 7, 20);
+          paint(ctx, c, { line: 3 });
+          ellipse(ctx, bx + sx * 11, 20, 3.5, 14);
+          paint(ctx, '#ffb3c7', { line: false });
+        }
+      }, () => {
+        face(ctx, bx, 52, 28, 'happy');
+        // mrkev v packách
+        poly(ctx, [[bx + 22, 88], [bx + 34, 92], [bx + 12, 112]], 2);
+        paint(ctx, '#ff9f43', { line: 2.5 });
+        for (const dx of [-3, 2]) {
+          ellipse(ctx, bx + 28 + dx, 84, 3, 7);
+          paint(ctx, '#5fae52', { line: 2 });
+        }
+      });
+      return;
+    }
+    case 'cat': {
+      const c = '#f5a54a';
+      ctx.beginPath();
+      ctx.moveTo(bx + 20, 108);
+      ctx.bezierCurveTo(bx + 52, 110, bx + 52, 72, bx + 40, 70);
+      outline(ctx, 10);
+      ctx.beginPath();
+      ctx.moveTo(bx + 20, 108);
+      ctx.bezierCurveTo(bx + 52, 110, bx + 52, 72, bx + 40, 70);
+      outline(ctx, 5, c);
+      critter(ctx, bx, c, '#fff0dc', () => {
+        for (const sx of [-1, 1]) {
+          poly(ctx, [[bx + sx * 8, 34], [bx + sx * 24, 22], [bx + sx * 22, 46]], 3);
+          paint(ctx, c, { line: 3 });
+        }
+      }, () => {
+        face(ctx, bx, 52, 28, 'happy');
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.5;
+        for (const sx of [-1, 1]) {
+          for (const dy of [-2, 3]) {
+            ctx.beginPath();
+            ctx.moveTo(bx + sx * 11, 59);
+            ctx.lineTo(bx + sx * 26, 57 + dy * 1.5);
+            ctx.stroke();
+          }
+        }
+      });
+      return;
+    }
+    case 'dog': {
+      const c = '#f1d3a6';
+      const ear = '#a8743a';
+      critter(ctx, bx, c, '#fff4dc', () => {}, () => {
+        circle(ctx, bx + 9, 44, 8);
+        paint(ctx, rgba(ear, 0.5), { line: false });
+        for (const sx of [-1, 1]) {
+          ellipse(ctx, bx + sx * 24, 52, 8, 16);
+          paint(ctx, ear, { line: 3 });
+        }
+        face(ctx, bx, 52, 28, 'joy');
+        // jazýček
+        ellipse(ctx, bx, 66, 4, 5);
+        paint(ctx, '#ff7a8a', { line: 2 });
+        // obojek
+        rrect(ctx, bx - 16, 74, 32, 6, 3);
+        paint(ctx, '#e8574f', { line: 2 });
+      });
+      return;
+    }
+    case 'pig': {
+      const c = '#ffb3c7';
+      critter(ctx, bx, c, '#ffd3df', () => {
+        for (const sx of [-1, 1]) {
+          poly(ctx, [[bx + sx * 9, 33], [bx + sx * 22, 26], [bx + sx * 20, 42]], 3);
+          paint(ctx, c, { line: 3 });
+        }
+      }, () => {
+        face(ctx, bx, 48, 28, 'happy');
+        ellipse(ctx, bx, 60, 9, 6);
+        paint(ctx, '#ff8fb1', { line: 2.5 });
+        for (const sx of [-1, 1]) {
+          ellipse(ctx, bx + sx * 3.5, 60, 1.6, 2.4);
+          paint(ctx, OUTLINE, { line: false });
+        }
+      });
+      return;
+    }
+    case 'fox': {
+      const c = '#f07c3a';
+      ctx.save();
+      ctx.translate(bx + 34, 96);
+      ctx.rotate(-0.7);
+      ellipse(ctx, 0, 0, 10, 22);
+      paint(ctx, c, { line: 3 });
+      ellipse(ctx, 0, -16, 6, 7);
+      paint(ctx, '#ffffff', { line: false });
+      ctx.restore();
+      critter(ctx, bx, c, '#ffffff', () => {
+        for (const sx of [-1, 1]) {
+          poly(ctx, [[bx + sx * 7, 34], [bx + sx * 22, 18], [bx + sx * 23, 44]], 3);
+          paint(ctx, c, { line: 3 });
+        }
+      }, () => {
+        ellipse(ctx, bx, 62, 13, 9);
+        paint(ctx, '#ffffff', { line: false });
+        face(ctx, bx, 50, 28, 'happy');
+      });
+      return;
+    }
+    case 'owl': {
+      const c = '#9c6b45';
+      // větev
+      rrect(ctx, 20, 112, 180, 9, 4);
+      paint(ctx, '#7a4d26', { line: 3 });
+      ellipse(ctx, bx, 80, 28, 34);
+      paint(ctx, rshade(ctx, c, bx, 80, 30, 0.25), { line: 3.5 });
+      ellipse(ctx, bx, 92, 16, 18);
+      paint(ctx, '#e8c9a0', { line: false });
+      for (const sx of [-1, 1]) {
+        poly(ctx, [[bx + sx * 10, 52], [bx + sx * 24, 40], [bx + sx * 24, 58]], 3);
+        paint(ctx, c, { line: 3 });
+        circle(ctx, bx + sx * 11, 66, 10);
+        paint(ctx, '#ffffff', { line: 3 });
+        circle(ctx, bx + sx * 11, 66, 5);
+        paint(ctx, OUTLINE, { line: false });
+        circle(ctx, bx + sx * 11 - 2, 64, 1.8);
+        paint(ctx, '#ffffff', { line: false });
+        ellipse(ctx, bx + sx * 26, 84, 7, 16);
+        paint(ctx, darken(c, 0.15), { line: 3 });
+      }
+      poly(ctx, [[bx - 4, 74], [bx + 4, 74], [bx, 82]], 1);
+      paint(ctx, '#ffb800', { line: 2 });
+      return;
+    }
+    case 'frog': {
+      const c = '#7cc96b';
+      ellipse(ctx, bx, 116, 50, 10);
+      paint(ctx, '#3f9b5a', { line: 3 });
+      ellipse(ctx, bx, 92, 34, 24);
+      paint(ctx, rshade(ctx, c, bx, 92, 34, 0.25), { line: 3.5 });
+      ellipse(ctx, bx, 98, 18, 12);
+      paint(ctx, '#d8f5c4', { line: false });
+      for (const sx of [-1, 1]) {
+        circle(ctx, bx + sx * 15, 64, 11);
+        paint(ctx, c, { line: 3 });
+        circle(ctx, bx + sx * 15, 63, 7);
+        paint(ctx, '#ffffff', { line: 2 });
+        circle(ctx, bx + sx * 15, 64, 3.5);
+        paint(ctx, OUTLINE, { line: false });
+        ellipse(ctx, bx + sx * 28, 110, 10, 5);
+        paint(ctx, c, { line: 3 });
+      }
+      ctx.beginPath();
+      ctx.arc(bx, 80, 16, 0.2 * Math.PI, 0.8 * Math.PI);
+      outline(ctx, 3);
+      for (const sx of [-1, 1]) {
+        ellipse(ctx, bx + sx * 22, 86, 5, 3);
+        ctx.fillStyle = 'rgba(255,120,130,0.5)';
+        ctx.fill();
+      }
+      return;
+    }
+  }
+}
+
+const TV_SCENE: Record<TvAnimal, TvScene> = {
+  bear: 'day', bunny: 'day', cat: 'sunset', dog: 'day', pig: 'day', fox: 'sunset', owl: 'night', frog: 'pond',
+};
+
+/** Zapnutá televize: na obrazovce je pořad se zvířátkem (každé zapnutí jiné). */
+function tvShow(ctx: Ctx, animal: TvAnimal): void {
   const { w, h } = LIVINGROOM.tvScreen;
+  const scene = TV_SCENE[animal];
   // 2 px okraj kolem obrazovky, ať obrys není useknutý o kraj textury
   ctx.translate(2, 2);
   const scr = () => rrect(ctx, 1.5, 1.5, w - 3, h - 3, 12);
   clipped(ctx, scr, () => {
     const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#8fd3ff');
-    sky.addColorStop(1, '#dff4ff');
+    const [top, bottom] = { day: ['#8fd3ff', '#dff4ff'], sunset: ['#ffb38a', '#ffe7b8'], night: ['#1f2f5c', '#47609a'], pond: ['#9ad8ff', '#e2f6ff'] }[scene];
+    sky.addColorStop(0, top);
+    sky.addColorStop(1, bottom);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
-    circle(ctx, w - 34, 26, 15);
-    paint(ctx, '#ffd23f', { line: 3 });
-    for (const [x, r] of [[40, 10], [54, 13], [68, 9]] as const) {
-      circle(ctx, x, 26, r);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
+    if (scene === 'night') {
+      circle(ctx, w - 36, 28, 15);
+      paint(ctx, '#fff4c2', { line: 3 });
+      // výřez do srpku stejným přechodem jako nebe (navazuje bez švu)
+      circle(ctx, w - 29, 23, 13);
+      paint(ctx, sky, { line: false });
+      for (const [x, y, r] of [[30, 24, 4], [64, 40, 3], [140, 18, 3.5], [110, 46, 2.5], [180, 62, 3]] as const) {
+        star(ctx, x, y, r * 1.6, r * 0.7);
+        paint(ctx, '#fff4c2', { line: false });
+      }
+    } else {
+      circle(ctx, w - 34, scene === 'sunset' ? 62 : 26, 15);
+      paint(ctx, scene === 'sunset' ? '#ff8a4c' : '#ffd23f', { line: 3 });
+      for (const [x, r] of [[40, 10], [54, 13], [68, 9]] as const) {
+        circle(ctx, x, 26, r);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
     }
-    ellipse(ctx, w * 0.3, h + 10, w * 0.5, 40);
-    paint(ctx, '#8fd17a', { line: false });
-    ellipse(ctx, w * 0.8, h + 14, w * 0.45, 40);
-    paint(ctx, '#6cbf5f', { line: false });
-    // medvídek
-    const bx = w / 2;
-    const brown = '#b9773f';
-    const light = '#e8c08f';
-    ellipse(ctx, bx, 98, 26, 22);
-    paint(ctx, rshade(ctx, brown, bx, 98, 26, 0.25), { line: 3.5 });
-    ellipse(ctx, bx, 102, 13, 11);
-    paint(ctx, light, { line: false });
-    // ručička mává
-    ellipse(ctx, bx - 26, 92, 8, 12);
-    paint(ctx, brown, { line: 3 });
-    ctx.save();
-    ctx.translate(bx + 28, 76);
-    ctx.rotate(-0.6);
-    ellipse(ctx, 0, 0, 8, 13);
-    paint(ctx, brown, { line: 3 });
-    ctx.restore();
-    for (const sx of [-1, 1]) {
-      circle(ctx, bx + sx * 19, 28, 9);
-      paint(ctx, brown, { line: 3 });
-      circle(ctx, bx + sx * 19, 28, 4.5);
-      paint(ctx, light, { line: false });
+    if (scene === 'pond') {
+      ellipse(ctx, w / 2, h + 6, w * 0.7, 36);
+      paint(ctx, '#5aa9e6', { line: false });
+      for (const x of [24, 196]) {
+        rrect(ctx, x - 3, 70, 6, 40, 3);
+        paint(ctx, '#5fae52', { line: 2.5 });
+        ellipse(ctx, x, 70, 5, 11);
+        paint(ctx, '#8a5a2b', { line: 2.5 });
+      }
+    } else {
+      const g1 = scene === 'night' ? '#3f6e4f' : '#8fd17a';
+      const g2 = scene === 'night' ? '#335c42' : '#6cbf5f';
+      ellipse(ctx, w * 0.3, h + 10, w * 0.5, 40);
+      paint(ctx, g1, { line: false });
+      ellipse(ctx, w * 0.8, h + 14, w * 0.45, 40);
+      paint(ctx, g2, { line: false });
     }
-    circle(ctx, bx, 50, 24);
-    paint(ctx, rshade(ctx, brown, bx, 50, 24, 0.3), { line: 3.5 });
-    ellipse(ctx, bx, 60, 10, 7);
-    paint(ctx, light, { line: 2.5 });
-    face(ctx, bx, 48, 28, 'happy');
-    // mašle
-    poly(ctx, [[bx, 74], [bx - 13, 67], [bx - 13, 81]], 2);
-    paint(ctx, '#ffd23f', { line: 2.5 });
-    poly(ctx, [[bx, 74], [bx + 13, 67], [bx + 13, 81]], 2);
-    paint(ctx, '#ffd23f', { line: 2.5 });
-    circle(ctx, bx, 74, 3.5);
-    paint(ctx, '#ffb800', { line: 2 });
+    tvAnimal(ctx, w / 2, animal);
     // odlesk skla
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
     poly(ctx, [[40, 0], [90, 0], [40, h], [-10, h]]);
     ctx.fill();
   });
@@ -1291,7 +1591,7 @@ function livingroom(ctx: Ctx): void {
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, 60);
 
-  picture(ctx, 250, 170, 210, 140);
+  picture(ctx, L.picture.x, L.picture.y, L.picture.w, L.picture.h);
   windowFrame(ctx, L.window.x, L.window.y, L.window.w, L.window.h);
   shelf(ctx, 820, 236, 220);
 
@@ -1327,14 +1627,39 @@ export const LIVINGROOM_ART: Record<string, ArtDef> = {
   },
   vacuum: { w: 150, h: 250, draw: (ctx) => vacuum(ctx) },
   vacuum_sleep: { w: 150, h: 250, draw: (ctx) => vacuum(ctx, true) },
+  vacuum_front: { w: 150, h: 250, draw: vacuumFront },
   cabinet_open: { w: LIVINGROOM.cabinetOpen.w, h: LIVINGROOM.cabinetOpen.h, draw: cabinetOpen },
   floor_lamp: { w: LIVINGROOM.lamp.w, h: LIVINGROOM.lamp.h, draw: (ctx) => lamp(ctx, false) },
   floor_lamp_on: { w: LIVINGROOM.lamp.w, h: LIVINGROOM.lamp.h, draw: (ctx) => lamp(ctx, true) },
   lamp_glow: { w: LIVINGROOM.lampGlow.w, h: LIVINGROOM.lampGlow.h, draw: lampGlow },
   curtain: { w: CURTAIN.w, h: CURTAIN.h, draw: curtain },
+  lr_pic_hills: { w: LIVINGROOM.picture.w - 20, h: LIVINGROOM.picture.h - 20, draw: (ctx) => pictureHills(ctx, false) },
+  lr_pic_hills_night: { w: LIVINGROOM.picture.w - 20, h: LIVINGROOM.picture.h - 20, draw: (ctx) => pictureHills(ctx, true) },
+  lr_pic_night: { w: LIVINGROOM.picture.w - 20, h: LIVINGROOM.picture.h - 20, draw: pictureNight },
+  lr_pic_sun: {
+    w: 40, h: 40,
+    draw: (ctx) => {
+      circle(ctx, 20, 20, 16);
+      paint(ctx, rshade(ctx, '#ff9f68', 20, 20, 16, 0.15), { line: false });
+    },
+  },
+  lr_pic_moon: {
+    w: 40, h: 40,
+    draw: (ctx) => {
+      circle(ctx, 20, 20, 14);
+      paint(ctx, '#fff4c2', { line: 2.5 });
+      circle(ctx, 27, 15, 12);
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fill();
+      ctx.restore();
+    },
+  },
   cactus: { w: 80, h: 104, draw: cactus },
   cactus_flower: { w: 36, h: 36, draw: cactusFlower },
-  tv_bear: { w: LIVINGROOM.tvScreen.w + 4, h: LIVINGROOM.tvScreen.h + 4, draw: tvBear },
+  ...Object.fromEntries(
+    TV_ANIMALS.map((a) => [`tv_${a}`, { w: LIVINGROOM.tvScreen.w + 4, h: LIVINGROOM.tvScreen.h + 4, draw: (ctx: Ctx) => tvShow(ctx, a) }]),
+  ),
   tv: { w: LIVINGROOM.tv.w, h: LIVINGROOM.tv.h, draw: (ctx) => tv(ctx, false) },
   tv_clean: { w: LIVINGROOM.tv.w, h: LIVINGROOM.tv.h, draw: (ctx) => tv(ctx, true) },
   dust: {
