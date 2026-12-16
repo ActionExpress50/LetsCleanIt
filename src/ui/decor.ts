@@ -11,6 +11,7 @@ import { SillFlower } from './SillFlower';
 import { WindowWind } from './WindowWind';
 import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
 import { addBrushHolder, BathCactus, BathWindow, Shampoos, SinkTap } from './BathroomLife';
+import { addBunting, KidsWindow, PotFlowers, ShelfRocket, TablePaper, WardrobeStars } from './KidsRoomLife';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
@@ -56,6 +57,28 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   /** noční lampička v dětském pokoji: rozsvítí hvězdičky; x, y = střed lampičky */
   nightlamp: (scene, d) => {
     scene.data.set('nightlamp', new NightLamp(scene, d.x, d.y));
+  },
+  /** vlaječky v dětském pokoji: visí před oknem (poloha je dána kresbou) */
+  kr_bunting: (scene) => addBunting(scene),
+  /** okno s duhou v dětském pokoji: zatáhne se, zaprší a duha vykoukne (poloha je dána kresbou) */
+  kr_rainbow: (scene) => {
+    scene.data.set('rainbow', new KidsWindow(scene));
+  },
+  /** raketka na poličce: odletí a zase přistane (poloha je dána kresbou) */
+  kr_rocket: (scene) => {
+    scene.data.set('rocket', new ShelfRocket(scene));
+  },
+  /** květináček na poličce: kytičky si vymění místa (poloha je dána kresbou) */
+  kr_pot: (scene) => {
+    scene.data.set('pot', new PotFlowers(scene));
+  },
+  /** obrázek na stolku: zvedne ho vítr a zase si lehne (poloha je dána kresbou) */
+  kr_paper: (scene) => {
+    scene.data.set('paper', new TablePaper(scene));
+  },
+  /** hvězdičky na zavřené skříni sjedou dolů a zase nahoru (poloha je dána kresbou) */
+  kr_door_star: (scene) => {
+    scene.data.set('wardrobeStars', new WardrobeStars(scene));
   },
   /** kočička spí v košíku v prádelně, na ťuknutí se probudí a mňoukne; x, y = střed košíku */
   cat_basket: (scene, d) => {

@@ -475,8 +475,8 @@ test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
   // ruka Pomocníčka, pánev na nálepce…). Výjimky vyplňují celou plochu záměrně
   // (podlaha pod shrnutým koncem koberce je useknutá v přehybu, venkovní vrstvy úvodu jsou výřezy
   // z celé obrazovky, rozsvícené okno končí pod truhlíkem, křídla okna v koupelně jsou půlky skla
-  // useknuté uprostřed okna).
-  const fullBleed = ['room_kitchen', 'room_livingroom', 'room_bathroom', 'room_kidsroom', 'room_laundry', 'room_garage', 'room_garden', 'bg_outdoor', 'outdoor_tree', 'outdoor_front', 'window_light', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush', 'rug_under', 'sash_left', 'sash_right'];
+  // useknuté uprostřed okna, vlaječky v dětském pokoji visí přes celou šířku zdi).
+  const fullBleed = ['room_kitchen', 'room_livingroom', 'room_bathroom', 'room_kidsroom', 'room_laundry', 'room_garage', 'room_garden', 'bg_outdoor', 'outdoor_tree', 'outdoor_front', 'window_light', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush', 'rug_under', 'sash_left', 'sash_right', 'kr_bunting'];
   await page.goto('/?mute');
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
   const clipped = await page.evaluate((skip) => {

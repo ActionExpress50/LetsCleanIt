@@ -227,7 +227,7 @@ export function softShadow(ctx: Ctx, cx: number, cy: number, rx: number, ry: num
 }
 
 /** Roztomilý obličej (oči, tvářičky, úsměv). mood: šťastný / smutný / nadšený. */
-export function face(ctx: Ctx, cx: number, cy: number, size: number, mood: 'happy' | 'sad' | 'joy' | 'blink' = 'happy'): void {
+export function face(ctx: Ctx, cx: number, cy: number, size: number, mood: 'happy' | 'sad' | 'joy' | 'blink' | 'sleep' = 'happy'): void {
   const eyeDx = size * 0.32;
   const eyeR = size * 0.13;
   ctx.save();
@@ -235,7 +235,7 @@ export function face(ctx: Ctx, cx: number, cy: number, size: number, mood: 'happ
   // oči
   for (const sx of [-1, 1]) {
     const ex = cx + sx * eyeDx;
-    if (mood === 'joy' || mood === 'blink') {
+    if (mood === 'joy' || mood === 'blink' || mood === 'sleep') {
       ctx.beginPath();
       if (mood === 'joy') ctx.arc(ex, cy + eyeR * 0.4, eyeR, Math.PI * 1.15, Math.PI * 1.85);
       else ctx.arc(ex, cy - eyeR * 0.2, eyeR, Math.PI * 0.15, Math.PI * 0.85);
@@ -261,6 +261,10 @@ export function face(ctx: Ctx, cx: number, cy: number, size: number, mood: 'happ
   if (mood === 'sad') {
     ctx.arc(cx, my + size * 0.16, size * 0.14, Math.PI * 1.2, Math.PI * 1.8);
     outline(ctx, Math.max(3, size * 0.06));
+  } else if (mood === 'sleep') {
+    // spinká: malá kulatá pusinka
+    ellipse(ctx, cx, my, size * 0.06, size * 0.05);
+    outline(ctx, Math.max(2.5, size * 0.05));
   } else if (mood === 'joy') {
     ctx.moveTo(cx - size * 0.18, my - size * 0.02);
     ctx.arc(cx, my - size * 0.02, size * 0.18, 0, Math.PI);

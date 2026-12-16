@@ -75,6 +75,8 @@ export class DragTask extends Task<DragTaskDef> {
       const img = this.scene.add.image(home.x, home.y, item.sprite).setDepth(20).setScale(scale).setAngle(angle);
       // velikost v klidu: cíle podle ní předmět zmenší (krabice) nebo postaví (gauč)
       img.setData('scale', scale);
+      // cíl podle id najde místo určené jen pro tenhle předmět (polštář na posteli)
+      img.setData('itemId', item.id);
       this.makeDraggable(img, scale);
       const shadow = this.scene.add.image(home.x, home.y, 'shadow').setDepth(19);
       const state: ItemState = {
@@ -162,8 +164,8 @@ export class DragTask extends Task<DragTaskDef> {
       const zone = target?.zoneAt(img.x, img.y);
       const ok = target && zone === this.goal(s);
       // postel se stele popořadě: předmět, který ještě nepřišel na řadu, se vrátí a ten správný poskočí
-      const next = this.def.type === 'sequence' ? this.items.find((i) => !i.placed) : undefined;
-      if (ok && next && next !== s) {
+      const next = this.def.type === 'sequence' ? this.nextInSequence() : undefined;
+      if (ok && next && this.stepOf(s) > this.stepOf(next)) {
         for (const t of this.active) t.hover(false);
         this.returnHome(s);
         this.hop(next);
@@ -178,6 +180,19 @@ export class DragTask extends Task<DragTaskDef> {
       } else if (ok) this.place(s, target, zone);
       else this.returnHome(s);
     });
+  }
+
+  /** Krok předmětu v `sequence` (předměty se stejným krokem jdou v libovolném pořadí). */
+  private stepOf(s: ItemState): number {
+    return s.def.step ?? this.items.indexOf(s);
+  }
+
+  /** První neuložený předmět z nejnižšího kroku, který ještě není hotový. */
+  private nextInSequence(): ItemState | undefined {
+    const left = this.items.filter((i) => !i.placed);
+    if (!left.length) return undefined;
+    const min = Math.min(...left.map((i) => this.stepOf(i)));
+    return left.find((i) => this.stepOf(i) === min);
   }
 
   private targetUnder(x: number, y: number): TargetView | undefined {

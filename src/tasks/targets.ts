@@ -6,6 +6,7 @@ import { CUPBOARD_FRAME, DW_DOOR } from '../art/kitchen';
 import { BOX_RIM } from '../art/livingroom';
 import { WASHER_DRUM } from '../art/laundry';
 import { RABBIT_MOUTH } from '../art/garden';
+import { HANGER_HOOK } from '../art/kidsroom';
 import { bubbles, sparkleBurst, steam } from '../ui/effects';
 
 type Img = Phaser.GameObjects.Image;
@@ -50,6 +51,8 @@ export abstract class TargetView {
 export class OpenTarget extends TargetView {
   protected img: Img;
   protected placed: Img[] = [];
+  /** kolik míst bez jména (`slots` bez `item`) už je obsazených */
+  private freeUsed = 0;
 
   constructor(scene: Phaser.Scene, def: DropTarget) {
     super(scene, def);
@@ -66,12 +69,16 @@ export class OpenTarget extends TargetView {
    * jinak se předměty skládají vedle sebe, ať je vidět, že tam jsou.
    */
   protected slot(img: Img, _zone: string): { x: number; y: number; scale: number; angle?: number; depth?: number; float?: boolean } {
-    const i = this.placed.length;
-    const fixed = this.def.slots?.[i];
+    const id = img.getData('itemId') as string | undefined;
+    // místo určené přímo pro tenhle předmět, jinak další volné místo bez jména
+    const own = id ? this.def.slots?.find((q) => q.item === id) : undefined;
+    const fixed = own ?? this.def.slots?.filter((q) => !q.item)[this.freeUsed];
+    if (!own && fixed) this.freeUsed++;
     if (fixed) {
       const scale = fixed.scale ?? (img.getData('scale') as number) ?? 1;
       return { x: fixed.x, y: fixed.y, scale, angle: fixed.angle, depth: fixed.depth, float: fixed.float };
     }
+    const i = this.placed.length;
     const col = i % 3;
     const row = Math.floor(i / 3) % 2;
     const { x, y, w, h } = this.def;
@@ -185,8 +192,9 @@ export class ZonedTarget extends OpenTarget {
     const fitted = Boolean(img.getData('fitted'));
     const fit = Math.min(1, (z.h * 0.95) / img.height, ((z.w / n) * (fitted ? 1.15 : 1.6)) / img.width);
     const scale = swap || fitted ? fit : Math.min(0.6, fit);
+    // ramínko visí háčkem na tyči (horní hrana zóny = tyč)
     const y = z.hang
-      ? z.y - z.h / 2 + (img.height * scale) / 2
+      ? z.y - z.h / 2 + (img.height * scale) / 2 - HANGER_HOOK * scale
       : this.standOnBottom ? z.y + z.h / 2 - (img.height * scale) / 2 : z.y + 4;
     return { x: z.x - z.w / 2 + (z.w * (i + 0.5)) / n, y, scale };
   }
@@ -563,8 +571,16 @@ export class LidTarget extends TargetView {
  * co v krabici už je. `BOX_RIM` = kde je horní hrana přední stěny (zlomek výšky textury).
  */
 export class BoxTarget extends TargetView {
+  static readonly CLOSE_MS = 420;
   private front: Img;
   private back: Img;
+  /** víko penálu: otevřené stojí za krabičkou, zavřené leží navrchu (jen když textury existují) */
+  private lidOpen: Img | null = null;
+  private lid: Img | null = null;
+  private readonly inside: Img[] = [];
+  /** kolik pastelek už dosedlo (víko sklapne až po poslední) */
+  private landed = 0;
+  private closing = false;
   private count = 0;
   private hovered = false;
   private hoverTween: Phaser.Tweens.Tween | null = null;
@@ -575,6 +591,65 @@ export class BoxTarget extends TargetView {
     this.back = scene.add.image(def.x, def.y, `${def.sprite}_inside`).setDepth(4);
     this.front = scene.add.image(def.x, def.y, def.sprite).setDepth(6);
     this.expected = Math.max(1, expected[def.id] ?? 1);
+    if (scene.textures.exists(`${def.sprite}_lid`) && scene.textures.exists(`${def.sprite}_lid_open`)) {
+      // pant víka je na zadní horní hraně (horní hrana zadní stěny)
+      const hinge = this.hingeY();
+      this.lidOpen = scene.add.image(def.x, hinge + 2, `${def.sprite}_lid_open`).setOrigin(0.5, 1).setDepth(3.9);
+      this.lid = scene.add.image(def.x, hinge - 2, `${def.sprite}_lid`).setOrigin(0.5, 0).setDepth(7).setScale(1, 0).setVisible(false);
+    }
+  }
+
+  /** Zadní horní hrana krabičky (pant víka). */
+  private hingeY(): number {
+    const top = this.def.y - this.front.height / 2;
+    return top + this.front.height * BOX_RIM - 12;
+  }
+
+  /** Penál s víkem: pastelky zapadnou dovnitř a víko sklapne. */
+  finish(): number {
+    if (!this.lid || !this.lidOpen) return 0;
+    this.closing = true;
+    this.tryClose();
+    return 380 + 250 + 120 + BoxTarget.CLOSE_MS + 300;
+  }
+
+  /**
+   * Víko sklapne, až poslední pastelka dosedne. (Řetěz tweenů postoupí jen o krok za snímek,
+   * ve zrychleném čase uklizené místnosti by jinak pastelky vyskočily zpátky nad víko.)
+   */
+  private tryClose(): void {
+    const { scene, lid, lidOpen } = this;
+    if (!this.closing || !lid || !lidOpen || this.landed < this.inside.length) return;
+    this.closing = false;
+    const bottom = this.def.y + this.front.height / 2 - 8;
+    scene.time.delayedCall(250, () => {
+      // pastelky se schovají do penálu (zmenší se, ať nekoukají zespodu)
+      for (const img of this.inside) {
+        const s = img.scale * 0.8;
+        const h = img.height * s;
+        scene.tweens.add({ targets: img, y: bottom - h / 2, scale: s, duration: 220, ease: 'Sine.easeIn' });
+      }
+      scene.tweens.chain({
+        tweens: [
+          { targets: lidOpen, scaleY: 0, duration: BoxTarget.CLOSE_MS / 2, ease: 'Sine.easeIn', delay: 120 },
+          {
+            targets: lid,
+            scaleY: 1,
+            duration: BoxTarget.CLOSE_MS / 2,
+            ease: 'Bounce.easeOut',
+            onStart: () => {
+              lidOpen.setVisible(false);
+              lid.setVisible(true);
+            },
+            onComplete: () => {
+              sfx.lidClose();
+              sparkleBurst(scene, this.def.x, this.hingeY() + 10, 12);
+              this.hop();
+            },
+          },
+        ],
+      });
+    });
   }
 
   /** Krabice chytá i kousek nad sebou: hračka se do ní pouští shora. */
@@ -595,6 +670,10 @@ export class BoxTarget extends TargetView {
   private hop(): void {
     const y = this.def.y;
     this.scene.tweens.add({ targets: [this.front, this.back], y: { from: y, to: y - 8 }, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+    // víko poskočí s krabičkou
+    for (const l of [this.lid, this.lidOpen]) {
+      if (l?.visible) this.scene.tweens.add({ targets: l, y: { from: l.y, to: l.y - 8 }, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+    }
   }
 
   accept(img: Img, _zone: string): void {
@@ -612,6 +691,7 @@ export class BoxTarget extends TargetView {
     const y = rim - img.height * fit * 0.18;
     const angle = (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
     img.setDepth(5);
+    this.inside.push(img);
     scene.tweens.chain({
       targets: img,
       tweens: [
@@ -621,6 +701,8 @@ export class BoxTarget extends TargetView {
       onComplete: () => {
         sparkleBurst(scene, x, rim, 10);
         this.hop();
+        this.landed++;
+        this.tryClose();
       },
     });
   }

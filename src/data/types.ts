@@ -81,6 +81,11 @@ export interface Slot {
   depth?: number;
   /** předmět se na místě pohupuje (kachnička na vodě) */
   float?: boolean;
+  /**
+   * Místo jen pro tenhle předmět (id). Bez něj se místa rozdávají popořadě, jak předměty
+   * přicházejí; s ním nezáleží na pořadí (polštář a peřina na postel v libovolném pořadí).
+   */
+  item?: string;
 }
 
 export interface DragItem extends Placed {
@@ -103,6 +108,11 @@ export interface DragItem extends Placed {
   placedSprite?: string;
   /** Jak předmět vypadá po uložení ve druhé fázi (čisté tričko na šňůře visí na kolíčcích). */
   thenSprite?: string;
+  /**
+   * `sequence`: krok, ve kterém předmět přijde na řadu (výchozí = pořadí v `items`).
+   * Předměty se stejným krokem jdou v libovolném pořadí (polštář a peřina).
+   */
+  step?: number;
 }
 
 interface TaskBase {
@@ -120,7 +130,7 @@ interface TaskBase {
 
 /**
  * `drag` = jeden cíl, `sort` = více cílů podle vlastnosti, `sequence` = předměty jdou na místo
- * jen popořadě, jak jsou v `items` (ustlat postel: prostěradlo, polštář, peřina, zajíček), `count` = na cíl
+ * jen popořadě podle `step` (ustlat postel: prostěradlo, pak polštář a peřina, nakonec zajíček), `count` = na cíl
  * má přijít přesně `count` předmětů (počítání). Všechno řeší stejná komponenta.
  * `then` = druhá fáze: až cíle doběhnou (myčka domyje), předměty s `then` se uklízí znovu
  * na nové cíle (skříňka, šuplík, věšáček). Úkol je hotový až po ní.

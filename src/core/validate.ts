@@ -57,6 +57,9 @@ export function validateRoom(room: RoomDef): string[] {
             if (Math.abs(s.x - t.x) > t.w / 2 || Math.abs(s.y - t.y) > t.h / 2) {
               errors.push(`${where(task)}: místo (${s.x}, ${s.y}) leží mimo cíl ${t.id}`);
             }
+            if (s.item !== undefined && !items.some((i) => i.id === s.item && goal(i) === t.id)) {
+              errors.push(`${where(task)}: místo pro ${s.item} na cíli ${t.id}, ale takový předmět sem nepatří`);
+            }
           }
         }
       }
@@ -87,6 +90,9 @@ export function validateRoom(room: RoomDef): string[] {
       checkTargets(task.targets, task.items, (i) => i.target);
       if (task.items.length < 1) errors.push(`${where(task)}: chybí předměty`);
       if (task.type === 'sequence' && task.items.length < 2) errors.push(`${where(task)}: sequence potřebuje aspoň 2 kroky`);
+      if (task.type !== 'sequence' && task.items.some((i) => i.step !== undefined)) {
+        errors.push(`${where(task)}: step patří jen k úkolu typu sequence`);
+      }
       if (task.type === 'count') {
         if (!(task.count && task.count >= 1 && task.count < task.items.length)) {
           errors.push(`${where(task)}: count potřebuje počet menší, než kolik je předmětů (ať je co počítat)`);
