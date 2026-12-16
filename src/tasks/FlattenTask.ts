@@ -27,13 +27,16 @@ export class FlattenTask extends Task<FlattenTaskDef> {
     const { flap: f, under } = this.def;
     // nad kobercem (2) a jeho špínou (3), pod hračkami (20) a nástroji
     this.under = this.scene.add.image(f.x, f.y, under).setOrigin(0, 0.5).setDepth(4);
-    this.flap = this.scene.add.image(f.x, f.y, f.sprite).setOrigin(1, 0.5).setDepth(5).setName(f.sprite);
+    this.flap = this.scene.add.image(f.x, f.y, f.sprite).setDepth(5).setName(f.sprite);
+    // přehyb je `overhang` px před pravým krajem obrázku (oblý ohyb přečnívá přes osu)
+    const over = this.def.overhang ?? 0;
+    this.flap.setOrigin((this.flap.width - over) / this.flap.width, 0.5);
 
     const img = this.flap;
     const w = Math.max(img.width, MIN_TOUCH + 20);
     const h = Math.max(img.height, MIN_TOUCH + 20);
     img.setInteractive({
-      hitArea: new Phaser.Geom.Rectangle(img.width - w, (img.height - h) / 2, w, h),
+      hitArea: new Phaser.Geom.Rectangle(img.width - over - w, (img.height - h) / 2, w + over, h),
       hitAreaCallback: Phaser.Geom.Rectangle.Contains,
       draggable: true,
       useHandCursor: true,
@@ -132,7 +135,7 @@ export class FlattenTask extends Task<FlattenTaskDef> {
     if (this.done) return null;
     const { x, y } = this.def.flap;
     return {
-      from: { x: x - this.flap.width / 2, y },
+      from: { x: x - (this.flap.width - (this.def.overhang ?? 0)) / 2, y },
       to: { x: x + this.def.pull * 0.8, y },
       target: this.flap,
     };
@@ -149,7 +152,7 @@ export class FlattenTask extends Task<FlattenTaskDef> {
       done: this.done,
       progress: this.progress,
       // kde kraj chytit a kam ho dotáhnout
-      from: { x: x - this.flap.width / 2, y },
+      from: { x: x - (this.flap.width - (this.def.overhang ?? 0)) / 2, y },
       to: { x: x + this.def.pull, y },
     };
   }

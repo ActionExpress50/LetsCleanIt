@@ -253,6 +253,8 @@ export interface FlattenTaskDef extends TaskBase {
   under: string;
   /** Kolik px je potřeba táhnout doprava na úplné narovnání. */
   pull: number;
+  /** O kolik px přečnívá oblý ohyb přehybu doprava přes osu (pravý kraj obrázku `flap`). */
+  overhang?: number;
 }
 
 export interface Rect {

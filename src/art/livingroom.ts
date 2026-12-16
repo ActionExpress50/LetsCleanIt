@@ -34,8 +34,9 @@ export const LIVINGROOM = {
   /**
    * Shrnutý kraj koberce: přehyb ve svislé čáře `hinge`. Pravý konec koberce je přeložený
    * rubem nahoru doleva (`flap`, široký `flapW`), kde byl, je vidět podlaha (`under`, `underW`).
+   * Oblý ohyb přehybu přečnívá o `overhang` px doprava přes osu (textura `flap` je o tolik širší).
    */
-  rugFold: { hinge: 700, flapW: 124, underW: 112 },
+  rugFold: { hinge: 700, flapW: 124, underW: 112, overhang: 14 },
   tv: { x: 930, y: 357, w: 260, h: 180 },
   /** kde je na obrazovce prach (elipsa jako zlomky textury televize) */
   tvDust: { cx: 0.5, cy: 0.42, rx: 0.37, ry: 0.3 },
@@ -51,8 +52,8 @@ export const LIVINGROOM = {
   window: { x: 1118, y: 170, w: 112, h: 190 },
   /** kaktus na poličce: pata květináče */
   cactus: { x: 980, y: 236 },
-  /** nabíječka vysavače v levém rohu: sem vysavač po úklidu dojede (bod hubice) */
-  dock: { x: 95, y: 760 },
+  /** nabíječka vysavače u zdi vlevo od gauče: sem vysavač po úklidu dojede (bod hubice) */
+  dock: { x: 82, y: 578 },
   /** otevřená levá dvířka skříňky pod televizí (levý horní roh a rozměr obrázku) */
   cabinetOpen: { x: 716, y: 456, w: 216, h: 104 },
 } as const;
@@ -377,30 +378,10 @@ function vacuumFront(ctx: Ctx): void {
   }
 }
 
-/** Nabíječka vysavače v levém rohu (v pozadí): podložka s bleskem, šňůra do zásuvky. */
+/** Nabíječka vysavače u zdi vlevo od gauče (v pozadí): podložka s bleskem, krátká šňůra do zásuvky. */
 function vacuumDock(ctx: Ctx): void {
   const { x, y } = LIVINGROOM.dock;
   const seam = LIVINGROOM.floorSeam;
-  // cedulka ve tvaru domečku s vysavačem: tady vysavač bydlí
-  const sx = x - 8;
-  const sy = 400;
-  poly(ctx, [[sx, sy - 40], [sx + 40, sy - 6], [sx + 32, sy - 6], [sx + 32, sy + 40], [sx - 32, sy + 40], [sx - 32, sy - 6], [sx - 40, sy - 6]], 5);
-  paint(ctx, vshade(ctx, '#fff4dc', sy - 40, sy + 40, 0.12), { line: 4 });
-  poly(ctx, [[sx, sy - 40], [sx + 40, sy - 6], [sx - 40, sy - 6]], 5);
-  paint(ctx, vshade(ctx, '#e8574f', sy - 40, sy - 6, 0.2), { line: 4 });
-  // malý vysavač na cedulce
-  rrect(ctx, sx - 3, sy - 2, 6, 22, 3);
-  paint(ctx, '#c3ced8', { line: 2 });
-  rrect(ctx, sx - 9, sy - 6, 18, 8, 4);
-  paint(ctx, '#5b4a8a', { line: 2 });
-  rrect(ctx, sx - 13, sy + 10, 26, 22, 9);
-  paint(ctx, '#9b7bea', { line: 2.5 });
-  rrect(ctx, sx - 18, sy + 29, 36, 7, 3);
-  paint(ctx, '#6c6f7a', { line: 2.5 });
-  for (const dx of [-5, 5]) {
-    circle(ctx, sx + dx, sy + 19, 1.6);
-    paint(ctx, OUTLINE, { line: false });
-  }
   // zásuvka na zdi a šňůra dolů k podložce
   rrect(ctx, x - 62, seam - 64, 30, 38, 7);
   paint(ctx, vshade(ctx, '#ffffff', seam - 64, seam - 26, 0.12), { line: 3.5 });
@@ -735,21 +716,21 @@ function rugFlap(ctx: Ctx): void {
   // střed koberce zrcadlený přes přehyb
   const mx = flapW + (hinge - (RUG_LEFT + cx));
   const body = (dy = 0) => ellipse(ctx, mx, cy - lift + dy, rx, ry);
-  // přehyb: koberec se tu ohýbá dokola, okraj je oblý (vyboulí se doprava až k ose přehybu)
-  const x0 = flapW - 24;
+  // přehyb: koberec se v ose přehybu ohýbá dokola, oblý okraj se vyboulí kousek přes osu
+  // nad podlahu (`overhang`), takže mezi přeloženým kusem a podlahou nic z koberce nezbude
+  const over = LIVINGROOM.rugFold.overhang;
   const halfAt = (x: number) => ry * Math.sqrt(Math.max(0, 1 - ((x - mx) / rx) ** 2));
-  const y0 = cy - lift - halfAt(x0) - 1;
-  const y1 = cy - lift + halfAt(x0) + thick + 1;
-  const qx = 2 * (flapW - 5) - x0;
+  const half = halfAt(flapW);
+  const y0 = cy - lift - half;
+  const y1 = cy - lift + half + thick;
+  const qx = 2 * (flapW + over - 4) - flapW;
   const bendCurve = () => {
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(qx, (y0 + y1) / 2, x0, y1);
+    ctx.moveTo(flapW, y0);
+    ctx.quadraticCurveTo(qx, (y0 + y1) / 2, flapW, y1);
   };
   const left = () => {
     ctx.beginPath();
-    ctx.rect(0, 0, x0, h);
-    bendCurve();
-    ctx.closePath();
+    ctx.rect(0, 0, flapW, h);
   };
   clipped(ctx, left, () => {
     // měkký stín nadzvednutého kusu na koberci
@@ -819,23 +800,26 @@ function rugFlap(ctx: Ctx): void {
     body();
     outline(ctx, 5);
   });
-  // oblý hřbet přehybu: světlo na hřbetu, ke kraji se stáčí do stínu
-  const bend = () => {
-    ctx.beginPath();
-    bendCurve();
-    ctx.closePath();
-  };
-  bend();
-  const rg = ctx.createLinearGradient(x0, 0, flapW - 5, 0);
-  rg.addColorStop(0, 'rgba(243,230,202,0)');
-  rg.addColorStop(0.3, 'rgba(250,240,220,0.9)');
-  rg.addColorStop(0.55, '#fff8ea');
-  rg.addColorStop(1, '#bf9f74');
+  // oblý hřbet přehybu: k ose přehybu se koberec stáčí (stín), přes osu vystupuje lesklá rolka
+  clipped(ctx, () => body(), () => {
+    const g = ctx.createLinearGradient(flapW - 18, 0, flapW, 0);
+    g.addColorStop(0, 'rgba(255,248,234,0)');
+    g.addColorStop(1, 'rgba(255,248,234,0.85)');
+    ctx.fillStyle = g;
+    ctx.fillRect(flapW - 18, 0, 18, h);
+  });
+  ctx.beginPath();
+  bendCurve();
+  ctx.closePath();
+  const rg = ctx.createLinearGradient(flapW, 0, flapW + over - 4, 0);
+  rg.addColorStop(0, '#fff8ea');
+  rg.addColorStop(0.45, '#efdfbf');
+  rg.addColorStop(1, '#b8956a');
   paint(ctx, rg, { line: false });
   ctx.beginPath();
   bendCurve();
   outline(ctx, 5);
-  shine(ctx, flapW - 14, cy - lift - halfAt(x0) * 0.5, 3, halfAt(x0) * 0.9, 0.6);
+  shine(ctx, flapW - 4, cy - lift - half * 0.6, 3, half * 1.1, 0.6);
   shine(ctx, 24, cy - lift - 30, 10, 40, 0.35);
 }
 
@@ -856,11 +840,12 @@ function rugUnder(ctx: Ctx): void {
       woodFloor(ctx, LIVINGROOM.floorSeam, FLOOR);
       ctx.restore();
       // oblý přehyb vrhá na podlahu úzký stín
-      const sh = ctx.createLinearGradient(0, 0, 20, 0);
-      sh.addColorStop(0, 'rgba(60,35,15,0.3)');
+      const o = LIVINGROOM.rugFold.overhang;
+      const sh = ctx.createLinearGradient(o - 6, 0, o + 16, 0);
+      sh.addColorStop(0, 'rgba(60,35,15,0.32)');
       sh.addColorStop(1, 'rgba(60,35,15,0)');
       ctx.fillStyle = sh;
-      ctx.fillRect(0, 0, 20, LIVINGROOM.rug.h);
+      ctx.fillRect(0, 0, o + 16, LIVINGROOM.rug.h);
     },
   );
   // trocha prachu, který byl pod kobercem
@@ -1684,7 +1669,7 @@ export const LIVINGROOM_ART: Record<string, ArtDef> = {
   toys: { w: 110, h: 110, draw: toysIcon },
   cabinet: { w: LIVINGROOM.cabinetSprite.w, h: LIVINGROOM.cabinetSprite.h, draw: cabinet },
   remote: { w: 130, h: 62, draw: remote },
-  rug_flap: { w: LIVINGROOM.rugFold.flapW, h: LIVINGROOM.rug.h, draw: rugFlap },
+  rug_flap: { w: LIVINGROOM.rugFold.flapW + LIVINGROOM.rugFold.overhang, h: LIVINGROOM.rug.h, draw: rugFlap },
   rug_under: { w: LIVINGROOM.rugFold.underW, h: LIVINGROOM.rug.h, draw: rugUnder },
   rug_fold: { w: 110, h: 110, draw: rugFoldIcon },
 };

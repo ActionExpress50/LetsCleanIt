@@ -240,7 +240,7 @@ test('po úklidu vysavač dojede do nabíječky a prachovka se schová do skří
   await vacuumRug(page);
   await expect.poll(async () => (await roomInfo(page)).tasks.vacuum.toolStowed, { timeout: 6000 }).toBe(true);
   const v = (await objectState(page, 'vacuum'))!;
-  expect([Math.round(v.x), Math.round(v.y)]).toEqual([95, 760]);
+  expect([Math.round(v.x), Math.round(v.y)]).toEqual([82, 578]);
   expect(v.texture).toBe('vacuum_sleep');
   expect(v.scaleX).toBeGreaterThan(0);
   expect(errors).toEqual([]);
@@ -253,7 +253,7 @@ test('uklizený obývák: vysavač spí v nabíječce, prachovka je ve skříňc
   await page.reload();
   await expect.poll(async () => (await roomInfo(page)).tidyReady).toBe(true);
   const v = (await objectState(page, 'vacuum'))!;
-  expect([Math.round(v.x), Math.round(v.y), v.texture]).toEqual([95, 760, 'vacuum_sleep']);
+  expect([Math.round(v.x), Math.round(v.y), v.texture]).toEqual([82, 578, 'vacuum_sleep']);
   expect((await objectState(page, 'duster'))!.visible).toBe(false);
   expect(await objectState(page, 'duster_door')).toBeNull();
 });

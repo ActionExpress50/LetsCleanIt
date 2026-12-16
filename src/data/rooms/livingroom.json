@@ -75,7 +75,8 @@
       "voice": { "text": "Koberec je shrnutý. Chytni ho za kraj a narovnej ho!" },
       "flap": { "sprite": "rug_flap", "x": 700, "y": 690 },
       "under": "rug_under",
-      "pull": 190
+      "pull": 190,
+      "overhang": 14
     },
     {
       "id": "dust",
@@ -105,7 +106,7 @@
       "object": { "sprite": "rug", "x": 520, "y": 690, "w": 560, "h": 170 },
       "tool": {
         "sprite": "vacuum", "x": 1200, "y": 615, "origin": [0.5, 0.92], "face": -1, "turn": true, "turnSprite": "vacuum_front",
-        "stow": { "x": 95, "y": 760, "face": 1, "sprite": "vacuum_sleep" }
+        "stow": { "x": 82, "y": 578, "face": 1, "sprite": "vacuum_sleep" }
       },
       "threshold": 0.9,
       "brushRadius": 52,
