@@ -91,7 +91,7 @@ test('polštář a peřina jdou na postel v libovolném pořadí, zajíček až 
   await expect.poll(async () => (await item('bunny')).placed).toBe(true);
   // každý leží na svém místě bez ohledu na pořadí
   const after = (await roomInfo(page)).tasks.bed.items;
-  expect(after.find((i: { id: string }) => i.id === 'pillow').x).toBeCloseTo(193, 0);
+  expect(after.find((i: { id: string }) => i.id === 'pillow').x).toBeCloseTo(174, 0);
   expect(after.find((i: { id: string }) => i.id === 'duvet').x).toBeCloseTo(346, 0);
 });
 
@@ -122,7 +122,7 @@ test('noční lampička rozsvítí hvězdičky', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('živé věci v dětském pokoji: duha, raketka, kytičky, obrázek a hvězdičky na skříni se samy vrátí', async ({ page }) => {
+test('živé věci v dětském pokoji: duha, raketka, kytka, obrázek a hvězdičky na skříni se samy vrátí', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(KIDSROOM);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
@@ -132,8 +132,8 @@ test('živé věci v dětském pokoji: duha, raketka, kytičky, obrázek a hvěz
   await expect.poll(() => life('rainbow', 'rained')).toBe(1);
   await tap(page, { x: 693, y: 310 }); // raketka
   await expect.poll(() => life('rocket', 'launched')).toBe(1);
-  await tap(page, { x: 885, y: 300 }); // kytičky
-  await expect.poll(() => life('pot', 'juggled')).toBe(1);
+  await tap(page, { x: 885, y: 300 }); // kytka
+  await expect.poll(() => life('pot', 'wilted')).toBe(1);
   await tap(page, { x: 806, y: 598 }); // obrázek na stolku
   await expect.poll(() => life('paper', 'blown')).toBe(1);
   // skříň je otevřená (uklízí se do ní), hvězdičky se nehnou

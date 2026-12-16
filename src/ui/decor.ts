@@ -68,7 +68,7 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   kr_rocket: (scene) => {
     scene.data.set('rocket', new ShelfRocket(scene));
   },
-  /** květináček na poličce: kytičky si vymění místa (poloha je dána kresbou) */
+  /** květináček na poličce: kytička zvadne a zase ožije (poloha je dána kresbou) */
   kr_pot: (scene) => {
     scene.data.set('pot', new PotFlowers(scene));
   },

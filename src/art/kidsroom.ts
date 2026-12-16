@@ -35,9 +35,9 @@ export const KIDSROOM = {
   /** kam se při stlaní co položí (střed v návrhových souřadnicích) */
   bedSlots: {
     sheet: { x: 297, y: 557 },
-    pillow: { x: 193, y: 530 },
+    pillow: { x: 174, y: 533 },
     duvet: { x: 346, y: 566 },
-    bunny: { x: 206, y: 546 },
+    bunny: { x: 201, y: 543 },
   },
   window: { x: 96, y: 176, w: 170, h: 150 },
   /** pomalovaná zeď (objekt pro drhnutí, sám je průhledný) */
@@ -51,7 +51,7 @@ export const KIDSROOM = {
   nightstand: { x: 600, y: 604, w: 110, h: 112 },
   lamp: { x: 590, y: 498 },
   table: { x: 870, y: 650, w: 210, h: 100 },
-  crayonBox: { x: 880, y: 560, w: 110, h: 90 },
+  crayonBox: { x: 880, y: 565, w: 110, h: 80 },
   /** obrázek na stolku (leží, střed) */
   paper: { x: 806, y: 601 },
   wardrobe: { x: 1126, y: 428, w: 240, h: 404 },
@@ -68,6 +68,8 @@ export const ROCKET = { w: 48, h: 110, foot: 82 } as const;
 /** Květináček: textura a kytičky na stoncích (vůči spodku květináče uprostřed). */
 export const POT = { w: 48, h: 76 } as const;
 export const POT_HEADS: readonly [number, number][] = [[-11, -50], [11, -54], [0, -68]];
+/** Kde visí kytičky, když zvadnou (svěšené do stran a dolů). */
+export const POT_WILT: readonly [number, number][] = [[-19, -30], [19, -33], [9, -44]];
 const POT_HEAD_COLORS = [PINK, YELLOW, LILAC];
 export const POT_HEAD_FRAMES = ['pink', 'yellow', 'lilac'] as const;
 
@@ -95,32 +97,49 @@ function matTop(x0: number, x1: number, front: number): [number, number][] {
   return [[x0, front], [x1, front], [x1 + dx, front + dy], [x0 + dx, front + dy]];
 }
 
-/** Deska postele (čelo / pelest): boční stěna, horní hrana a přední plocha. */
+/**
+ * Deska postele (čelo / pelest) jako kvádr: přední plocha, horní hrana a boční stěna ubíhající
+ * dozadu. Plochy se vyplní bez obrysu a pak se obtáhne jeden společný obrys a vnitřní hrany,
+ * ať na sebe přesně navazují. Čelo ukazuje vnitřní stranu (k matraci), pelest vnější.
+ */
 function bedBoard(ctx: Ctx, b: { x: number; w: number; top: number }, side: 'inner' | 'outer'): void {
   const { dx, dy } = BED_DEPTH;
   const x0 = b.x;
   const x1 = b.x + b.w;
-  // boční stěna ubíhá dozadu: čelo ukazuje vnitřní (k matraci), pelest vnější stranu
-  const sx = x1;
-  poly(ctx, [[sx, b.top + 10], [sx + dx, b.top + 10 + dy], [sx + dx, BED_FLOOR + dy], [sx, BED_FLOOR]], 2);
-  paint(ctx, vshade(ctx, side === 'inner' ? lighten(LILAC, 0.2) : darken(LILAC, 0.12), b.top + dy, BED_FLOOR, 0.15), { line: 4 });
+  const t = b.top;
+  const f = BED_FLOOR;
+  // boční stěna
+  poly(ctx, [[x1, t], [x1 + dx, t + dy], [x1 + dx, f + dy], [x1, f]]);
+  paint(ctx, vshade(ctx, side === 'inner' ? lighten(LILAC, 0.18) : darken(LILAC, 0.1), t + dy, f, 0.15), { line: false });
+  // horní hrana
+  poly(ctx, [[x0, t], [x1, t], [x1 + dx, t + dy], [x0 + dx, t + dy]]);
+  paint(ctx, lighten(LILAC, 0.32), { line: false });
+  // přední plocha
+  poly(ctx, [[x0, t], [x1, t], [x1, f], [x0, f]]);
+  paint(ctx, hshade(ctx, LILAC, x0, x1, 0.25), { line: false });
+  // vnitřní hrany a společný obrys
+  ctx.beginPath();
+  ctx.moveTo(x0, t);
+  ctx.lineTo(x1, t);
+  ctx.lineTo(x1, f);
+  ctx.moveTo(x1, t);
+  ctx.lineTo(x1 + dx, t + dy);
+  outline(ctx, 3.5);
+  poly(ctx, [[x0, f], [x0, t], [x0 + dx, t + dy], [x1 + dx, t + dy], [x1 + dx, f + dy], [x1, f]]);
+  outline(ctx, 5);
+  // ozdoby: vnitřní pole a hvězdička vpředu, hvězdička na vnitřní straně čela, kulička nahoře
+  rrect(ctx, x0 + 9, t + 14, b.w - 18, f - t - 50, 9);
+  paint(ctx, lighten(LILAC, 0.25), { line: 3 });
+  star(ctx, x0 + b.w / 2, t + 36, 11, 5);
+  paint(ctx, YELLOW, { line: 3 });
   if (side === 'inner') {
-    star(ctx, sx + dx / 2, b.top + 10 + dy / 2 + 46, 9, 4);
+    star(ctx, x1 + dx / 2, t + dy / 2 + 40, 9, 4);
     paint(ctx, lighten(YELLOW, 0.2), { line: 2.5 });
   }
-  // horní hrana desky
-  poly(ctx, [[x0 + 4, b.top + 12], [x1, b.top + 12], [x1 + dx, b.top + 12 + dy], [x0 + dx + 4, b.top + 12 + dy]], 8);
-  paint(ctx, lighten(LILAC, 0.3), { line: 4 });
-  // přední plocha
-  rrect(ctx, x0, b.top, b.w, BED_FLOOR - b.top, 16);
-  paint(ctx, hshade(ctx, LILAC, x0, x1, 0.25), { line: 5 });
-  rrect(ctx, x0 + 10, b.top + 16, b.w - 20, BED_FLOOR - b.top - 56, 10);
-  paint(ctx, lighten(LILAC, 0.25), { line: 3 });
-  star(ctx, x0 + b.w / 2, b.top + 38, 11, 5);
-  paint(ctx, YELLOW, { line: 3 });
-  // kulička nahoře
-  circle(ctx, x0 + b.w / 2 + dx / 2, b.top + dy / 2 + 8, 9);
-  paint(ctx, rshade(ctx, YELLOW, x0 + b.w / 2 + dx / 2, b.top + dy / 2 + 8, 9), { line: 3.5 });
+  const kx = (x0 + x1 + dx) / 2;
+  const ky = t + dy / 2;
+  circle(ctx, kx, ky - 4, 8.5);
+  paint(ctx, rshade(ctx, YELLOW, kx, ky - 4, 8.5), { line: 3.5 });
 }
 
 function bed(ctx: Ctx): void {
@@ -171,8 +190,10 @@ function bed(ctx: Ctx): void {
 /** Kde jsou textury povlečení vůči textuře postele (levý horní roh). */
 const SHEET_AT = { x: 56, y: 80 } as const;
 const DUVET_AT = { x: 150, y: 80 } as const;
-const PILLOW_AT = { x: 86, y: 60 } as const;
-const BUNNY_SLEEP_AT = { x: 86, y: 46 } as const;
+const PILLOW_AT = { x: 84, y: 66 } as const;
+/** Polštář na posteli: přední levý roh `x`, délka přední hrany `len` (dlouhá strana ubíhá dozadu). */
+const PILLOW_ON = { x: 92, len: 54 } as const;
+const BUNNY_SLEEP_AT = { x: 76, y: 40 } as const;
 
 /** Prostěradlo napnuté přes matraci (puntíky): horní plocha i přední strana. */
 function sheetSpread(ctx: Ctx): void {
@@ -265,53 +286,57 @@ function bedPillow(ctx: Ctx): void {
 }
 
 /**
- * Polštář položený na posteli: leží na matraci u čela, je vidět shora a trochu zepředu,
- * nadýchaný (prostředek vyboulený, rohy zmáčknuté).
+ * Polštář položený na posteli u čela: leží napříč postelí, takže jeho dlouhá strana ubíhá
+ * dozadu ke zdi (levý spodní roh je blíž k nám, pravý horní dál). Je nadýchaný: horní plocha
+ * je vyboulená a vpředu a vpravo je vidět jeho bok.
  */
 function bedPillowOn(ctx: Ctx): void {
   const { dx, dy } = BED_DEPTH;
-  // spodní přední hrana leží na matraci (kousek za její přední hranou)
-  const fy = MAT.front - 6 - PILLOW_AT.y;
-  const x0 = 10;
-  const x1 = 104;
-  const k = 0.85;
-  const bx = dx * k;
-  const by = dy * k;
-  const shape = () => {
-    ctx.beginPath();
-    ctx.moveTo(x0, fy);
-    ctx.quadraticCurveTo((x0 + x1) / 2, fy + 8, x1, fy);
-    ctx.quadraticCurveTo(x1 + bx / 2 + 8, fy + by / 2 - 4, x1 + bx, fy + by - 10);
-    ctx.quadraticCurveTo((x0 + x1) / 2 + bx, fy + by - 22, x0 + bx, fy + by - 10);
-    ctx.quadraticCurveTo(x0 + bx / 2 - 8, fy + by / 2 - 4, x0, fy);
-    ctx.closePath();
-  };
+  ctx.translate(-PILLOW_AT.x, -PILLOW_AT.y);
+  const k = 0.92;
+  const L = PILLOW_ON.len;
+  const T = 11; // tloušťka
+  const A: [number, number] = [PILLOW_ON.x, MAT.front - 3];
+  const B: [number, number] = [A[0] + L, A[1]];
+  const C: [number, number] = [B[0] + dx * k, B[1] + dy * k];
+  const D: [number, number] = [A[0] + dx * k, A[1] + dy * k];
+  const up = (p: [number, number]): [number, number] => [p[0], p[1] - T];
+  // stín na prostěradle
   ctx.save();
-  ctx.globalAlpha = 0.25;
-  ctx.fillStyle = 'rgba(80,60,90,1)';
-  ellipse(ctx, (x0 + x1) / 2 + 6, fy - 2, 52, 8);
+  ctx.fillStyle = 'rgba(80,60,90,0.18)';
+  poly(ctx, [[A[0] + 4, A[1] + 2], [B[0] + 6, B[1] + 2], [C[0] + 6, C[1] + 2], [D[0] + 4, D[1] + 2]], 8);
   ctx.fill();
   ctx.restore();
-  shape();
-  paint(ctx, rshade(ctx, '#fff6fb', 50, fy - 26, 62, 0.16), { line: 4.5 });
-  clipped(ctx, shape, () => {
-    // přední bok polštáře ve stínu
-    ctx.fillStyle = 'rgba(220,150,180,0.25)';
-    ctx.beginPath();
-    ctx.moveTo(x0 - 4, fy - 12);
-    ctx.quadraticCurveTo((x0 + x1) / 2, fy - 4, x1 + 6, fy - 12);
-    ctx.lineTo(x1 + 6, fy + 12);
-    ctx.lineTo(x0 - 4, fy + 12);
-    ctx.closePath();
-    ctx.fill();
-  });
+  // bok vpředu a vpravo (spodní obrys kopíruje horní plochu posunutou dolů)
+  const [a, bb, c, d] = [up(A), up(B), up(C), up(D)];
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.quadraticCurveTo(a[0] - 6, (a[1] + A[1]) / 2, A[0] + 2, A[1]);
+  ctx.quadraticCurveTo((A[0] + B[0]) / 2, A[1] + 4, B[0] - 2, B[1]);
+  ctx.quadraticCurveTo(B[0] + dx * k * 0.5 + 6, B[1] + dy * k * 0.5 + 2, C[0], C[1] - 2);
+  ctx.lineTo(c[0], c[1]);
+  ctx.lineTo(bb[0], bb[1]);
+  ctx.closePath();
+  paint(ctx, vshade(ctx, '#f6dce8', a[1], A[1], 0.1), { line: 4 });
+  // horní plocha: hrany se vyboulí ven
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.quadraticCurveTo((a[0] + bb[0]) / 2, a[1] + 6, bb[0], bb[1]);
+  ctx.quadraticCurveTo((bb[0] + c[0]) / 2 + 9, (bb[1] + c[1]) / 2 + 2, c[0], c[1]);
+  ctx.quadraticCurveTo((c[0] + d[0]) / 2, c[1] - 6, d[0], d[1]);
+  ctx.quadraticCurveTo((d[0] + a[0]) / 2 - 9, (d[1] + a[1]) / 2 - 2, a[0], a[1]);
+  ctx.closePath();
+  paint(ctx, rshade(ctx, '#fff8fb', (a[0] + c[0]) / 2 - 6, (a[1] + c[1]) / 2 - 4, 46, 0.12), { line: 4.5 });
+  // srdíčko na polštáři (leží naplocho, natočené podle polštáře)
+  const mx = (a[0] + c[0]) / 2;
+  const my = (a[1] + c[1]) / 2;
   ctx.save();
-  ctx.translate((x0 + x1) / 2 + bx / 2, fy + by / 2 - 6);
-  ctx.scale(1, 0.62);
-  heart(ctx, 0, 0, 11);
+  ctx.translate(mx, my);
+  ctx.transform(1, 0, (dx * k) / (dy * k) * -1 * 0.5, 0.55, 0, 0);
+  heart(ctx, 0, 0, 10);
   paint(ctx, PINK, { line: 2.5 });
   ctx.restore();
-  gloss(ctx, 34 + bx / 2, fy + by / 2 - 14, 16, 4, 0.6, -0.25);
+  gloss(ctx, d[0] + 6, d[1] + 10, 9, 3, 0.6, -1.0);
 }
 
 /**
@@ -362,7 +387,7 @@ function duvetSpread(ctx: Ctx): void {
 }
 
 /** Přehnutý kraj peřiny u polštáře (v souřadnicích textury postele). */
-const DUVET_FOLD = { left: 170, w: 48 } as const;
+const DUVET_FOLD = { left: 158, w: 48 } as const;
 
 /**
  * Přehnutý kraj peřiny (rub, světlejší): pás přes horní plochu i převis. Kreslí ho peřina
@@ -470,8 +495,8 @@ function bunnySleep(ctx: Ctx): void {
   const C = BUNNY_FUR;
   const { dx, dy } = BED_DEPTH;
   ctx.translate(-BUNNY_SLEEP_AT.x, -BUNNY_SLEEP_AT.y);
-  const hx = 138;
-  const hy = 96;
+  const hx = 128;
+  const hy = 92;
   const body = { x: DUVET_FOLD.left + DUVET_FOLD.w / 2 + dx / 2, y: MAT.front + dy / 2 };
   // tělíčko (přikryje ho kraj peřiny)
   ellipse(ctx, body.x, body.y, 24, 13);
@@ -625,29 +650,35 @@ function rocket(ctx: Ctx, flame: boolean): void {
   gloss(ctx, cx - 2, b - 50, 2.5, 1.8, 0.8);
 }
 
-/** Květináček se třemi stonky; kytičky (kuličky) jsou zvlášť, ať se můžou prohazovat. */
-function shelfPot(ctx: Ctx): void {
+/**
+ * Květináček se třemi stonky; kytičky jsou zvlášť (na ťuknutí zvadnou a zase ožijí).
+ * `wilt` = stonky ohnuté dolů, lístky svěšené.
+ */
+function shelfPot(ctx: Ctx, wilt: boolean): void {
   const cx = POT.w / 2;
   const b = POT.h - 4;
   const soil = b - 26;
+  const heads = wilt ? POT_WILT : POT_HEADS;
   ctx.lineCap = 'round';
-  for (const [dx, dy] of POT_HEADS) {
-    ctx.beginPath();
-    ctx.moveTo(cx + dx * 0.3, soil);
-    ctx.quadraticCurveTo(cx + dx * 0.6, soil + dy * 0.55, cx + dx, b + dy + 4);
-    outline(ctx, 5.5);
-    ctx.beginPath();
-    ctx.moveTo(cx + dx * 0.3, soil);
-    ctx.quadraticCurveTo(cx + dx * 0.6, soil + dy * 0.55, cx + dx, b + dy + 4);
-    outline(ctx, 2.5, GREEN);
-  }
+  heads.forEach(([hx, hy], i) => {
+    const sx = cx + POT_HEADS[i][0] * 0.3;
+    // svadlý stonek vyroste nahoru a ohne se dolů ke kytičce
+    const qx = wilt ? cx + POT_HEADS[i][0] * 0.9 : cx + hx * 0.6;
+    const qy = wilt ? b + POT_HEADS[i][1] * 0.95 : soil + hy * 0.55;
+    for (const [wd, col] of [[5.5, '#5b3a29'], [2.5, wilt ? '#9fb36a' : GREEN]] as const) {
+      ctx.beginPath();
+      ctx.moveTo(sx, soil);
+      ctx.quadraticCurveTo(qx, qy, cx + hx, b + hy + (wilt ? -3 : 4));
+      outline(ctx, wd, col);
+    }
+  });
   // lístky
-  for (const s of [-1, 1]) {
+  for (const sgn of [-1, 1]) {
     ctx.save();
-    ctx.translate(cx + s * 4, soil - 6);
-    ctx.rotate(s * 0.9);
+    ctx.translate(cx + sgn * 4, soil - 6);
+    ctx.rotate(sgn * (wilt ? 2.0 : 0.9));
     ellipse(ctx, 0, -7, 4.5, 8);
-    paint(ctx, GREEN, { line: 2.5 });
+    paint(ctx, wilt ? '#9fb36a' : GREEN, { line: 2.5 });
     ctx.restore();
   }
   // hlína a květináč
@@ -924,53 +955,91 @@ function crayon(ctx: Ctx, color: string): void {
 
 const PURPLE = '#a06cdc';
 
+/** Látka penálu a zip. */
+const POUCH = '#ffd23f';
+const ZIP = { teeth: '#8a6a52', metal: '#c9d3df' } as const;
+/** Zip penálu: zapnutý pás přes otvor (výška textury) a jezdec s poutkem. */
+export const CRAYON_ZIP = { band: 18, bandTop: -10, slider: { w: 20, h: 30 } } as const;
+
+/** Zoubky zipu podél vodorovné čáry (`interlock` = zapnutý, zoubky do sebe zapadají). */
+function zipTeeth(ctx: Ctx, x0: number, x1: number, y: number, interlock = false): void {
+  ctx.fillStyle = ZIP.teeth;
+  for (let x = x0, i = 0; x < x1; x += 4.5, i++) {
+    const dy = interlock ? (i % 2 ? -2.2 : 0.4) : -1.2;
+    ctx.fillRect(x, y + dy, 3, 2.6);
+  }
+}
+
 /**
- * Penál na pastelky (přední stěna / zadní stěna a dno). Víko stojí otevřené za penálem
- * (`lid_open`) a až jsou pastelky uvnitř, sklapne (`lid` = zavřené víko vidět shora).
+ * Látkový penál na zip (přední strana / vnitřek se zadním okrajem). Na začátku je rozepnutý,
+ * jezdec zipu (`zip`) je vlevo; až jsou pastelky uvnitř, jezdec přejede doprava a za ním
+ * se otvor zapne (`lid` = zapnutý pás, odkrývá se zleva).
  */
-function crayonBox(ctx: Ctx, part: 'front' | 'inside' | 'lid' | 'lid_open'): void {
+function crayonBox(ctx: Ctx, part: 'front' | 'inside' | 'lid' | 'zip'): void {
   const { w, h } = KIDSROOM.crayonBox;
   const rim = h * CRAYON_RIM;
   if (part === 'inside') {
-    rrect(ctx, 8, rim - 12, w - 16, 26, 6);
-    paint(ctx, vshade(ctx, darken(YELLOW, 0.4), rim - 12, rim + 14, 0.2), { line: 4 });
-    return;
-  }
-  if (part === 'lid_open') {
-    // víko zvednuté za penálem: vidět je jeho vnitřní strana
-    rrect(ctx, 8, 4, w - 16, CRAYON_LID.open - 9, 7);
-    paint(ctx, vshade(ctx, lighten(YELLOW, 0.25), 4, CRAYON_LID.open, 0.12), { line: 4 });
-    rrect(ctx, 16, 10, w - 32, CRAYON_LID.open - 20, 5);
-    paint(ctx, 'rgba(255,255,255,0.35)', { line: 2, stroke: darken(YELLOW, 0.25) });
+    // tmavý vnitřek a zadní okraj se zoubky (je trochu výš než přední)
+    rrect(ctx, 9, rim - 9, w - 18, 22, 8);
+    paint(ctx, vshade(ctx, darken(POUCH, 0.45), rim - 9, rim + 13, 0.2), { line: 3.5 });
+    rrect(ctx, 9, rim - 11, w - 18, 6, 3);
+    paint(ctx, darken(POUCH, 0.08), { line: 3 });
+    zipTeeth(ctx, 16, w - 16, rim - 6);
     return;
   }
   if (part === 'lid') {
-    // zavřené víko: horní plocha a přední hrana, která přesahuje přes stěnu
-    rrect(ctx, 5, 3, w - 10, CRAYON_LID.closed - 8, 7);
-    paint(ctx, vshade(ctx, lighten(YELLOW, 0.15), 3, CRAYON_LID.closed - 5, 0.12), { line: 4 });
-    rrect(ctx, 4, CRAYON_LID.closed - 14, w - 8, 11, 5);
-    paint(ctx, vshade(ctx, darken(YELLOW, 0.05), CRAYON_LID.closed - 14, CRAYON_LID.closed - 3, 0.2), { line: 4 });
-    for (const [x, c] of [[w / 2 - 24, RED], [w / 2, '#4a8fe0'], [w / 2 + 24, GREEN]] as const) {
-      star(ctx, x, 10, 6, 2.8);
-      paint(ctx, c, { line: 2 });
-    }
+    // zapnutý zip: pás látky přes otvor, uprostřed zoubky do sebe
+    const H = CRAYON_ZIP.band;
+    rrect(ctx, 8, 2, w - 16, H - 4, 7);
+    paint(ctx, vshade(ctx, lighten(POUCH, 0.12), 2, H - 2, 0.15), { line: 3.5 });
+    zipTeeth(ctx, 14, w - 14, H / 2, true);
     return;
   }
-  softShadow(ctx, w / 2, h - 6, w / 2 - 6, 5, 0.25);
-  rrect(ctx, 6, rim, w - 12, h - rim - 8, 8);
-  paint(ctx, vshade(ctx, YELLOW, rim, h - 8, 0.2), { line: 4.5 });
-  // duha na penálu (všech šest barev)
-  const cols = [RED, '#ffa94d', '#ffe066', GREEN, '#4a8fe0', PURPLE];
+  if (part === 'zip') {
+    const { w: zw } = CRAYON_ZIP.slider;
+    const cx = zw / 2;
+    rrect(ctx, cx - 7, 3, 14, 10, 4);
+    paint(ctx, vshade(ctx, ZIP.metal, 3, 13, 0.3), { line: 3 });
+    // poutko visí dolů, na konci srdíčko
+    rrect(ctx, cx - 2.5, 11, 5, 9, 2);
+    paint(ctx, ZIP.metal, { line: 2.5 });
+    heart(ctx, cx, 23, 5);
+    paint(ctx, PINK, { line: 2.5 });
+    return;
+  }
+  softShadow(ctx, w / 2, h - 5, w / 2 - 8, 4, 0.25);
+  // měkký penál: boky se trochu vyboulí, rohy jsou kulaté
+  ctx.beginPath();
+  ctx.moveTo(14, rim);
+  ctx.lineTo(w - 14, rim);
+  ctx.quadraticCurveTo(w - 4, rim, w - 5, rim + 12);
+  ctx.quadraticCurveTo(w - 2, (rim + h) / 2, w - 7, h - 14);
+  ctx.quadraticCurveTo(w - 8, h - 6, w - 20, h - 6);
+  ctx.lineTo(20, h - 6);
+  ctx.quadraticCurveTo(8, h - 6, 7, h - 14);
+  ctx.quadraticCurveTo(2, (rim + h) / 2, 5, rim + 12);
+  ctx.quadraticCurveTo(4, rim, 14, rim);
+  ctx.closePath();
+  paint(ctx, vshade(ctx, POUCH, rim, h - 6, 0.2), { line: 4 });
+  // přední okraj se zoubky zipu
+  zipTeeth(ctx, 16, w - 16, rim + 3);
+  // šev a duha na penálu (všech šest barev)
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(14, rim + 9);
+  ctx.lineTo(w - 14, rim + 9);
+  outline(ctx, 1.8, darken(POUCH, 0.25));
+  ctx.restore();
+  const cols = [RED, '#ffa94d', '#fff3a0', GREEN, '#4a8fe0', PURPLE];
   cols.forEach((c, i) => {
     ctx.beginPath();
-    ctx.arc(w / 2, h - 13, 32 - i * 5, Math.PI, 0);
-    outline(ctx, i === 2 ? 4.5 : 4.5, c);
+    ctx.arc(w / 2, h - 12, 27 - i * 4.2, Math.PI, 0);
+    outline(ctx, 4, c);
   });
-  shine(ctx, 12, rim + 5, w - 40, 3, 0.6);
+  shine(ctx, 14, rim + 13, w - 50, 3, 0.5);
 }
 
-/** Víko penálu: výška otevřeného (stojí za penálem) a zavřeného (leží navrchu) víka. */
-export const CRAYON_LID = { open: 42, closed: 30 } as const;
 
 /** Výřezy čmáranic pastelkami (tři barvy, poloměr ~28 px) – razítka na zdi. */
 function scribble(ctx: Ctx): void {
@@ -1266,11 +1335,11 @@ export const KIDSROOM_ART: Record<string, ArtDef> = {
   sheet: { w: 124, h: 76, draw: sheetHeap },
   sheet_spread: { w: 402, h: 82, draw: sheetSpread },
   bed_pillow: { w: 112, h: 64, draw: bedPillow },
-  bed_pillow_on: { w: 134, h: 68, draw: bedPillowOn },
+  bed_pillow_on: { w: 100, h: 62, draw: bedPillowOn },
   duvet: { w: 152, h: 94, draw: duvetHeap },
   duvet_spread: { w: 312, h: 100, draw: duvetSpread },
   bunny: { w: 84, h: 112, draw: bunny },
-  bunny_sleep: { w: 160, h: 128, draw: bunnySleep },
+  bunny_sleep: { w: 170, h: 134, draw: bunnySleep },
   ...Object.fromEntries(
     Object.entries(BOOKS).flatMap(([k, c], i) => [
       [`book_${k}`, { w: 92, h: 76, draw: (ctx: Ctx) => bookCover(ctx, c, i) }],
@@ -1280,7 +1349,8 @@ export const KIDSROOM_ART: Record<string, ArtDef> = {
   bookshelf: { w: KIDSROOM.shelf.w, h: KIDSROOM.shelf.h, draw: bookshelf },
   kr_rocket: { w: ROCKET.w, h: ROCKET.h, draw: (ctx) => rocket(ctx, false) },
   kr_rocket_fly: { w: ROCKET.w, h: ROCKET.h, draw: (ctx) => rocket(ctx, true) },
-  kr_pot: { w: POT.w, h: POT.h, draw: shelfPot },
+  kr_pot: { w: POT.w, h: POT.h, draw: (ctx) => shelfPot(ctx, false) },
+  kr_pot_wilt: { w: POT.w, h: POT.h, draw: (ctx) => shelfPot(ctx, true) },
   kr_pot_head: {
     w: 72, h: 24,
     frames: Object.fromEntries(POT_HEAD_FRAMES.map((k, i) => [k, [i * 24, 0, 24, 24]])) as Record<string, [number, number, number, number]>,
@@ -1308,8 +1378,8 @@ export const KIDSROOM_ART: Record<string, ArtDef> = {
   ),
   crayon_box: { w: KIDSROOM.crayonBox.w, h: KIDSROOM.crayonBox.h, draw: (ctx) => crayonBox(ctx, 'front') },
   crayon_box_inside: { w: KIDSROOM.crayonBox.w, h: KIDSROOM.crayonBox.h, draw: (ctx) => crayonBox(ctx, 'inside') },
-  crayon_box_lid: { w: KIDSROOM.crayonBox.w, h: CRAYON_LID.closed, draw: (ctx) => crayonBox(ctx, 'lid') },
-  crayon_box_lid_open: { w: KIDSROOM.crayonBox.w, h: CRAYON_LID.open, draw: (ctx) => crayonBox(ctx, 'lid_open') },
+  crayon_box_lid: { w: KIDSROOM.crayonBox.w, h: CRAYON_ZIP.band, draw: (ctx) => crayonBox(ctx, 'lid') },
+  crayon_box_zip: { w: CRAYON_ZIP.slider.w, h: CRAYON_ZIP.slider.h, draw: (ctx) => crayonBox(ctx, 'zip') },
   scribble: {
     w: 192, h: 64,
     frames: { s0: [0, 0, 64, 64], s1: [64, 0, 64, 64], s2: [128, 0, 64, 64] },

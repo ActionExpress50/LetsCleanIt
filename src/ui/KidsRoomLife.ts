@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BUNTING, KIDSROOM, POT_HEAD_FRAMES, POT_HEADS, ROCKET, WARDROBE_STAR, WINDOW_GLASS } from '../art/kidsroom';
+import { BUNTING, KIDSROOM, POT_HEAD_FRAMES, POT_HEADS, POT_WILT, ROCKET, WARDROBE_STAR, WINDOW_GLASS } from '../art/kidsroom';
 import { sfx } from '../core/audio';
 import { dustPuff, sparkleBurst } from './effects';
 
@@ -7,14 +7,14 @@ import { dustPuff, sparkleBurst } from './effects';
  * Živé věci v dětském pokoji, na ťuknutí:
  *  - duha v okně: zatáhne se, zaprší a duha zase vykoukne,
  *  - raketka na poličce odletí a po chvilce zase přistane,
- *  - kytičky v květináčku si třikrát vymění místa (a jsou zase, kde byly),
+ *  - kytička v květináčku zvadne, zalije ji pár kapek a zase ožije,
  *  - obrázek na stolku zvedne vítr, chvíli poletí a zase si lehne na stolek,
  *  - hvězdičky na zavřené skříni sjedou dolů a zase vyjedou nahoru.
  * Noční lampička je zvlášť (`NightLamp`). Každý efekt se sám vrátí, ať jde pustit znovu.
  */
 
 /** Jak dlouho efekty trvají (ms). */
-export const KIDS_LIFE_MS = { rain: 2600, rocketAway: 1800, starsDown: 1600 } as const;
+export const KIDS_LIFE_MS = { rain: 2600, rocketAway: 1800, starsDown: 1600, wilted: 1200 } as const;
 
 /** Vlaječky přes zeď: visí před oknem i před deštěm za sklem. */
 export function addBunting(scene: Phaser.Scene): void {
@@ -156,60 +156,94 @@ export class ShelfRocket {
   }
 }
 
-/** Květináček na poličce: kytičky na stoncích si třikrát vymění místa, pak jsou zase doma. */
+/**
+ * Květináček na poličce: kytička zvadne (stonky se svěsí, kvítky klesnou), pak ji zalije pár
+ * kapek a ona zase ožije.
+ */
 export class PotFlowers {
   busy = false;
-  /** Kolikrát se prohodily (testy). */
-  juggled = 0;
+  /** Kolikrát zvadla (testy). */
+  wilted = 0;
+  private readonly pot: Phaser.GameObjects.Image;
+  private readonly potWilt: Phaser.GameObjects.Image;
   private readonly heads: Phaser.GameObjects.Image[];
-  private readonly spots: { x: number; y: number }[];
+  private readonly fresh: { x: number; y: number }[];
+  private readonly droop: { x: number; y: number }[];
 
   constructor(private readonly scene: Phaser.Scene) {
     const { x, y } = KIDSROOM.pot;
     // spodek květináčku je 4 px nad spodkem textury
-    scene.add.image(x, y + 4, 'kr_pot').setOrigin(0.5, 1).setDepth(5.5);
-    this.spots = POT_HEADS.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
-    this.heads = this.spots.map((p, i) => scene.add.image(p.x, p.y, 'kr_pot_head', POT_HEAD_FRAMES[i]).setDepth(5.6));
+    this.pot = scene.add.image(x, y + 4, 'kr_pot').setOrigin(0.5, 1).setDepth(5.5);
+    this.potWilt = scene.add.image(x, y + 4, 'kr_pot_wilt').setOrigin(0.5, 1).setDepth(5.5).setAlpha(0);
+    this.fresh = POT_HEADS.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
+    this.droop = POT_WILT.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
+    this.heads = this.fresh.map((p, i) => scene.add.image(p.x, p.y, 'kr_pot_head', POT_HEAD_FRAMES[i]).setDepth(5.6));
     scene.add
       .zone(x, y - 36, 64, 84)
       .setDepth(5.7)
       .setInteractive({ useHandCursor: true })
       .setName('pot_flowers')
-      .on('pointerdown', () => this.juggle());
+      .on('pointerdown', () => this.wilt());
   }
 
-  juggle(): void {
+  wilt(): void {
     if (this.busy) return;
     this.busy = true;
-    this.juggled++;
-    const { scene, heads, spots } = this;
-    const n = heads.length;
-    const hopMs = 420;
-    for (let round = 1; round <= n; round++) {
-      scene.time.delayedCall((round - 1) * (hopMs + 120), () => {
-        sfx.pop();
+    this.wilted++;
+    const { scene, heads } = this;
+    sfx.neutral();
+    scene.tweens.add({ targets: this.potWilt, alpha: 1, duration: 700 });
+    scene.tweens.add({ targets: this.pot, alpha: 0, duration: 700 });
+    heads.forEach((h, i) => {
+      const side = this.droop[i].x < this.fresh[i].x ? -1 : 1;
+      scene.tweens.add({
+        targets: h,
+        x: this.droop[i].x,
+        y: this.droop[i].y,
+        angle: side * 70,
+        scale: 0.8,
+        alpha: 0.8,
+        duration: 800,
+        ease: 'Sine.easeIn',
+      });
+    });
+    // zalití: pár kapek shora, kytka se narovná
+    scene.time.delayedCall(800 + KIDS_LIFE_MS.wilted, () => {
+      const { x, y } = KIDSROOM.pot;
+      const rain = scene.add
+        .particles(x, y - 90, 'raindrop', {
+          x: { min: -16, max: 16 },
+          speedY: { min: 160, max: 200 },
+          lifespan: 300,
+          frequency: 70,
+          scale: { min: 0.5, max: 0.7 },
+        })
+        .setDepth(5.8);
+      sfx.pour();
+      scene.time.delayedCall(700, () => {
+        rain.stop();
+        scene.time.delayedCall(400, () => rain.destroy());
+        scene.tweens.add({ targets: this.pot, alpha: 1, duration: 500 });
+        scene.tweens.add({ targets: this.potWilt, alpha: 0, duration: 500 });
         heads.forEach((h, i) => {
-          const from = spots[(i + round - 1) % n];
-          const to = spots[(i + round) % n];
-          const t = { p: 0 };
           scene.tweens.add({
-            targets: t,
-            p: 1,
-            duration: hopMs,
-            ease: 'Sine.easeInOut',
-            onUpdate: () => {
-              h.x = Phaser.Math.Linear(from.x, to.x, t.p);
-              h.y = Phaser.Math.Linear(from.y, to.y, t.p) - Math.sin(t.p * Math.PI) * 22;
-              h.angle = 360 * t.p;
-            },
+            targets: h,
+            x: this.fresh[i].x,
+            y: this.fresh[i].y,
+            angle: 0,
+            scale: 1,
+            alpha: 1,
+            duration: 600,
+            delay: i * 80,
+            ease: 'Back.easeOut',
           });
         });
+        scene.time.delayedCall(700, () => {
+          sfx.ding();
+          sparkleBurst(scene, x, y - 60, 8);
+          this.busy = false;
+        });
       });
-    }
-    scene.time.delayedCall(n * (hopMs + 120), () => {
-      heads.forEach((h, i) => h.setPosition(spots[i].x, spots[i].y).setAngle(0));
-      sparkleBurst(scene, spots[2].x, spots[2].y, 6);
-      this.busy = false;
     });
   }
 }
