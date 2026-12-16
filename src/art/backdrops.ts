@@ -402,9 +402,9 @@ function house(ctx: Ctx): void {
   rrect(ctx, 706, 24, 76, 20, 5);
   paint(ctx, vshade(ctx, '#8a8a8a', 24, 44, 0.2), { line: 6 });
   // tělo domu
-  rrect(ctx, 30, 140, 880, 490, 6);
+  rrect(ctx, 30, 156, 880, 474, 6);
   paint(ctx, vshade(ctx, '#fff4dc', 140, 630, 0.1), { line: 8 });
-  clipped(ctx, () => rrect(ctx, 30, 140, 880, 490, 6), () => {
+  clipped(ctx, () => rrect(ctx, 30, 156, 880, 474, 6), () => {
     ctx.fillStyle = 'rgba(190,140,80,0.12)';
     for (let y = 170; y < 630; y += 26) ctx.fillRect(30, y, 880, 3);
     const g = ctx.createLinearGradient(0, 150, 0, 210);
@@ -415,16 +415,26 @@ function house(ctx: Ctx): void {
     ctx.fillStyle = vshade(ctx, '#c9b8a6', 606, 630, 0.15);
     ctx.fillRect(30, 606, 880, 24);
   });
-  rrect(ctx, 30, 140, 880, 490, 6);
+  rrect(ctx, 30, 156, 880, 474, 6);
   outline(ctx, 8);
   // střecha s taškami
-  const roof = () => poly(ctx, [[0, 156], [470, 8], [940, 156]], 14);
+  // střecha přesahuje zdi (30–910) na obě strany a končí svislým okapem; zaoblený je jen
+  // hřeben – zaoblení ostrých rohů dole by střechu zkrátilo pod šířku domu
+  const roof = () => {
+    ctx.beginPath();
+    ctx.moveTo(6, 166);
+    ctx.lineTo(6, 150);
+    ctx.arcTo(470, 8, 934, 150, 14);
+    ctx.lineTo(934, 150);
+    ctx.lineTo(934, 166);
+    ctx.closePath();
+  };
   roof();
   paint(ctx, vshade(ctx, '#e8574f', 8, 156, 0.2), { line: false });
   clipped(ctx, roof, () => {
     ctx.strokeStyle = 'rgba(120,30,25,0.35)';
     ctx.lineWidth = 3;
-    for (let row = 0; row < 8; row++) {
+    for (let row = 0; row < 9; row++) {
       const y = 22 + row * 19;
       const off = row % 2 ? 16 : 0;
       for (let x = -32 + off; x < 960; x += 32) {
@@ -434,27 +444,50 @@ function house(ctx: Ctx): void {
       }
     }
     ctx.fillStyle = 'rgba(255,255,255,0.15)';
-    poly(ctx, [[0, 156], [470, 8], [470, 40], [60, 156]]);
+    poly(ctx, [[6, 166], [6, 150], [470, 8], [470, 40], [64, 166]]);
     ctx.fill();
   });
   roof();
   outline(ctx, 8);
-  // kulaté okénko v podkroví
-  circle(ctx, 470, 92, 32);
-  paint(ctx, '#ffffff', { line: 7 });
-  circle(ctx, 470, 92, 22);
-  paint(ctx, rshade(ctx, '#8fd3ff', 470, 92, 22, 0.3), { line: 4 });
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(448, 92);
-  ctx.lineTo(492, 92);
-  ctx.moveTo(470, 70);
-  ctx.lineTo(470, 114);
-  ctx.stroke();
-  heart(ctx, 470, 92, 7);
-  paint(ctx, '#ff6b8a', { line: false });
-  shine(ctx, 60, 146, 820, 5, 0.25);
+  // místo kulatého okénka je teď v podkroví karta „Podkroví“ (atticCard, MapScene)
+  shine(ctx, 30, 156, 880, 5, 0.25);
+}
+
+/**
+ * Karta podkroví na mapě: tvar domečku (štít), aby seděla do střechy. Zatím jen
+ * „připravujeme“ – zamčená, šedá (místnost přijde později, issue #32).
+ * Textura 240×150, střed se klade na (490, 112) – pod hřeben střechy.
+ */
+function atticCard(ctx: Ctx): void {
+  const shape = (dx = 0, dy = 0) =>
+    poly(ctx, [[12 + dx, 136 + dy], [12 + dx, 72 + dy], [120 + dx, 12 + dy], [228 + dx, 72 + dy], [228 + dx, 136 + dy]], 16);
+  shape(4, 7);
+  ctx.fillStyle = 'rgba(91,58,41,0.2)';
+  ctx.fill();
+  shape();
+  paint(ctx, '#e9e4dc', { line: false });
+  // okno do podkroví s trámy
+  const win = () => poly(ctx, [[26, 100], [26, 80], [120, 28], [214, 80], [214, 100]], 12);
+  win();
+  paint(ctx, '#cfc8be', { line: false });
+  clipped(ctx, win, () => {
+    ctx.strokeStyle = 'rgba(91,58,41,0.12)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(120, 28);
+    ctx.lineTo(120, 100);
+    ctx.moveTo(26, 88);
+    ctx.lineTo(214, 88);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(78, 74, 34, 10, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  win();
+  outline(ctx, 3, 'rgba(91,58,41,0.35)');
+  shape();
+  outline(ctx, 6);
 }
 
 /** Malá chaloupka pro úvodní obrazovku: okna, dveře, truhlíky s kytkami. */
@@ -559,4 +592,5 @@ export const BACKDROPS: Record<string, ArtDef> = {
     outdoor(ctx, 'front');
   } },
   house: { w: 940, h: 640, draw: house },
+  attic_card: { w: 240, h: 150, draw: atticCard },
 };

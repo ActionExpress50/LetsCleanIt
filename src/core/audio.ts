@@ -110,6 +110,13 @@ export const sfx = {
   },
   /** drhnutí houbičkou */
   scrub: () => tone(900 + Math.random() * 300, 0, 0.05, 'sine', 0.05),
+  /** známka plácne na kartu hotové místnosti */
+  stamp: () => {
+    tone(150, 0, 0.1, 'sine', 0.3);
+    noise(0, 0.05, 900, 0.12);
+    tone(1046, 0.1, 0.16, 'triangle', 0.14);
+    tone(1318, 0.18, 0.22, 'triangle', 0.14);
+  },
   /** zamčená místnost */
   locked: () => tone(220, 0, 0.12, 'square', 0.05),
   /** velká oslava */
