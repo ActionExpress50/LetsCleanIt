@@ -131,19 +131,12 @@ function bathtub(ctx: Ctx): void {
   tubRimOuter(ctx);
   ctx.fillStyle = vshade(ctx, ENAMEL, 14, 96, 0.18);
   ctx.fill();
-  // jemný stín pod okrajem (jen uprostřed, ke krajům se ztratí)
-  const lip = ctx.createLinearGradient(40, 0, 480, 0);
-  lip.addColorStop(0, 'rgba(138,160,180,0)');
-  lip.addColorStop(0.15, 'rgba(138,160,180,0.55)');
-  lip.addColorStop(0.85, 'rgba(138,160,180,0.55)');
-  lip.addColorStop(1, 'rgba(138,160,180,0)');
-  ctx.beginPath();
-  ctx.moveTo(52, 97);
-  ctx.lineTo(468, 97);
-  ctx.strokeStyle = lip;
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-  ctx.stroke();
+  // přední hrana okraje: obrys okraje jen tam, kde leží přes bříško. Na krajích plynule
+  // navazuje na boční obrys, takže okraj je od předku vany oddělený a nic nepřečnívá.
+  clipped(ctx, body, () => {
+    tubRimOuter(ctx);
+    outline(ctx, 4);
+  });
   const o = BATHROOM.tubHole;
   // otvor je průhledný: za ním je vnitřek vany (pozadí) a voda s kachničkami
   ctx.save();
@@ -170,9 +163,6 @@ function tubInside(ctx: Ctx): void {
   g.addColorStop(1, '#eef4f9');
   ctx.fillStyle = g;
   ctx.fill();
-  // výpusť
-  ellipse(ctx, x + 70, y + o.h - 14, 12, 4);
-  paint(ctx, CHROME, { line: 2, stroke: '#6f8394' });
 }
 
 /** Voda ve vaně (rozměr otvoru). `full` = s pěnou navrchu. */

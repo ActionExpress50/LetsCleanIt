@@ -319,6 +319,8 @@ export const UI: Record<string, ArtDef> = {
   /** Nápověda: žlutá žárovka na kulatém tlačítku. Kdo chce, ťukne a ručička ukáže, co dál. */
   hint: { w: 104, h: 104, draw: (ctx) => {
     roundButton(ctx, 52, 48, 43, '#fff8e6', 6);
+    // žárovka i s paprsky o kousek níž, ať je uprostřed tlačítka
+    ctx.translate(0, 5);
     // paprsky
     ctx.lineCap = 'round';
     for (const a of [-2.6, -2.05, -1.57, -1.09, -0.54]) {
