@@ -192,6 +192,13 @@ export const sfx = {
   hiss: () => noise(0, 0.18, 5200, 0.05),
   /** koště / hrábě šustí */
   sweep: () => noise(0, 0.12, 3200 + Math.random() * 800, 0.07),
+  /** vítr za oknem: zafouká a zase utichne */
+  wind: () => {
+    noise(0, 1.3, 500, 0.08, 3);
+    noise(0.1, 1.1, 1100, 0.04, 2);
+  },
+  /** hodiny: rychlé tikání, když se ručičky protočí */
+  tick: () => tone(1800, 0, 0.03, 'square', 0.03),
   /** chroupání (králík jí mrkev) */
   munch: () => {
     for (let i = 0; i < 3; i++) noise(i * 0.11, 0.06, 2000, 0.1);

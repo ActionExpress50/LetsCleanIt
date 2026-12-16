@@ -33,6 +33,10 @@ export class RoomScene extends Phaser.Scene {
   /** Místnost je poprvé uklizená → na mapě na ni plácne známka. */
   private stampNext = false;
   private homeBtn!: Phaser.GameObjects.Image;
+  /** Žárovka vpravo nahoře: ťuknutím si dítě řekne o nápovědu. */
+  private hintBtn!: Phaser.GameObjects.Image;
+  /** Žárovka se po chvíli nečinnosti začne nabízet (kývat se), sama ale nic neukáže. */
+  private hintInvite: Phaser.Tweens.TweenChain | null = null;
   /** Čas (herní smyčky), kdy doběhne poslední závěrečná animace úkolu. */
   private finishAt = 0;
   private bar!: TaskBar;
@@ -97,6 +101,9 @@ export class RoomScene extends Phaser.Scene {
       this.tasks.find((t) => t.def === def)?.hintVoice() ?? def.voice,
     );
     this.homeBtn = iconButton(this, 70, 66, 'home', () => this.goHome()).setName('home');
+    // Nápověda jen na přání: ťuknutí na žárovku (sama od sebe se neukáže, jen se žárovka nabídne).
+    this.hintInvite = null;
+    this.hintBtn = iconButton(this, DESIGN_W - 70, 66, 'hint', () => this.showHint()).setName('hint');
 
     // Každý dotyk kamkoli = dítě je aktivní → schovej nápovědu, restartuj časovač.
     this.input.on('pointerdown', () => {
@@ -106,6 +113,7 @@ export class RoomScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stopVoice());
     if (this.tidy) {
+      this.hintBtn.setVisible(false).disableInteractive();
       this.restoreTidy();
       return;
     }
@@ -188,10 +196,33 @@ export class RoomScene extends Phaser.Scene {
   }
 
   update(): void {
-    if (this.celebrated || this.hint.active) return;
+    if (this.celebrated || this.hint.active || this.hintInvite) return;
     // Dokud hra mluví, dítě poslouchá: nečinnost se počítá až od konce poslední věty.
     if (isSpeaking()) this.idle.poke(this.now());
-    else if (this.idle.isIdle(this.now())) this.showHint();
+    else if (this.idle.isIdle(this.now())) this.inviteHint();
+  }
+
+  /** Dítě chvíli nic nedělá: žárovka se zavrtí a poskočí (znovu a znovu), ať ví, že může ťuknout. */
+  private inviteHint(): void {
+    const b = this.hintBtn;
+    this.hintInvite = this.tweens.chain({
+      targets: b,
+      loop: -1,
+      tweens: [
+        { angle: -14, duration: 120, ease: 'Sine.easeOut' },
+        { angle: 14, duration: 240, ease: 'Sine.easeInOut', yoyo: true, repeat: 1 },
+        { angle: 0, duration: 120, ease: 'Sine.easeIn' },
+        { scale: 1.15, duration: 260, yoyo: true, ease: 'Sine.easeInOut' },
+        { angle: 0, duration: 1400 },
+      ],
+    });
+  }
+
+  private stopHintInvite(): void {
+    if (!this.hintInvite) return;
+    this.hintInvite.stop();
+    this.hintInvite = null;
+    this.hintBtn.setAngle(0).setScale(1);
   }
 
   /**
@@ -205,10 +236,13 @@ export class RoomScene extends Phaser.Scene {
 
   private poke(): void {
     this.idle.poke(this.now());
+    this.stopHintInvite();
     if (this.hint.active) this.hint.hide();
   }
 
   showHint(): void {
+    if (this.celebrated) return;
+    this.stopHintInvite();
     const task = this.tasks.find((t) => !t.done);
     const h = task?.getHint();
     if (!task || !h) return;
@@ -234,6 +268,9 @@ export class RoomScene extends Phaser.Scene {
     if (this.celebrated) return;
     this.celebrated = true;
     this.hint.hide();
+    this.stopHintInvite();
+    this.tweens.add({ targets: this.hintBtn, scale: 0, duration: 250, ease: 'Back.easeIn' });
+    this.hintBtn.disableInteractive();
 
     const sticker = HOUSE.rooms.find((r) => r.id === this.room.id)!.sticker;
     const houseDone = () => HOUSE.rooms.every((r) => state.isCompleted(r.id));
@@ -298,6 +335,7 @@ export class RoomScene extends Phaser.Scene {
       tidy: this.tidy,
       tidyReady: this.tidyEnded,
       hintActive: this.hint?.active ?? false,
+      hintInvite: Boolean(this.hintInvite),
       tasks: Object.fromEntries(this.tasks.map((t) => [t.def.id, t.describe()])),
     };
   }

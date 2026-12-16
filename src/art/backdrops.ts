@@ -16,6 +16,10 @@ const H = 800;
 
 // ---------- kuchyň ----------
 
+/** Okno nad dřezem (sklo) a kytička na parapetu (střed květu, pata stonku v květináči). */
+export const KITCHEN_WINDOW = { x: 472, y: 164, w: 210, h: 86 } as const;
+export const SILL_FLOWER = { x: KITCHEN_WINDOW.x + KITCHEN_WINDOW.w - 50, base: KITCHEN_WINDOW.y + KITCHEN_WINDOW.h - 28, blossom: 52 } as const;
+
 function kitchenWindow(ctx: Ctx, x: number, y: number, w: number, h: number): void {
   // obloha s mráčkem a stromem
   rrect(ctx, x, y, w, h, 10);
@@ -55,19 +59,7 @@ function kitchenWindow(ctx: Ctx, x: number, y: number, w: number, h: number): vo
   // parapet
   rrect(ctx, x - 18, y + h, w + 36, 18, 6);
   paint(ctx, vshade(ctx, '#ffffff', y + h, y + h + 18, 0.15), { line: 5 });
-  // květináč na parapetu
-  poly(ctx, [[x + w - 70, y + h - 30], [x + w - 30, y + h - 30], [x + w - 36, y + h], [x + w - 64, y + h]], 4);
-  paint(ctx, vshade(ctx, '#e07a4f', y + h - 30, y + h), { line: 4 });
-  for (const [dx, dy] of [[-12, -46], [0, -56], [12, -46]] as const) {
-    circle(ctx, x + w - 50 + dx, y + h - 30 + dy, 10);
-    paint(ctx, dx === 0 ? '#ff8fb1' : '#ffd23f', { line: 3 });
-  }
-  ctx.strokeStyle = '#4f9a42';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(x + w - 50, y + h - 30);
-  ctx.lineTo(x + w - 50, y + h - 76);
-  ctx.stroke();
+  // kytička v květináči na parapetu je živá dekorace (src/ui/SillFlower.ts), na ťuknutí jí upadne lísteček
   // záclonky (pravá = zrcadlo levé)
   for (const mirror of [false, true]) {
     ctx.save();
@@ -224,8 +216,8 @@ function kitchen(ctx: Ctx): void {
   ctx.fillRect(0, 0, W, 60);
 
   // okno nad dřezem, hodiny, obrázek od dítěte
-  const sinkCx = K.sink.x + K.sink.w / 2;
-  kitchenWindow(ctx, sinkCx - 105, 164, 210, 86);
+  const KW = KITCHEN_WINDOW;
+  kitchenWindow(ctx, KW.x, KW.y, KW.w, KW.h);
   clock(ctx, KITCHEN_CLOCK.x, KITCHEN_CLOCK.y, KITCHEN_CLOCK.r);
   const P = KITCHEN_PICTURE;
   drawing(ctx, P.x, P.y, P.w, P.h);
@@ -555,6 +547,76 @@ function cottage(ctx: Ctx): void {
 export const BACKDROPS: Record<string, ArtDef> = {
   cottage: { w: 340, h: 300, draw: cottage },
   room_kitchen: { w: W, h: H, draw: kitchen },
+  /** Stonek kytičky s lístky (pata stonku dole uprostřed). */
+  flower_stem: { w: 48, h: 60, draw: (ctx) => {
+    ctx.translate(4, 0);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(20, 55);
+    ctx.quadraticCurveTo(17, 30, 20, 7);
+    outline(ctx, 8);
+    ctx.beginPath();
+    ctx.moveTo(20, 55);
+    ctx.quadraticCurveTo(17, 30, 20, 7);
+    outline(ctx, 4, '#5fae52');
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(19, side < 0 ? 40 : 30);
+      ctx.rotate(side * 0.7);
+      ctx.beginPath();
+      ctx.ellipse(side * 10, 0, 10, 5, 0, 0, Math.PI * 2);
+      paint(ctx, '#7cc96b', { line: 3 });
+      ctx.restore();
+    }
+  } },
+  /** Okvětní lístek (střed květu je dole uprostřed textury, lísteček míří nahoru). */
+  flower_petal: { w: 20, h: 26, draw: (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(10, 24);
+    ctx.bezierCurveTo(1, 18, 1, 4, 10, 2);
+    ctx.bezierCurveTo(19, 4, 19, 18, 10, 24);
+    ctx.closePath();
+    paint(ctx, vshade(ctx, '#ff8fb1', 2, 24, 0.2), { line: 3 });
+    ctx.beginPath();
+    ctx.moveTo(10, 20);
+    ctx.lineTo(10, 9);
+    outline(ctx, 1.5, 'rgba(255,255,255,0.7)');
+  } },
+  /** Střed květu. */
+  flower_center: { w: 22, h: 22, draw: (ctx) => {
+    circle(ctx, 11, 11, 8);
+    paint(ctx, rshade(ctx, '#ffd23f', 11, 11, 8, 0.25), { line: 3 });
+    ctx.fillStyle = 'rgba(214,140,20,0.6)';
+    for (const [x, y] of [[9, 9], [13, 10], [11, 13]] as const) {
+      circle(ctx, x, y, 1.3);
+      ctx.fill();
+    }
+  } },
+  /** Květináč (stojí na parapetu před stonkem). */
+  flower_pot: { w: 48, h: 36, draw: (ctx) => {
+    poly(ctx, [[4, 4], [44, 4], [38, 33], [10, 33]], 4);
+    paint(ctx, vshade(ctx, '#e07a4f', 4, 33), { line: 4 });
+    rrect(ctx, 2, 3, 44, 9, 3);
+    paint(ctx, vshade(ctx, '#ec8d63', 3, 12), { line: 3.5 });
+  } },
+  /** Lístek ze stromu, který odfoukne vítr (dvě barvy jako snímky). */
+  wind_leaf: {
+    w: 48, h: 20, frames: { green: [0, 0, 24, 20], orange: [24, 0, 24, 20] },
+    draw: (ctx) => {
+      ([['#5fae52', 12], ['#f0a33a', 36]] as const).forEach(([c, x]) => {
+        ctx.beginPath();
+        ctx.moveTo(x - 9, 10);
+        ctx.quadraticCurveTo(x, -1, x + 9, 10);
+        ctx.quadraticCurveTo(x, 21, x - 9, 10);
+        ctx.closePath();
+        paint(ctx, c, { line: 2.5 });
+        ctx.beginPath();
+        ctx.moveTo(x - 7, 10);
+        ctx.lineTo(x + 7, 10);
+        outline(ctx, 1.2, 'rgba(255,255,255,0.6)');
+      });
+    },
+  },
   // ručičky míří nahoru (12 hodin), otáčí se kolem spodního bodu (CLOCK_HAND_PIVOT)
   clock_hour: { w: 16, h: 40, draw: (ctx) => clockHand(ctx, 40, KITCHEN_CLOCK.r * 0.44, 6.5) },
   clock_minute: { w: 16, h: 50, draw: (ctx) => clockHand(ctx, 50, KITCHEN_CLOCK.r * 0.64, 4.5) },

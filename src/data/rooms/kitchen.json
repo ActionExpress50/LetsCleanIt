@@ -7,6 +7,8 @@
   "done": { "text": "Hurá! Kuchyň je krásně uklizená. Tady máš samolepku!" },
   "decor": [
     { "sprite": "clock_pin", "x": 1010, "y": 120 },
+    { "sprite": "wind_leaf", "x": 577, "y": 207 },
+    { "sprite": "flower_pot", "x": 632, "y": 222 },
     { "sprite": "pic_sun", "x": 1090, "y": 184 }
   ],
   "tasks": [
@@ -56,8 +58,8 @@
           {
             "id": "drawer", "sprite": "drawer", "x": 361, "y": 518, "w": 178, "h": 96, "behavior": "drawer",
             "zones": [
-              { "id": "forks",  "x": 318, "y": 518, "w": 82, "h": 88 },
-              { "id": "spoons", "x": 404, "y": 518, "w": 82, "h": 88 }
+              { "id": "forks",  "x": 318, "y": 522, "w": 70, "h": 56 },
+              { "id": "spoons", "x": 404, "y": 522, "w": 70, "h": 56 }
             ]
           }
         ]
@@ -96,17 +98,20 @@
       "id": "trash",
       "type": "sort",
       "icon": "bins",
-      "voice": { "text": "Roztřiď odpadky! Plast do žlutého koše, papír do modrého." },
+      "voice": { "text": "Roztřiď odpadky! Plast do žlutého koše, papír do modrého a sklo do zeleného." },
       "targets": [
-        { "id": "plastic", "sprite": "bin_plastic", "x": 1052, "y": 690, "w": 150, "h": 170, "behavior": "lid" },
-        { "id": "paper",   "sprite": "bin_paper",   "x": 1200, "y": 690, "w": 150, "h": 170, "behavior": "lid" }
+        { "id": "plastic", "sprite": "bin_plastic", "x": 932,  "y": 700, "w": 130, "h": 150, "behavior": "lid" },
+        { "id": "paper",   "sprite": "bin_paper",   "x": 1065, "y": 700, "w": 130, "h": 150, "behavior": "lid" },
+        { "id": "glass",   "sprite": "bin_glass",   "x": 1198, "y": 700, "w": 130, "h": 150, "behavior": "lid" }
       ],
       "items": [
         { "id": "bottle",    "sprite": "bottle",    "x": 610, "y": 742, "target": "plastic", "scale": 0.75, "angle": 80 },
         { "id": "yogurt",    "sprite": "yogurt",    "x": 410, "y": 396, "target": "plastic", "scale": 0.6 },
         { "id": "newspaper", "sprite": "newspaper", "x": 470, "y": 738, "target": "paper", "scale": 0.8 },
-        { "id": "box",       "sprite": "box",       "x": 760, "y": 722, "target": "paper", "scale": 0.8 },
-        { "id": "bag",       "sprite": "bag",       "x": 890, "y": 738, "target": "plastic", "scale": 0.75 }
+        { "id": "box",       "sprite": "box",       "x": 735, "y": 722, "target": "paper", "scale": 0.8 },
+        { "id": "bag",       "sprite": "bag",       "x": 72,  "y": 744, "target": "plastic", "scale": 0.7 },
+        { "id": "glassbottle", "sprite": "glass_bottle", "x": 830, "y": 738, "target": "glass", "scale": 0.7, "angle": -12 },
+        { "id": "jar",       "sprite": "jar",       "x": 150, "y": 402, "target": "glass", "scale": 0.6 }
       ]
     }
   ],

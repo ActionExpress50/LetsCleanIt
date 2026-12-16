@@ -262,29 +262,94 @@ export const UI: Record<string, ArtDef> = {
     face(ctx, 55, 24, 36, 'joy');
   } },
 
-  /** Ukazující ručička; bříško prstu je v bodě (47, 3) = origin (0.47, 0.02). */
+  /**
+   * Ukazující ručička (jako kurzor nad odkazem): natažený ukazováček, vedle něj klouby
+   * pokrčených prstů, palec do strany, dole rukáv. Celá ruka je jeden obrys (nejdřív se
+   * obtáhnou všechny části, pak se přes ně vybarví), ať prst nevypadá jako tyčka v pěsti.
+   * Bříško prstu je v bodě (47, 5) = origin (0.47, 0.04).
+   */
   hand: { w: 100, h: 124, draw: (ctx) => {
-    rrect(ctx, 34, 3, 26, 66, 13);
-    paint(ctx, vshade(ctx, SKIN, 3, 69, 0.15), { line: 5 });
-    rrect(ctx, 39, 7, 16, 12, 6);
-    paint(ctx, '#ffe9dc', { line: false });
-    rrect(ctx, 16, 48, 70, 58, 24);
-    paint(ctx, vshade(ctx, SKIN, 48, 106, 0.15), { line: 5 });
-    // pokrčené prsty
-    ctx.lineWidth = 3.5;
-    for (const y of [62, 76, 90]) {
+    const parts = [
+      () => rrect(ctx, 36, 5, 22, 80, 11), // ukazováček
+      () => rrect(ctx, 56, 40, 16, 52, 8), // prostředníček
+      () => rrect(ctx, 70, 47, 14, 46, 7), // prsteníček
+      () => rrect(ctx, 81, 55, 12, 38, 6), // malíček
+      () => rrect(ctx, 30, 58, 63, 46, 18), // dlaň
+      () => {
+        ctx.beginPath();
+        ctx.ellipse(25, 76, 10, 19, -0.55, 0, Math.PI * 2);
+      }, // palec
+    ];
+    for (const p of parts) {
+      p();
+      outline(ctx, 8);
+    }
+    const skin = vshade(ctx, SKIN, 3, 104, 0.12);
+    for (const p of parts) {
+      p();
+      ctx.fillStyle = skin;
+      ctx.fill();
+    }
+    // nehet
+    rrect(ctx, 40.5, 9, 13, 15, 6.5);
+    paint(ctx, '#ffeee3', { line: 2, stroke: 'rgba(91,58,41,0.35)' });
+    // záhyby mezi pokrčenými prsty a u palce
+    ctx.lineCap = 'round';
+    for (const [x, y0, y1] of [[57, 50, 64], [71, 56, 68], [83, 63, 72]] as const) {
       ctx.beginPath();
-      ctx.moveTo(62, y);
-      ctx.quadraticCurveTo(76, y - 2, 84, y + 2);
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x, y1);
       outline(ctx, 3.5);
     }
-    // palec
-    ellipse(ctx, 22, 74, 13, 20);
-    paint(ctx, vshade(ctx, SKIN, 54, 94, 0.15), { line: 5 });
+    ctx.beginPath();
+    ctx.moveTo(36, 66);
+    ctx.quadraticCurveTo(34, 80, 40, 90);
+    outline(ctx, 3, 'rgba(91,58,41,0.55)');
+    // kloub ukazováčku
+    ctx.beginPath();
+    ctx.moveTo(41, 46);
+    ctx.quadraticCurveTo(47, 49, 53, 46);
+    outline(ctx, 2.5, 'rgba(91,58,41,0.45)');
     // rukáv
-    rrect(ctx, 22, 100, 58, 20, 7);
+    rrect(ctx, 32, 100, 60, 20, 7);
     paint(ctx, vshade(ctx, '#8fd3ff', 100, 120, 0.25), { line: 5 });
-    gloss(ctx, 40, 22, 4, 8, 0.6, 0);
+    gloss(ctx, 43, 30, 3.5, 9, 0.55, 0);
+  } },
+
+  /** Nápověda: žlutá žárovka na kulatém tlačítku. Kdo chce, ťukne a ručička ukáže, co dál. */
+  hint: { w: 104, h: 104, draw: (ctx) => {
+    roundButton(ctx, 52, 48, 43, '#fff8e6', 6);
+    // paprsky
+    ctx.lineCap = 'round';
+    for (const a of [-2.6, -2.05, -1.57, -1.09, -0.54]) {
+      ctx.beginPath();
+      ctx.moveTo(52 + Math.cos(a) * 27, 42 + Math.sin(a) * 27);
+      ctx.lineTo(52 + Math.cos(a) * 34, 42 + Math.sin(a) * 34);
+      outline(ctx, 4, '#f4b400');
+    }
+    // patice
+    rrect(ctx, 43, 58, 18, 15, 4);
+    paint(ctx, vshade(ctx, '#c3ced8', 58, 73, 0.3), { line: 4 });
+    ctx.beginPath();
+    ctx.moveTo(44, 64);
+    ctx.lineTo(60, 64);
+    outline(ctx, 2.5);
+    // baňka
+    ctx.beginPath();
+    ctx.arc(52, 40, 18, Math.PI * 0.8, Math.PI * 2.2);
+    ctx.quadraticCurveTo(62, 52, 60, 59);
+    ctx.lineTo(44, 59);
+    ctx.quadraticCurveTo(42, 52, 37.5, 50.5);
+    ctx.closePath();
+    paint(ctx, rshade(ctx, '#ffe066', 52, 40, 20, 0.25), { line: 4.5 });
+    // vlákno
+    ctx.beginPath();
+    ctx.moveTo(47, 58);
+    ctx.lineTo(47, 46);
+    ctx.quadraticCurveTo(52, 40, 57, 46);
+    ctx.lineTo(57, 58);
+    outline(ctx, 2.5, '#d9822b');
+    gloss(ctx, 45, 32, 4, 7, 0.75, 0.5);
   } },
 
   home: { w: 104, h: 104, draw: (ctx) => {

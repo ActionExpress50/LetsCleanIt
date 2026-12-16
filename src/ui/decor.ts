@@ -7,13 +7,23 @@ import { NightLamp } from './NightLamp';
 import { CatBasket } from './CatBasket';
 import { Radio } from './Radio';
 import { BirdHouse } from './BirdHouse';
+import { SillFlower } from './SillFlower';
+import { WindowWind } from './WindowWind';
 
 /**
  * Živé dekorace: `decor` místnosti s tímhle klíčem nevytvoří obrázek, ale tuhle věc.
  * Ostatní dekorace jsou jen obrázky.
  */
 export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void> = {
-  /** ručičky hodin podle skutečného času; x, y = střed ciferníku */
+  /** kytička na parapetu, na ťuknutí jí upadne lísteček; x = stonek, y = pata stonku v květináči */
+  flower_pot: (scene, d) => {
+    scene.data.set('flower', new SillFlower(scene, d.x, d.y));
+  },
+  /** okno nad dřezem, na ťuknutí za ním vítr rozfouká listí (poloha je dána kresbou okna) */
+  wind_leaf: (scene) => {
+    scene.data.set('window', new WindowWind(scene));
+  },
+  /** ručičky hodin podle skutečného času, na ťuknutí se protočí o 12 hodin; x, y = střed ciferníku */
   clock_pin: (scene, d) => addWallClock(scene, d.x, d.y),
   /** obrázek od dítěte, na ťuknutí ožije; x, y = levý horní roh rámečku */
   pic_sun: (scene, d) => {

@@ -225,8 +225,15 @@ export class ApplianceTarget extends ZonedTarget {
     // Dvířka se zvednou zespodu (sklopená → zavřená), sklopená část zároveň zmizí.
     const door = scene.add.image(x, bottom, doorKey).setOrigin(0.5, 1).setDepth(12).setScale(1, 0);
     const led = scene.add.image(left + DW_DOOR.led.x, top + DW_DOOR.led.y, 'led', 'run').setDepth(13).setAlpha(0);
-    const swirl = scene.add.image(left + DW_DOOR.swirl.x, top + DW_DOOR.swirl.y, 'swirl').setDepth(13).setAlpha(0);
-    const parts = [this.img, door, led, swirl];
+    // proužek na displeji: plní se, jak se myje (myčka nemá okénko jako pračka)
+    const dp = DW_DOOR.display;
+    const bar = scene.add
+      .image(left + dp.x + (dp.w - 80) / 2, top + dp.y + dp.h / 2, 'dw_progress')
+      .setOrigin(0, 0.5)
+      .setDepth(13)
+      .setScale(0, 1)
+      .setAlpha(0);
+    const parts = [this.img, door, led, bar];
     const closeAt = 450; // ať poslední talíř stihne dosednout
     const runAt = closeAt + 420;
 
@@ -251,8 +258,8 @@ export class ApplianceTarget extends ZonedTarget {
       sfx.wash(ApplianceTarget.RUN_MS / 1000);
       led.setAlpha(1);
       scene.tweens.add({ targets: led, alpha: 0.25, duration: 260, yoyo: true, repeat: -1 });
-      scene.tweens.add({ targets: swirl, alpha: 1, duration: 200 });
-      scene.tweens.add({ targets: swirl, angle: 360 * 3, duration: ApplianceTarget.RUN_MS, ease: 'Sine.easeInOut' });
+      bar.setAlpha(1);
+      scene.tweens.add({ targets: bar, scaleX: 1, duration: ApplianceTarget.RUN_MS, ease: 'Linear' });
       // chvění
       scene.tweens.add({ targets: parts, x: '+=2', duration: 60, yoyo: true, repeat: Math.floor(ApplianceTarget.RUN_MS / 120) - 1 });
       // bublinky ze škvíry nad dvířky
@@ -265,7 +272,7 @@ export class ApplianceTarget extends ZonedTarget {
         timer.remove();
         scene.tweens.killTweensOf(led);
         led.setAlpha(1).setFrame('done');
-        scene.tweens.add({ targets: swirl, alpha: 0, duration: 300 });
+        scene.tweens.add({ targets: bar, alpha: 0.6, duration: 260, yoyo: true, repeat: 1 });
         sfx.ding();
         sparkleBurst(scene, x, y, 22);
         scene.tweens.add({ targets: door, scaleY: 1.03, scaleX: 1.02, duration: 140, yoyo: true });
@@ -275,7 +282,7 @@ export class ApplianceTarget extends ZonedTarget {
     // Po umytí se dvířka sklopí, vyvalí se pára a ukáže se čisté nádobí.
     const openAt = runAt + ApplianceTarget.RUN_MS + ApplianceTarget.OPEN_DELAY_MS;
     scene.time.delayedCall(openAt, () => {
-      scene.tweens.add({ targets: [led, swirl], alpha: 0, duration: 120 });
+      scene.tweens.add({ targets: [led, bar], alpha: 0, duration: 120 });
       if (flap) scene.tweens.add({ targets: flap, scaleY: 1, duration: ApplianceTarget.OPEN_MS, ease: 'Cubic.easeOut' });
       scene.tweens.add({
         targets: door,
@@ -291,7 +298,7 @@ export class ApplianceTarget extends ZonedTarget {
           this.placed.forEach((p) => p.visible || this.reveal(p));
           door.destroy();
           led.destroy();
-          swirl.destroy();
+          bar.destroy();
           sfx.doorOpen();
           steam(scene, x, top + 20);
         },
@@ -392,12 +399,13 @@ export class CupboardTarget extends ZonedTarget {
 }
 
 /**
- * Šuplík s přihrádkami (zóny), vidět shora, když je vysunutý. Zavřený je vidět jen čelo
+ * Šuplík s přihrádkami (zóny), vidět zepředu a trochu shora, když je vysunutý. Zavřený je vidět jen čelo
  * (`<sprite>`, zarovnané s horní hranou cíle). Vysune se, až se do něj dá uklízet:
  * čelo sjede pod cíl a odkryje vnitřek (`<sprite>_inside`). Po uložení všeho se zasune.
  */
 export class DrawerTarget extends ZonedTarget {
   static readonly SLIDE_MS = 380;
+  static readonly OPEN_SCALE = 1.04;
   private readonly tray: Img;
   private readonly closedY: number;
   private readonly openY: number;
@@ -419,7 +427,8 @@ export class DrawerTarget extends ZonedTarget {
   open(): void {
     const { scene } = this;
     sfx.doorOpen();
-    scene.tweens.add({ targets: this.img, y: this.openY, duration: DrawerTarget.SLIDE_MS, ease: 'Back.easeOut' });
+    // vysunuté čelo je blíž k nám, takže je o kousek větší
+    scene.tweens.add({ targets: this.img, y: this.openY, scale: DrawerTarget.OPEN_SCALE, duration: DrawerTarget.SLIDE_MS, ease: 'Back.easeOut' });
     scene.tweens.add({ targets: this.tray, scaleY: 1, duration: DrawerTarget.SLIDE_MS, ease: 'Back.easeOut' });
     sparkleBurst(scene, this.def.x, this.def.y, 10);
   }
@@ -431,6 +440,7 @@ export class DrawerTarget extends ZonedTarget {
       scene.tweens.add({
         targets: this.img,
         y: this.closedY,
+        scale: 1,
         duration: DrawerTarget.SLIDE_MS,
         ease: 'Cubic.easeIn',
         // příbory zmizí, jakmile je čelo přejede

@@ -10,7 +10,7 @@ export class HintHand {
 
   constructor(private readonly scene: Phaser.Scene) {
     // Ručička ukazuje bříškem prstu (horní okraj obrázku) na bod.
-    this.hand = scene.add.image(0, 0, 'hand').setOrigin(0.47, 0.02).setDepth(400).setVisible(false);
+    this.hand = scene.add.image(0, 0, 'hand').setOrigin(0.47, 0.04).setDepth(400).setVisible(false);
   }
 
   show(hint: Hint): void {
