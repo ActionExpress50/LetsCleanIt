@@ -100,9 +100,10 @@
       "voice": { "text": "Na zemi je plno prachu a pilin. Vezmi koště a zameť celou podlahu!" },
       "object": { "sprite": "garage_mess", "x": 985, "y": 640, "w": 570, "h": 316 },
       "tool": { "sprite": "broom", "x": 1240, "y": 772, "origin": [0.5, 0.97], "sweep": true, "stow": { "x": 1246, "y": 452 } },
-      "threshold": 0.85,
+      "threshold": 0.8,
       "brushRadius": 56,
       "crumbs": 16,
+      "crumbArea": { "x": 985, "y": 712, "w": 420, "h": 84 },
       "style": "broom"
     }
   ],

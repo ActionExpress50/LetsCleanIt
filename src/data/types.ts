@@ -267,6 +267,11 @@ export interface CoverTaskDef extends TaskBase {
   /** Textura drobků (`crumbs` = drobky a prach, `leaves` = listí); výchozí `crumbs`. */
   crumbSprite?: string;
   /**
+   * Kam se drobky rozházejí (střed a rozměr obdélníku), když ne po celé elipse: v garáži jen
+   * před kolem a pumpičkou, ať se neschovají za ně.
+   */
+  crumbArea?: Placed & { w: number; h: number };
+  /**
    * Věci pod objektem, které úkol kreslí sám (žehlicí prkno se stojanem) a po splnění se uklidí.
    * Leží pod objektem (`depth` pod 2).
    */

@@ -57,10 +57,18 @@ export class CoverTask extends Task<CoverTaskDef> {
     if (this.scene.textures.exists(crumbKey)) {
       const frames = this.scene.textures.get(crumbKey).getFrameNames().filter((f) => f !== '__BASE');
       for (let i = 0; i < (this.def.crumbs ?? 10); i++) {
-        const a = this.rng() * Math.PI * 2;
-        const d = Math.sqrt(this.rng()) * 0.8;
-        const x = o.x + Math.cos(a) * d * (o.w / 2);
-        const y = o.y + Math.sin(a) * d * (o.h / 2);
+        const area = this.def.crumbArea;
+        let x: number;
+        let y: number;
+        if (area) {
+          x = area.x + (this.rng() - 0.5) * area.w;
+          y = area.y + (this.rng() - 0.5) * area.h;
+        } else {
+          const a = this.rng() * Math.PI * 2;
+          const d = Math.sqrt(this.rng()) * 0.8;
+          x = o.x + Math.cos(a) * d * (o.w / 2);
+          y = o.y + Math.sin(a) * d * (o.h / 2);
+        }
         const crumb = this.scene.add
           .image(x, y, crumbKey, frames[i % frames.length])
           .setDepth(3)
