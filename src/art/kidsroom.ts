@@ -431,12 +431,16 @@ function duvetSpread(ctx: Ctx): void {
     ctx.moveTo(left + dx, MAT.front + dy - 2);
     ctx.lineTo(right + dx, MAT.front + dy - 2);
     ctx.lineTo(right + 2, MAT.front - 2);
-    ctx.lineTo(right + 2, hem - 4);
+    // u pelesti se spodní roh peřiny zakulatí (peřina se o pelest opře)
+    const fb = FOOTBOARD.x;
+    ctx.lineTo(fb + 2, hem - 18);
+    ctx.quadraticCurveTo(fb + 1, hem - 1, fb - 14, hem - 2);
     // zvlněný spodní lem
     const n = 5;
+    const end = fb - 14;
     for (let i = 0; i < n; i++) {
-      const xa = right + 2 - ((right - left + 4) * (i + 0.5)) / n;
-      const xb = right + 2 - ((right - left + 4) * (i + 1)) / n;
+      const xa = end - ((end - left + 2) * (i + 0.5)) / n;
+      const xb = end - ((end - left + 2) * (i + 1)) / n;
       ctx.quadraticCurveTo(xa, hem + (i % 2 ? 6 : 2), xb, hem - 2);
     }
     // kraj peřiny je přes hranu matrace zakulacený
@@ -449,6 +453,12 @@ function duvetSpread(ctx: Ctx): void {
   clipped(ctx, shape, () => {
     // hrana je zaoblená, přední převis je ve stínu
     roundFrontEdge(ctx, left - 10, right + dx + 10, hem + 10, 'rgba(200,110,150,0.18)');
+    // u pelesti se peřina lehce stáčí dolů do stínu, ať nepůsobí useknutě
+    const sh = ctx.createLinearGradient(FOOTBOARD.x - 18, 0, FOOTBOARD.x + 1, 0);
+    sh.addColorStop(0, 'rgba(170,80,120,0)');
+    sh.addColorStop(1, 'rgba(170,80,120,0.22)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(FOOTBOARD.x - 18, MAT.front + dy - 10, 20, hem - MAT.front - dy + 20);
     const r = rand(61);
     for (let i = 0; i < 16; i++) {
       const front = i % 2 === 0;
