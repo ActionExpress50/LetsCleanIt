@@ -281,6 +281,12 @@ describe('grafika', () => {
       if (i) expect(s.depth).toBeGreaterThan(bed.targets[0].slots![i - 1].depth!);
     });
     expect(bed.items.map((i) => i.id)).toEqual([...order]);
+    // každé místo patří jednomu předmětu: polštář a peřina jdou v libovolném pořadí (stejný krok)
+    expect(bed.targets[0].slots!.map((s) => s.item)).toEqual([...order]);
+    expect(bed.items.map((i) => i.step)).toEqual([0, 1, 1, 2]);
+    // zajíček je zachumlaný: je nad peřinou a kreslí si přehnutý kraj peřiny přes tělíčko
+    expect(bed.items.find((i) => i.id === 'bunny')!.placedSprite).toBe('bunny_sleep');
+    expect(bed.items.find((i) => i.id === 'pillow')!.placedSprite).toBe('bed_pillow_on');
     // prostěradlo leží na matraci
     const m = K.mattress;
     expect(Math.abs(K.bedSlots.sheet.y - (K.bed.y - K.bed.h / 2 + m.y + m.h / 2))).toBeLessThanOrEqual(6);
@@ -308,6 +314,15 @@ describe('grafika', () => {
     expect(at(wall.object)).toEqual(at(K.scribble));
     const lamp = room.decor.find((d) => d.sprite === 'nightlamp')!;
     expect([lamp.x, lamp.y]).toEqual([K.lamp.x, K.lamp.y]);
+    // živé věci: raketka a květináček stojí na desce poličky, obrázek leží na stolku
+    const deco = (sprite: string) => room.decor.find((d) => d.sprite === sprite)!;
+    expect([deco('kr_rocket').x, deco('kr_rocket').y]).toEqual([K.rocket.x, K.rocket.y]);
+    expect([deco('kr_pot').x, deco('kr_pot').y]).toEqual([K.pot.x, K.pot.y]);
+    expect(K.rocket.y).toBe(K.books.bottom);
+    expect(K.pot.y).toBe(K.books.bottom);
+    expect(Math.abs(K.paper.y - (K.table.y - K.table.h / 2))).toBeLessThanOrEqual(4);
+    // vlaječky visí před oknem
+    expect(room.decor.findIndex((d) => d.sprite === 'kr_bunting')).toBeGreaterThan(room.decor.findIndex((d) => d.sprite === 'kr_rainbow'));
   });
 
   it('prádelna v datech sedí s kresbou (pračka, šňůra, lavička, žehlicí prkno)', () => {

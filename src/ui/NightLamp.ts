@@ -10,7 +10,7 @@ const STARS: [number, number, number][] = [
 ];
 
 /**
- * Noční lampička v dětském pokoji: na ťuknutí se rozsvítí, pokoj ztmavne, na stropě a zdi se
+ * Noční lampička v dětském pokoji: zhasnutá spinká, na ťuknutí se rozsvítí a usměje, pokoj ztmavne, na stropě a zdi se
  * rozzáří hvězdičky a zahraje ukolébavka. Po chvíli (nebo dalším ťuknutí) zase zhasne.
  * `x`, `y` = střed lampičky.
  */
@@ -22,6 +22,7 @@ export class NightLamp {
   private offTimer: Phaser.Time.TimerEvent | null = null;
   /** Kolikrát se lampička rozsvítila (testy). */
   lit = 0;
+  private readonly baseY: number;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -29,6 +30,7 @@ export class NightLamp {
     y: number,
   ) {
     this.lamp = scene.add.image(x, y, 'nightlamp').setDepth(3);
+    this.baseY = y;
     // tma je pod lištou úkolů (50) i pod předměty v ruce, aby šlo uklízet dál
     this.dark = scene.add.rectangle(DESIGN_W / 2, DESIGN_H / 2, DESIGN_W, DESIGN_H, 0x1d1640, 0).setDepth(45);
     for (const [sx, sy] of STARS) {
@@ -46,7 +48,11 @@ export class NightLamp {
     scene.tweens.killTweensOf([this.dark, ...this.stars]);
     if (this.on) {
       this.lit++;
-      this.lamp.setTexture('nightlamp_on');
+      // svítí i ve tmě (nad ztmavnutím pokoje)
+      this.lamp.setTexture('nightlamp_on').setDepth(45.5);
+      // probudí se a usměje: radostně poskočí
+      scene.tweens.add({ targets: this.lamp, scaleX: 1.12, scaleY: 0.9, duration: 120, yoyo: true, ease: 'Sine.easeOut' });
+      scene.tweens.add({ targets: this.lamp, y: { from: this.baseY, to: this.baseY - 10 }, duration: 160, yoyo: true, delay: 120, ease: 'Sine.easeOut' });
       sparkleBurst(scene, this.lamp.x, this.lamp.y - 20, 8);
       scene.tweens.add({ targets: this.dark, fillAlpha: 0.45, duration: 500 });
       this.stars.forEach((st, i) => {
@@ -59,7 +65,7 @@ export class NightLamp {
       this.offTimer = scene.time.delayedCall(6000, () => this.on && this.toggle());
       return;
     }
-    this.lamp.setTexture('nightlamp');
+    this.lamp.setTexture('nightlamp').setDepth(3);
     scene.tweens.add({ targets: this.dark, fillAlpha: 0, duration: 500 });
     for (const st of this.stars) scene.tweens.add({ targets: st, scale: 0, alpha: 0, duration: 300 });
   }

@@ -6,6 +6,7 @@ import { CUPBOARD_FRAME, DW_DOOR } from '../art/kitchen';
 import { BOX_RIM } from '../art/livingroom';
 import { WASHER_DRUM } from '../art/laundry';
 import { RABBIT_MOUTH } from '../art/garden';
+import { CRAYON_ZIP, HANGER_HOOK } from '../art/kidsroom';
 import { bubbles, sparkleBurst, steam } from '../ui/effects';
 
 type Img = Phaser.GameObjects.Image;
@@ -50,6 +51,8 @@ export abstract class TargetView {
 export class OpenTarget extends TargetView {
   protected img: Img;
   protected placed: Img[] = [];
+  /** kolik míst bez jména (`slots` bez `item`) už je obsazených */
+  private freeUsed = 0;
 
   constructor(scene: Phaser.Scene, def: DropTarget) {
     super(scene, def);
@@ -58,7 +61,27 @@ export class OpenTarget extends TargetView {
 
   hover(on: boolean, _zone?: string): void {
     // velký cíl (gauč) se nafoukne méně, ať "neuskočí"
+    // postel se nenafukuje (zploštila by se), předmět nad ní stačí
+    if (this.layered) return;
     this.img.setScale(on ? 1 + Math.min(0.05, 12 / this.def.w) : 1);
+  }
+
+  /**
+   * Cíl s místy pro konkrétní předměty (postel): uložené věci leží přesně na kresbě cíle
+   * (prostěradlo na matraci), takže se cíl nenafukuje ani nemačká (vypadal by placatě),
+   * jen poskočí i s nimi.
+   */
+  private get layered(): boolean {
+    return Boolean(this.def.slots?.some((q) => q.item));
+  }
+
+  /** Uložené věci, které už dosedly: kde jsou v klidu. */
+  private readonly settled: { img: Img; y: number }[] = [];
+
+  /** Posune cíl i uložené věci o `dy` nahoru/dolů (poskočení). */
+  private groupLift(dy: number): void {
+    this.img.y = this.def.y + dy;
+    for (const p of this.settled) p.img.y = p.y + dy;
   }
 
   /**
@@ -66,12 +89,16 @@ export class OpenTarget extends TargetView {
    * jinak se předměty skládají vedle sebe, ať je vidět, že tam jsou.
    */
   protected slot(img: Img, _zone: string): { x: number; y: number; scale: number; angle?: number; depth?: number; float?: boolean } {
-    const i = this.placed.length;
-    const fixed = this.def.slots?.[i];
+    const id = img.getData('itemId') as string | undefined;
+    // místo určené přímo pro tenhle předmět, jinak další volné místo bez jména
+    const own = id ? this.def.slots?.find((q) => q.item === id) : undefined;
+    const fixed = own ?? this.def.slots?.filter((q) => !q.item)[this.freeUsed];
+    if (!own && fixed) this.freeUsed++;
     if (fixed) {
       const scale = fixed.scale ?? (img.getData('scale') as number) ?? 1;
       return { x: fixed.x, y: fixed.y, scale, angle: fixed.angle, depth: fixed.depth, float: fixed.float };
     }
+    const i = this.placed.length;
     const col = i % 3;
     const row = Math.floor(i / 3) % 2;
     const { x, y, w, h } = this.def;
@@ -92,6 +119,7 @@ export class OpenTarget extends TargetView {
       ease: 'Back.easeOut',
       onComplete: () => {
         img.setDepth(slot.depth ?? 10);
+        if (this.layered) this.settled.push({ img, y: slot.y });
         // kachnička na vodě se pohupuje
         if (slot.float) {
           this.scene.tweens.add({
@@ -106,7 +134,18 @@ export class OpenTarget extends TargetView {
         }
       },
     });
-    this.scene.tweens.add({ targets: this.img, scaleX: 1.04, scaleY: 0.98, duration: 110, yoyo: true });
+    if (this.layered) {
+      const k = { dy: 0 };
+      this.scene.tweens.add({
+        targets: k,
+        dy: -6,
+        duration: 120,
+        yoyo: true,
+        ease: 'Sine.easeOut',
+        onUpdate: () => this.groupLift(k.dy),
+        onComplete: () => this.groupLift(0),
+      });
+    } else this.scene.tweens.add({ targets: this.img, scaleX: 1.04, scaleY: 0.98, duration: 110, yoyo: true });
     sparkleBurst(this.scene, slot.x, slot.y, 10);
   }
 }
@@ -185,8 +224,9 @@ export class ZonedTarget extends OpenTarget {
     const fitted = Boolean(img.getData('fitted'));
     const fit = Math.min(1, (z.h * 0.95) / img.height, ((z.w / n) * (fitted ? 1.15 : 1.6)) / img.width);
     const scale = swap || fitted ? fit : Math.min(0.6, fit);
+    // ramínko visí háčkem na tyči (horní hrana zóny = tyč)
     const y = z.hang
-      ? z.y - z.h / 2 + (img.height * scale) / 2
+      ? z.y - z.h / 2 + (img.height * scale) / 2 - HANGER_HOOK * scale
       : this.standOnBottom ? z.y + z.h / 2 - (img.height * scale) / 2 : z.y + 4;
     return { x: z.x - z.w / 2 + (z.w * (i + 0.5)) / n, y, scale };
   }
@@ -563,8 +603,16 @@ export class LidTarget extends TargetView {
  * co v krabici už je. `BOX_RIM` = kde je horní hrana přední stěny (zlomek výšky textury).
  */
 export class BoxTarget extends TargetView {
+  static readonly CLOSE_MS = 420;
   private front: Img;
   private back: Img;
+  /** penál na zip: zapnutý pás přes otvor (`<sprite>_lid`) a jezdec zipu (`<sprite>_zip`) */
+  private lid: Img | null = null;
+  private zip: Img | null = null;
+  private readonly inside: Img[] = [];
+  /** kolik pastelek už dosedlo (víko sklapne až po poslední) */
+  private landed = 0;
+  private closing = false;
   private count = 0;
   private hovered = false;
   private hoverTween: Phaser.Tweens.Tween | null = null;
@@ -575,6 +623,70 @@ export class BoxTarget extends TargetView {
     this.back = scene.add.image(def.x, def.y, `${def.sprite}_inside`).setDepth(4);
     this.front = scene.add.image(def.x, def.y, def.sprite).setDepth(6);
     this.expected = Math.max(1, expected[def.id] ?? 1);
+    if (scene.textures.exists(`${def.sprite}_lid`) && scene.textures.exists(`${def.sprite}_zip`)) {
+      const { left, rim } = this.edges();
+      this.lid = scene.add.image(left, rim + CRAYON_ZIP.bandTop, `${def.sprite}_lid`).setOrigin(0, 0).setDepth(7);
+      this.lid.setCrop(0, 0, 0, this.lid.height);
+      this.zip = scene.add.image(this.zipX(0), rim - 4, `${def.sprite}_zip`).setOrigin(0.5, 0.25).setDepth(7.1);
+    }
+  }
+
+  /** Levý kraj a horní hrana přední stěny krabičky. */
+  private edges(): { left: number; rim: number } {
+    const top = this.def.y - this.front.height / 2;
+    return { left: this.def.x - this.front.width / 2, rim: top + this.front.height * BOX_RIM };
+  }
+
+  /** Kde je jezdec zipu (0 = rozepnuto vlevo, 1 = zapnuto vpravo). */
+  private zipX(t: number): number {
+    const { left } = this.edges();
+    return left + 14 + (this.front.width - 28) * t;
+  }
+
+  /** Penál na zip: pastelky zapadnou dovnitř a zip se zapne. */
+  finish(): number {
+    if (!this.lid || !this.zip) return 0;
+    this.closing = true;
+    this.tryClose();
+    return 380 + 250 + 700 + 300;
+  }
+
+  /**
+   * Zip se zapne, až poslední pastelka dosedne. (Řetěz tweenů postoupí jen o krok za snímek,
+   * ve zrychleném čase uklizené místnosti by jinak pastelky vyskočily zpátky nad zip.)
+   */
+  private tryClose(): void {
+    const { scene, lid, zip } = this;
+    if (!this.closing || !lid || !zip || this.landed < this.inside.length) return;
+    this.closing = false;
+    const bottom = this.def.y + this.front.height / 2 - 8;
+    const { left, rim } = this.edges();
+    scene.time.delayedCall(250, () => {
+      // pastelky se schovají celé do penálu (zmenší se, ať nekoukají zespodu ani nad zip)
+      for (const img of this.inside) {
+        const s = Math.min(img.scale * 0.8, (bottom - rim - 4) / img.height);
+        scene.tweens.add({ targets: img, y: bottom - (img.height * s) / 2, scale: s, angle: 0, duration: 220, ease: 'Sine.easeIn' });
+      }
+      const t = { p: 0 };
+      sfx.scrub();
+      scene.tweens.add({
+        targets: t,
+        p: 1,
+        delay: 200,
+        duration: 600,
+        ease: 'Sine.easeInOut',
+        onUpdate: () => {
+          zip.x = this.zipX(t.p);
+          lid.setCrop(0, 0, zip.x - left, lid.height);
+        },
+        onComplete: () => {
+          lid.setCrop();
+          sfx.pop();
+          sparkleBurst(scene, this.def.x, rim, 12);
+          this.hop();
+        },
+      });
+    });
   }
 
   /** Krabice chytá i kousek nad sebou: hračka se do ní pouští shora. */
@@ -595,6 +707,11 @@ export class BoxTarget extends TargetView {
   private hop(): void {
     const y = this.def.y;
     this.scene.tweens.add({ targets: [this.front, this.back], y: { from: y, to: y - 8 }, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+    // zip poskočí s penálem
+    const { rim } = this.edges();
+    for (const [l, base] of [[this.lid, rim + CRAYON_ZIP.bandTop], [this.zip, rim - 4]] as const) {
+      if (l) this.scene.tweens.add({ targets: l, y: { from: base, to: base - 8 }, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+    }
   }
 
   accept(img: Img, _zone: string): void {
@@ -612,6 +729,7 @@ export class BoxTarget extends TargetView {
     const y = rim - img.height * fit * 0.18;
     const angle = (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
     img.setDepth(5);
+    this.inside.push(img);
     scene.tweens.chain({
       targets: img,
       tweens: [
@@ -621,6 +739,8 @@ export class BoxTarget extends TargetView {
       onComplete: () => {
         sparkleBurst(scene, x, rim, 10);
         this.hop();
+        this.landed++;
+        this.tryClose();
       },
     });
   }
