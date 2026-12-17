@@ -762,23 +762,24 @@ function hamperFront(ctx: Ctx): void {
   const { w, h, rim } = LAUNDRY.hamper;
   const body = () => {
     ctx.beginPath();
-    ctx.moveTo(6, rim);
-    ctx.quadraticCurveTo(w / 2, rim + 30, w - 6, rim);
-    ctx.lineTo(w - 16, h - 14);
-    ctx.quadraticCurveTo(w / 2, h - 2, 16, h - 14);
+    ctx.moveTo(10, rim);
+    ctx.quadraticCurveTo(w / 2, rim + 30, w - 10, rim);
+    ctx.lineTo(w - 18, h - 14);
+    ctx.quadraticCurveTo(w / 2, h - 4, 18, h - 14);
     ctx.closePath();
   };
   body();
   paint(ctx, vshade(ctx, '#e8b77d', rim, h, 0.3), { line: 4.5 });
   wicker(ctx, body, rim, h, w);
   // přední okraj (obruba) a uška
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(6, rim);
-  ctx.quadraticCurveTo(w / 2, rim + 30, w - 6, rim);
+  ctx.moveTo(10, rim);
+  ctx.quadraticCurveTo(w / 2, rim + 30, w - 10, rim);
   outline(ctx, 14);
   ctx.beginPath();
-  ctx.moveTo(6, rim);
-  ctx.quadraticCurveTo(w / 2, rim + 30, w - 6, rim);
+  ctx.moveTo(10, rim);
+  ctx.quadraticCurveTo(w / 2, rim + 30, w - 10, rim);
   outline(ctx, 8, '#d9a066');
   for (const x of [26, w - 26]) {
     rrect(ctx, x - 11, rim + 24, 22, 10, 5);
@@ -793,8 +794,8 @@ function hamperFront(ctx: Ctx): void {
 /** Lahvička aviváže se srdíčkem (spodek na spodku textury). */
 function bottle(ctx: Ctx): void {
   const { w, h } = LAUNDRY.bottle;
-  rrect(ctx, 2, 22, w - 4, h - 24, 10);
-  paint(ctx, hshade(ctx, PINK, 2, w - 2, 0.3), { line: 4 });
+  rrect(ctx, 4, 22, w - 8, h - 25, 10);
+  paint(ctx, hshade(ctx, PINK, 4, w - 4, 0.3), { line: 4 });
   rrect(ctx, w / 2 - 8, 6, 16, 18, 4);
   paint(ctx, vshade(ctx, '#ffffff', 6, 24), { line: 3 });
   heart(ctx, w / 2, h - 34, 9);
@@ -821,6 +822,7 @@ function spill(ctx: Ctx): void {
 
 /** Růžová kapka aviváže. */
 function pinkDrop(ctx: Ctx): void {
+  ctx.translate(1, 1);
   ctx.beginPath();
   ctx.moveTo(7, 1);
   ctx.quadraticCurveTo(13, 14, 7, 20);
@@ -872,8 +874,9 @@ function ceilingLamp(ctx: Ctx, on: boolean): void {
   const { w, h } = LAUNDRY.lamp;
   const cx = w / 2;
   const shadeTop = h - 76;
+  // šňůra začíná kousek pod hranou textury (nahoře je beztak strop)
   ctx.beginPath();
-  ctx.moveTo(cx, 0);
+  ctx.moveTo(cx, 3);
   ctx.lineTo(cx, shadeTop);
   outline(ctx, 4);
   rrect(ctx, cx - 9, shadeTop - 8, 18, 14, 4);
@@ -1022,7 +1025,8 @@ function washIcon(ctx: Ctx): void {
 
 function sockIcon(ctx: Ctx): void {
   ctx.save();
-  ctx.translate(6, 8);
+  ctx.translate(4, 18);
+  ctx.scale(0.86, 0.86);
   sockPair(ctx, RED, 0);
   ctx.restore();
 }
@@ -1148,7 +1152,7 @@ export const LAUNDRY_ART: Record<string, ArtDef> = {
   hamper_front: { w: LAUNDRY.hamper.w, h: LAUNDRY.hamper.h, draw: hamperFront },
   l_bottle: { w: LAUNDRY.bottle.w, h: LAUNDRY.bottle.h, draw: bottle },
   l_spill: { w: 80, h: 18, draw: spill },
-  l_drop: { w: 14, h: 22, draw: pinkDrop },
+  l_drop: { w: 16, h: 24, draw: pinkDrop },
   ...Object.fromEntries(
     (['mint', 'yellow', 'sky'] as const).map((k, i) => [`l_ball_${k}`, { w: 22, h: 22, draw: (ctx: Ctx) => ball(ctx, [MINT, YELLOW, SKY][i]) }]),
   ),
