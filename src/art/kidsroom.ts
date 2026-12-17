@@ -236,16 +236,35 @@ function mattressShape(ctx: Ctx, pad = 0): void {
   ctx.closePath();
 }
 
-/** Ořez povlečení k vnitřní straně pelesti (dál vpravo už je pelest, povlečení tam nepatří). */
+/**
+ * Ořez povlečení u pelesti: pelest stojí před matrací, takže ji zakrývá přední stěna pelesti
+ * (svislá hrana) a nad ní horní hrana pelesti, která ubíhá dozadu.
+ */
 function beforeFootboard(ctx: Ctx): void {
   const { dx, dy } = BED_DEPTH;
-  const at = (y: number) => FOOTBOARD.x + ((MAT.front - y) * dx) / -dy;
+  const x = FOOTBOARD.x + 1;
+  const at = (y: number) => x + ((FOOTBOARD.top - y) * dx) / -dy;
   ctx.beginPath();
   ctx.moveTo(-100, -100);
   ctx.lineTo(at(-100), -100);
-  ctx.lineTo(at(400), 400);
+  ctx.lineTo(x, FOOTBOARD.top);
+  ctx.lineTo(x, 400);
   ctx.lineTo(-100, 400);
   ctx.closePath();
+}
+
+/**
+ * Zaoblená přední hrana peřiny: nad hranou světlý odlesk, pod ní plynule do stínu převisu,
+ * takže peřina vypadá nadýchaná, ne jako tenký papír.
+ */
+function roundFrontEdge(ctx: Ctx, x0: number, x1: number, bottom: number, shadow: string): void {
+  const g = ctx.createLinearGradient(0, MAT.front - 12, 0, MAT.front + 18);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.32, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.15)');
+  g.addColorStop(1, shadow);
+  ctx.fillStyle = g;
+  ctx.fillRect(x0, MAT.front - 12, x1 - x0, bottom - MAT.front + 12);
 }
 
 /** Kde jsou textury povlečení vůči textuře postele (levý horní roh). */
@@ -420,15 +439,16 @@ function duvetSpread(ctx: Ctx): void {
       const xb = right + 2 - ((right - left + 4) * (i + 1)) / n;
       ctx.quadraticCurveTo(xa, hem + (i % 2 ? 6 : 2), xb, hem - 2);
     }
-    ctx.lineTo(left - 2, MAT.front - 2);
+    // kraj peřiny je přes hranu matrace zakulacený
+    ctx.lineTo(left - 3, MAT.front + 10);
+    ctx.quadraticCurveTo(left - 5, MAT.front - 6, left + 6, MAT.front - 10);
     ctx.closePath();
   };
   shape();
   paint(ctx, vshade(ctx, '#ffd6e4', MAT.front + dy, hem, 0.12), { line: 5 });
   clipped(ctx, shape, () => {
-    // přední převis je ve stínu
-    ctx.fillStyle = 'rgba(200,110,150,0.16)';
-    ctx.fillRect(left - 10, MAT.front, right - left + 20, hem - MAT.front + 10);
+    // hrana je zaoblená, přední převis je ve stínu
+    roundFrontEdge(ctx, left - 10, right + dx + 10, hem + 10, 'rgba(200,110,150,0.18)');
     const r = rand(61);
     for (let i = 0; i < 16; i++) {
       const front = i % 2 === 0;
@@ -456,28 +476,38 @@ function duvetFold(ctx: Ctx, hump?: { x: number; y: number }): void {
   const L = DUVET_FOLD.left;
   const R = L + DUVET_FOLD.w;
   const hem = MAT.bottom + 12;
-  const shape = () => poly(ctx, [
-    [L, MAT.front - 2], [L + dx, MAT.front + dy - 2], [R + dx, MAT.front + dy - 2], [R, MAT.front - 2], [R + 1, hem - 2], [L - 2, hem],
-  ], 6);
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(L + dx + 6, MAT.front + dy - 2);
+    ctx.lineTo(R + dx - 4, MAT.front + dy - 2);
+    ctx.quadraticCurveTo(R + dx + 1, MAT.front + dy - 2, R + dx - 2, MAT.front + dy + 4);
+    // přes hranu matrace se pás zakulatí (vpravo i vlevo)
+    ctx.lineTo(R + 1, MAT.front - 8);
+    ctx.quadraticCurveTo(R + 4, MAT.front - 2, R + 2, MAT.front + 8);
+    ctx.lineTo(R + 1, hem - 8);
+    ctx.quadraticCurveTo(R + 1, hem - 2, R - 5, hem - 2);
+    ctx.lineTo(L + 4, hem);
+    ctx.quadraticCurveTo(L - 2, hem, L - 2, hem - 6);
+    ctx.lineTo(L - 3, MAT.front + 10);
+    ctx.quadraticCurveTo(L - 5, MAT.front - 6, L + 6, MAT.front - 10);
+    ctx.lineTo(L + dx + 1, MAT.front + dy + 2);
+    ctx.quadraticCurveTo(L + dx + 1, MAT.front + dy - 2, L + dx + 6, MAT.front + dy - 2);
+    ctx.closePath();
+  };
   shape();
   paint(ctx, '#ffe9f1', { line: 3.5 });
   clipped(ctx, shape, () => {
-    ctx.fillStyle = 'rgba(220,140,175,0.16)';
-    ctx.fillRect(L - 10, MAT.front, R - L + 20, hem - MAT.front + 10);
+    roundFrontEdge(ctx, L - 10, R + dx + 10, hem + 10, 'rgba(220,140,175,0.2)');
     if (hump) {
-      // pod peřinou je zajíček: pás se nad ním vyboulí
+      // pod peřinou je zajíček: pás se nad ním vyboulí (stejná látka, jen nahoře světlejší)
       ellipse(ctx, hump.x, hump.y - 3, 24, 12);
-      ctx.fillStyle = '#fff7fa';
+      ctx.fillStyle = vshade(ctx, '#ffe9f1', hump.y - 15, hump.y + 9, 0.1);
       ctx.fill();
       ctx.beginPath();
       ctx.ellipse(hump.x, hump.y - 3, 24, 12, 0, Math.PI * 1.08, Math.PI * 1.92);
       outline(ctx, 3, 'rgba(200,120,150,0.8)');
     }
   });
-  ctx.beginPath();
-  ctx.moveTo(L + 3, MAT.front);
-  ctx.lineTo(R - 3, MAT.front);
-  outline(ctx, 2.5, 'rgba(200,120,150,0.55)');
 }
 
 /** Zmuchlaná peřina na zemi. */
@@ -584,8 +614,6 @@ function bunnySleep(ctx: Ctx): void {
     ctx.fillStyle = c;
     ctx.fill();
   }
-  ellipse(ctx, body.x, body.y, 24, 13);
-  paint(ctx, C, { line: 4 });
   duvetFold(ctx, body);
   // uši leží naplocho na polštáři dozadu doleva
   for (const [ox, oy, a] of [[-12, -8, -1.4], [-6, -16, -1.15]] as const) {
