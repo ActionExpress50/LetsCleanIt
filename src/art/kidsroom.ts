@@ -1215,18 +1215,16 @@ const RAINBOW = [RED, '#ffa94d', YELLOW, GREEN, '#4a8fe0', '#a06cdc'];
 /** Kde v okně začíná sklo (rám je kolem dokola tak široký). */
 export const WINDOW_GLASS = 7;
 
+/** Jak moc je ležící papír zploštělý proti papíru ve vzduchu (pohled trochu shora). */
+export const PAPER_FLAT = 0.3;
+
 /** Papír s obrázkem na stolku: `flat` = leží, jinak je vidět celý (když ho fouká vítr). */
 function paper(ctx: Ctx, flat: boolean): void {
   if (flat) {
-    poly(ctx, [[4, 7], [62, 3], [68, 15], [8, 19]], 2);
-    paint(ctx, '#ffffff', { line: 2.5 });
-    ctx.lineCap = 'round';
-    for (const [x0, y0, x1, y1, c] of [[16, 12, 30, 9, RED], [34, 12, 48, 10, '#4a8fe0'], [24, 15, 52, 13, GREEN]] as const) {
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      outline(ctx, 2, c);
-    }
+    // ležící papír = stejný obrázek zploštělý (při dopadu na stolek na sebe navazují)
+    ctx.translate(3, (22 - 52 * PAPER_FLAT) / 2);
+    ctx.scale(1, PAPER_FLAT);
+    paper(ctx, false);
     return;
   }
   // obrázek od dítěte: sluníčko, domeček a tráva

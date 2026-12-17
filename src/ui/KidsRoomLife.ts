@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BUNTING, KIDSROOM, POT_HEAD_FRAMES, POT_HEADS, POT_WILT, ROCKET, WARDROBE_STAR, WINDOW_GLASS } from '../art/kidsroom';
+import { BUNTING, KIDSROOM, PAPER_FLAT, POT_HEAD_FRAMES, POT_HEADS, POT_WILT, ROCKET, WARDROBE_STAR, WINDOW_GLASS } from '../art/kidsroom';
 import { sfx } from '../core/audio';
 import { dustPuff, sparkleBurst } from './effects';
 
@@ -273,21 +273,35 @@ export class TablePaper {
     const { scene, paper } = this;
     const { x, y } = KIDSROOM.paper;
     sfx.wind();
-    paper.setTexture('kr_paper_up').setDepth(40);
-    const path = new Phaser.Curves.Spline([x, y, x - 40, y - 90, x - 10, y - 170, x + 60, y - 140, x + 40, y - 70, x, y]);
+    // Papír leží naplocho: vítr ho zvedne (narovná se k nám), proletí blíž k nám (zvětší se)
+    // a třepetá se, pak se zase vzdálí a položí se naplocho na stolek (zploští se).
+    const FLAT = PAPER_FLAT;
+    paper.setTexture('kr_paper_up').setDepth(40).setScale(1, FLAT);
+    const path = new Phaser.Curves.Spline([x, y, x - 30, y - 80, x - 10, y - 170, x + 70, y - 150, x + 50, y - 60, x + 6, y - 6, x, y]);
     const t = { p: 0 };
+    const ease = Phaser.Math.Easing.Sine.InOut;
     scene.tweens.add({
       targets: t,
       p: 1,
-      duration: 2600,
-      ease: 'Sine.easeInOut',
+      duration: 3200,
       onUpdate: () => {
-        const pt = path.getPoint(t.p);
+        const q = t.p;
+        const pt = path.getPoint(ease(q));
         paper.setPosition(pt.x, pt.y);
-        paper.angle = Math.sin(t.p * Math.PI * 3) * 25;
+        // zvedání (0–0,2): z ležícího se narovná; dopad (0,8–1): zase se položí
+        const up = q < 0.2 ? ease(q / 0.2) : q > 0.8 ? 1 - ease((q - 0.8) / 0.2) : 1;
+        // uprostřed letu je blíž k nám (větší)
+        const near = 1 + 0.45 * Math.sin(Math.PI * Phaser.Math.Clamp((q - 0.1) / 0.75, 0, 1));
+        // třepetání: papír se otáčí kolem svislé osy a kymácí se
+        const flutter = 0.72 + 0.28 * Math.cos(q * Math.PI * 7);
+        const wob = Math.sin(q * Math.PI * 5) * 22 * up;
+        paper.setScale(near * (up * flutter + (1 - up)), near * (FLAT + (1 - FLAT) * up));
+        paper.setAngle(wob);
       },
       onComplete: () => {
-        paper.setTexture('kr_paper').setDepth(3.5).setAngle(0).setPosition(x, y);
+        paper.setTexture('kr_paper').setDepth(3.5).setAngle(0).setScale(1).setPosition(x, y);
+        // dosedne: malinko se rozplácne
+        scene.tweens.add({ targets: paper, scaleX: 1.06, scaleY: 0.85, duration: 90, yoyo: true });
         sfx.drop();
         this.busy = false;
       },
