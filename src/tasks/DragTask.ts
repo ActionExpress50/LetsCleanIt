@@ -44,6 +44,8 @@ export class DragTask extends Task<DragTaskDef> {
   private phase: 0 | 1 = 0;
   /** forceComplete: druhou fázi dokončit hned, jak začne */
   private forced = false;
+  /** všechno je na místě, ale cíle čekají na jiný úkol (`finishAfter`: pračka na prášek) */
+  private pending = false;
 
   /** Cíle, na které se teď dá pokládat. */
   private get active(): TargetView[] {
@@ -87,8 +89,10 @@ export class DragTask extends Task<DragTaskDef> {
     }
 
     this.scene.events.on(Phaser.Scenes.Events.UPDATE, this.syncShadows, this);
+    this.scene.events.on('task-done', this.onOtherDone, this);
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.syncShadows, this);
+      this.scene.events.off('task-done', this.onOtherDone, this);
     });
   }
 
@@ -220,6 +224,29 @@ export class DragTask extends Task<DragTaskDef> {
     if (!this.allPlaced) return;
     // počítání: co zbylo, zůstane ležet a už se nedá vzít
     for (const i of this.items) if (!i.placed) i.img.disableInteractive();
+    if (this.phase === 0 && this.waiting && !this.forced) {
+      // prádlo je v pračce, ale ještě chybí prášek: pračka počká
+      this.pending = true;
+      this.scene.time.delayedCall(500, () => {
+        if (!this.pending) return;
+        if (this.def.waitVoice) speak(this.def.waitVoice);
+        for (const b of this.waits) if (!b.done) b.nudgeLeftovers();
+      });
+      return;
+    }
+    this.finishTargets();
+  }
+
+  /** Hotový úkol, na který se čekalo (prášek je nasypaný): pračka se pustí. */
+  private onOtherDone(): void {
+    if (!this.pending || this.waiting) return;
+    this.pending = false;
+    // šuplík s práškem nejdřív zajede, pak se zavřou dvířka
+    this.scene.time.delayedCall(this.forced ? 0 : 600, () => this.finishTargets());
+  }
+
+  /** Všechno je na místě: cíle doběhnou (myčka se zavře a umyje), případně začne druhá fáze. */
+  private finishTargets(): void {
     // Závěrečná animace cílů (myčka se zavře a pustí, skříňka se zavře) – oslava místnosti na ni počká.
     const finishMs = Math.max(0, ...this.active.map((t) => t.finish()));
     if (this.phase === 0 && this.def.then) {
@@ -267,6 +294,7 @@ export class DragTask extends Task<DragTaskDef> {
   }
 
   hintVoice(): Voice {
+    if (this.pending && this.def.waitVoice) return this.def.waitVoice;
     return this.phase === 1 && this.def.then ? this.def.then.voice : this.def.voice;
   }
 
@@ -307,6 +335,10 @@ export class DragTask extends Task<DragTaskDef> {
 
   forceComplete(): void {
     this.forced = true;
+    if (this.pending) {
+      this.pending = false;
+      this.finishTargets();
+    }
     for (const s of this.items) {
       if (s.placed || this.done) continue;
       this.scene.tweens.killTweensOf(s.img);
@@ -330,6 +362,7 @@ export class DragTask extends Task<DragTaskDef> {
       type: this.def.type,
       done: this.done,
       blocked: this.blocked,
+      waiting: this.pending,
       phase: this.phase,
       finishMs: this.finishMs,
       count: this.def.count ?? null,

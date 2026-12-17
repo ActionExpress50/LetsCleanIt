@@ -11,6 +11,7 @@ import { SillFlower } from './SillFlower';
 import { WindowWind } from './WindowWind';
 import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
 import { addBrushHolder, BathCactus, BathWindow, Shampoos, SinkTap } from './BathroomLife';
+import { addHamper, CeilingLamp, LaundryWindow, ShelfBalls, SpillBottle } from './LaundryLife';
 import { addBunting, KidsWindow, PotFlowers, ShelfRocket, TablePaper, WardrobeStars } from './KidsRoomLife';
 
 /**
@@ -83,6 +84,24 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   /** kočička spí v košíku v prádelně, na ťuknutí se probudí a mňoukne; x, y = střed košíku */
   cat_basket: (scene, d) => {
     scene.data.set('cat', new CatBasket(scene, d.x, d.y));
+  },
+  /** koš na prádlo v prádelně: prádlo z něj kouká (poloha je dána kresbou) */
+  hamper: (scene) => addHamper(scene),
+  /** kulaté okénko v prádelně: pokaždé jiné počasí, pak se vyjasní (poloha je dána kresbou) */
+  lw_sun: (scene) => {
+    scene.data.set('window', new LaundryWindow(scene));
+  },
+  /** sušicí kuličky na poličce v prádelně: spadnou a vyskáčou zpátky (poloha je dána kresbou) */
+  l_ball_mint: (scene) => {
+    scene.data.set('balls', new ShelfBalls(scene));
+  },
+  /** lahvička aviváže v prádelně: rozlije se a sama se postaví (poloha je dána kresbou) */
+  l_bottle: (scene) => {
+    scene.data.set('bottle', new SpillBottle(scene));
+  },
+  /** světlo na stropě v prádelně: rozsvítí se a samo zhasne (poloha je dána kresbou) */
+  lw_lamp: (scene) => {
+    scene.data.set('lamp', new CeilingLamp(scene));
   },
   /** rádio na poličce v garáži, na ťuknutí zahraje písničku; x, y = střed rádia */
   radio: (scene, d) => {

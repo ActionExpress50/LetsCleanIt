@@ -759,6 +759,14 @@ export class WasherTarget extends TargetView {
   private readonly img: Img;
   private readonly door: Img;
   private readonly swirl: Img;
+  private edge: Img | null = null;
+  /** jak moc jsou dvířka zavřená (1 = zavřená, AJAR = pootevřená); dvířka se nastaví každý snímek */
+  private readonly hinge = { k: WasherTarget.AJAR };
+  /** zvětšení pračky při najetí prádlem (dvířka se zvětší s ní) */
+  private zoom = 1;
+  /** kde je pant dvířek vůči středu pračky */
+  private readonly doorDx: number;
+  private readonly doorDy: number;
   private readonly placed: Img[] = [];
   private readonly cx: number;
   private readonly cy: number;
@@ -775,6 +783,31 @@ export class WasherTarget extends TargetView {
       .setOrigin(0, 0.5)
       .setDepth(7)
       .setScale(WasherTarget.AJAR, 1);
+    this.doorDx = this.door.x - def.x;
+    this.doorDy = this.door.y - def.y;
+    // tloušťka dvířek: hrana vykoukne za pootevřenými (a otáčejícími se) dvířky
+    const edgeKey = `${def.sprite}_door_edge`;
+    if (scene.textures.exists(edgeKey)) {
+      this.edge = scene.add.image(this.door.x, this.door.y, edgeKey).setOrigin(0, 0.5).setDepth(6.9);
+    }
+    this.syncDoor();
+    scene.events.on(Phaser.Scenes.Events.UPDATE, this.syncDoor, this);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, this.syncDoor, this));
+  }
+
+  /**
+   * Dvířka (a jejich hrana) drží s pračkou: jdou s ní, když se při praní třese, i když se
+   * při najetí prádlem zvětší. Hrany je vidět víc, čím víc jsou dvířka natočená.
+   */
+  private syncDoor(): void {
+    const z = this.zoom;
+    const k = this.hinge.k;
+    const x = this.img.x + this.doorDx * z;
+    const y = this.img.y + this.doorDy * z;
+    this.door.setPosition(x, y).setScale(k * z, z);
+    if (!this.edge) return;
+    const dir = k > 0 ? 1 : -1;
+    this.edge.setPosition(x, y).setScale((k + dir * 0.1 * (1 - Math.abs(k))) * z, z);
   }
 
   contains(x: number, y: number): boolean {
@@ -783,7 +816,9 @@ export class WasherTarget extends TargetView {
   }
 
   hover(on: boolean): void {
-    this.img.setScale(on ? 1.03 : 1);
+    this.zoom = on ? 1.03 : 1;
+    this.img.setScale(this.zoom);
+    this.syncDoor();
   }
 
   accept(img: Img, _zone: string): void {
@@ -813,10 +848,10 @@ export class WasherTarget extends TargetView {
   private swing(open: boolean): Phaser.Tweens.TweenChain {
     const half = 190;
     return this.scene.tweens.chain({
-      targets: this.door,
+      targets: this.hinge,
       tweens: [
-        { scaleX: 0, duration: half, ease: 'Sine.easeIn' },
-        { scaleX: open ? WasherTarget.AJAR : 1, duration: half, ease: 'Sine.easeOut' },
+        { k: 0, duration: half, ease: 'Sine.easeIn' },
+        { k: open ? WasherTarget.AJAR : 1, duration: half, ease: 'Sine.easeOut' },
       ],
     });
   }
@@ -839,7 +874,7 @@ export class WasherTarget extends TargetView {
       sfx.wash(WasherTarget.RUN_MS / 1000);
       scene.tweens.add({ targets: this.swirl, angle: 360 * 4, duration: WasherTarget.RUN_MS, ease: 'Sine.easeInOut' });
       scene.tweens.add({
-        targets: [this.img, this.door, this.swirl],
+        targets: [this.img, this.swirl],
         x: '+=3',
         duration: 55,
         yoyo: true,

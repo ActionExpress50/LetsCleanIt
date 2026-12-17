@@ -120,7 +120,13 @@ describe('herní data', () => {
     expect(types).toEqual(['hold', 'drag', 'sort', 'cover']);
     const wash = ROOMS.laundry.tasks.find((t) => t.id === 'wash')!;
     if (wash.type !== 'drag') throw new Error('praní má být drag');
-    expect(wash.after).toEqual(['powder']);
+    // prádlo jde do pračky i před práškem, prát se začne až s práškem
+    expect(wash.after).toBeUndefined();
+    expect(wash.finishAfter).toEqual(['powder']);
+    expect(wash.waitVoice?.text).toBeTruthy();
+    const powder = ROOMS.laundry.tasks.find((t) => t.id === 'powder')!;
+    if (powder.type !== 'hold') throw new Error('prášek má být hold');
+    expect(powder.spots[0].close).toBe(true);
     expect(wash.targets[0].behavior).toBe('washer');
     expect(wash.then!.targets[0].slots!.length).toBe(wash.items.length);
   });
@@ -133,6 +139,12 @@ describe('herní data', () => {
     const rinse = ROOMS.garage.tasks.find((t) => t.id === 'rinse')!;
     if (rinse.type !== 'hold') throw new Error('oplach má být hold');
     expect(rinse.spots.every((s) => s.fill === 'clear')).toBe(true);
+  });
+
+  it('validátor odhalí finishAfter na neexistující úkol', () => {
+    const broken = structuredClone(ROOMS.laundry) as RoomDef;
+    broken.tasks.find((t) => t.id === 'wash')!.finishAfter = ['soap'];
+    expect(validateRoom(broken).some((e) => e.includes('finishAfter míří na soap'))).toBe(true);
   });
 
   it('validátor odhalí hadici bez nástroje', () => {

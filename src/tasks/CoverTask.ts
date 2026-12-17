@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { CoverTaskDef } from '../data/types';
+import type { CoverTaskDef, PutAway } from '../data/types';
 import { sfx } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
@@ -28,6 +28,8 @@ export class CoverTask extends Task<CoverTaskDef> {
   private stroke!: WipeStroke;
   /** drobky a chuchvalce na koberci: vysavač je nasaje, úkol je hotový, až zmizí všechny */
   private crumbs: Phaser.GameObjects.Image[] = [];
+  /** věci pod objektem (žehlicí prkno), které se po splnění uklidí */
+  private props: Phaser.GameObjects.Image[] = [];
 
   private get radius(): number {
     return this.def.brushRadius ?? 48;
@@ -35,7 +37,10 @@ export class CoverTask extends Task<CoverTaskDef> {
 
   create(): void {
     const { object: o } = this.def;
-    this.object = this.scene.add.image(o.x, o.y, o.sprite).setDepth(2);
+    for (const p of this.def.props ?? []) {
+      this.props.push(this.scene.add.image(p.x, p.y, p.sprite).setDepth(p.depth ?? 1.5).setName(p.sprite));
+    }
+    this.object = this.scene.add.image(o.x, o.y, o.sprite).setDepth(2).setName(o.sprite);
     const left = o.x - o.w / 2;
     const top = o.y - o.h / 2;
     this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(3);
@@ -142,7 +147,7 @@ export class CoverTask extends Task<CoverTaskDef> {
     }
   }
 
-  private finish(): void {
+  private finish(quiet = false): void {
     if (this.done) return;
     this.dirt.disableInteractive();
     // nástroj s `stow` (vysavač) dojede na své místo (do nabíječky)
@@ -158,7 +163,72 @@ export class CoverTask extends Task<CoverTaskDef> {
     const { x, y, w } = this.def.object;
     for (const dx of [-w / 3, 0, w / 3]) sparkleBurst(this.scene, x + dx, y, 10);
     sfx.correct();
+    // vyžehlená košile se složí na poličku a prkno se sklapne ke zdi
+    let putMs = 0;
+    if (this.def.putAway) putMs = this.putAway(this.object, this.def.putAway, quiet);
+    (this.def.props ?? []).forEach((p, i) => {
+      if (p.putAway) putMs = Math.max(putMs, this.putAway(this.props[i], p.putAway, quiet));
+    });
+    this.finishMs = Math.max(this.finishMs, putMs);
     this.complete();
+  }
+
+  /**
+   * Věc se uklidí na své místo: zmáčkne se (složí), vyletí obloukem na místo a tam se
+   * ukáže v podobě `to.sprite`. Vrací, za jak dlouho (ms) je hotovo.
+   */
+  private putAway(img: Phaser.GameObjects.Image, to: PutAway, quiet: boolean): number {
+    const { scene } = this;
+    const depth = to.depth ?? img.depth;
+    const done = () => {
+      if (to.sprite) img.setTexture(to.sprite);
+      img.setPosition(to.x, to.y).setScale(1).setAngle(0).setDepth(depth);
+    };
+    if (quiet) {
+      done();
+      return 0;
+    }
+    const delay = to.delay ?? 900;
+    const fold = 260;
+    const fly = 650;
+    scene.time.delayedCall(delay, () => {
+      scene.tweens.killTweensOf(img);
+      sfx.pick();
+      // složí se: zmáčkne se do sebe a zatřpytí
+      scene.tweens.add({
+        targets: img,
+        scaleX: 0.35,
+        scaleY: 0.35,
+        duration: fold,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          puff(scene, img.x, img.y);
+          if (to.sprite) img.setTexture(to.sprite);
+          img.setDepth(30);
+          const from = { x: img.x, y: img.y };
+          const lift = Math.min(from.y, to.y) - 90;
+          scene.tweens.addCounter({
+            from: 0,
+            to: 1,
+            duration: fly,
+            ease: 'Sine.easeInOut',
+            onUpdate: (tw) => {
+              const t = tw.getValue() ?? 0;
+              // oblouk nahoru a dolů na místo
+              const x = from.x + (to.x - from.x) * t;
+              const y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * lift + t * t * to.y;
+              img.setPosition(x, y).setScale(0.35 + 0.65 * t);
+            },
+            onComplete: () => {
+              done();
+              sfx.drop();
+              sparkleBurst(scene, to.x, to.y, 8);
+            },
+          });
+        },
+      });
+    });
+    return delay + fold + fly + 200;
   }
 
   /**
@@ -188,7 +258,7 @@ export class CoverTask extends Task<CoverTaskDef> {
   }
 
   forceComplete(): void {
-    this.finish();
+    this.finish(true);
   }
 
   describe(): Record<string, unknown> {

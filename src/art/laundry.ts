@@ -5,7 +5,7 @@
  * (hlídá to unit test).
  */
 import {
-  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly, rand,
+  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, hshade, outline, paint, poly, rand,
   rrect, rshade, shine, softShadow, star, vshade,
 } from './paint';
 import { heart, sparkleStar } from './objects';
@@ -29,16 +29,34 @@ const WOOD = '#e8b77d';
 /** Rozvržení prádelny v návrhových souřadnicích 1280×800 (středy objektů). */
 export const LAUNDRY = {
   floorSeam: 560,
-  washer: { x: 230, y: 506, w: 250, h: 300 },
+  washer: { x: 195, y: 506, w: 250, h: 300 },
   /** šuplík na prášek (vysunutý, plní se práškem) */
-  drawer: { x: 164, y: 389, w: 100, h: 80 },
-  shelf: { x: 96, y: 300, w: 270 },
-  detergent: { x: 300, y: 250 },
+  drawer: { x: 129, y: 389, w: 100, h: 80 },
+  shelf: { x: 61, y: 300, w: 270 },
+  detergent: { x: 265, y: 250 },
   /** šňůra: konce na zdi, prověšení uprostřed */
   line: { x: 975, y: 300, w: 560, h: 200, ends: 24, sag: 30 },
   linePegs: [790, 905, 1020, 1135],
   /** žehlicí prkno: střed desky, šířka, výška desky (vidět trochu shora) */
   board: { x: 668, y: 566, w: 430, h: 96 },
+  /** textura prkna se stojanem (úkol ji kreslí sám, po žehlení se sklapne): levý horní roh a rozměr */
+  boardArt: { x: 448, y: 512, w: 440, h: 248 },
+  /** sklapnuté prkno opřené naplocho o zeď mezi pračkou a oknem (střed textury); na zdi je jeho obrys */
+  boardFolded: { x: 406, y: 404, w: 128, h: 420 },
+  /** polička pod oknem: tam patří složená košile a žehlička (y = horní hrana desky) */
+  wallShelf: { x: 616, y: 424, w: 224 },
+  shirtFolded: { x: 560, y: 402, w: 100, h: 48 },
+  ironRest: { x: 672, y: 421 },
+  /** koš na prádlo vlevo před pračkou (střed textury; okraj koše `rim` px od horní hrany) */
+  hamper: { x: 70, y: 694, w: 136, h: 150, rim: 24 },
+  /** kulaté okénko na zdi */
+  window: { x: 560, y: 230, r: 62 },
+  /** lahvička aviváže na poličce nad pračkou: levý spodní roh (kolem něj se překotí) */
+  bottle: { x: 91, y: 300, w: 44, h: 88 },
+  /** sušicí kuličky na poličce (středy) */
+  balls: [[181, 288], [195, 288], [209, 288]] as [number, number][],
+  /** světlo na stropě: kde visí (x) a jak dlouhá je šňůra */
+  lamp: { x: 1000, w: 110, h: 170 },
   shirt: { x: 655, y: 562, w: 230, h: 112 },
   iron: { x: 832, y: 566 },
   bench: { x: 1060, y: 540, w: 330 },
@@ -122,6 +140,14 @@ function washerDoor(ctx: Ctx): void {
   ctx.fill('evenodd');
   circle(ctx, c, c, R - 3);
   outline(ctx, 4.5);
+  // vnitřní stěna rámu kolem skla (dvířka jsou vypouklá, sklo je zapuštěné)
+  ctx.beginPath();
+  ctx.arc(c, c, WASHER_DRUM.r + 6, 0, Math.PI * 2);
+  ctx.arc(c, c, WASHER_DRUM.r - 4, 0, Math.PI * 2, true);
+  ctx.fillStyle = rshade(ctx, '#aebbc7', c - 10, c - 10, WASHER_DRUM.r + 6, -0.25);
+  ctx.fill('evenodd');
+  circle(ctx, c, c, WASHER_DRUM.r + 6);
+  outline(ctx, 2.5);
   circle(ctx, c, c, WASHER_DRUM.r - 4);
   paint(ctx, 'rgba(170,215,245,0.45)', { line: 3.5, stroke: '#7a8c9c' });
   clipped(ctx, () => circle(ctx, c, c, WASHER_DRUM.r - 4), () => {
@@ -131,6 +157,20 @@ function washerDoor(ctx: Ctx): void {
   });
   rrect(ctx, 2 * R - 22, c - 22, 14, 44, 7);
   paint(ctx, hshade(ctx, CHROME, 2 * R - 22, 2 * R - 8, 0.3), { line: 3.5 });
+}
+
+/** Hrana dvířek (jejich tloušťka): tmavší prstenec, který vykoukne za pootevřenými dvířky. */
+function washerDoorEdge(ctx: Ctx): void {
+  const R = WASHER_DRUM.door / 2;
+  ctx.beginPath();
+  ctx.arc(R, R, R - 3, 0, Math.PI * 2);
+  ctx.arc(R, R, WASHER_DRUM.r - 4, 0, Math.PI * 2, true);
+  ctx.fillStyle = '#8d9cab';
+  ctx.fill('evenodd');
+  circle(ctx, R, R, R - 3);
+  outline(ctx, 4.5);
+  circle(ctx, R, R, WASHER_DRUM.r - 4);
+  outline(ctx, 3);
 }
 
 /** Za sklem se točí prádlo v pěně. */
@@ -198,9 +238,9 @@ function detergent(ctx: Ctx): void {
 
 // ---------- prádlo ----------
 
-type Garment = 'tshirt' | 'shorts' | 'apron' | 'scarf';
+type Garment = 'tshirt' | 'shorts' | 'dress' | 'scarf';
 
-const GARMENT_COLOR: Record<Garment, string> = { tshirt: ORANGE, shorts: GREEN, apron: YELLOW, scarf: '#b68cf0' };
+const GARMENT_COLOR: Record<Garment, string> = { tshirt: ORANGE, shorts: GREEN, dress: YELLOW, scarf: '#b68cf0' };
 
 /** Obrys kusu prádla v prostoru 0..100 × 0..100 (střed 50, 50). */
 function garmentPath(ctx: Ctx, kind: Garment): void {
@@ -224,15 +264,21 @@ function garmentPath(ctx: Ctx, kind: Garment): void {
     ctx.lineTo(50, 50);
     ctx.lineTo(42, 86);
     ctx.lineTo(6, 84);
-  } else if (kind === 'apron') {
-    ctx.moveTo(34, 8);
-    ctx.lineTo(66, 8);
-    ctx.lineTo(68, 34);
-    ctx.quadraticCurveTo(84, 36, 86, 46);
-    ctx.lineTo(84, 90);
-    ctx.quadraticCurveTo(50, 98, 16, 90);
-    ctx.lineTo(14, 46);
-    ctx.quadraticCurveTo(16, 36, 32, 34);
+  } else if (kind === 'dress') {
+    // šatičky: úzký živůtek s ramínky a široká nabíraná sukně
+    ctx.moveTo(30, 8);
+    ctx.lineTo(40, 8);
+    ctx.quadraticCurveTo(50, 18, 60, 8);
+    ctx.lineTo(70, 8);
+    ctx.lineTo(68, 26);
+    ctx.quadraticCurveTo(64, 34, 64, 44);
+    ctx.lineTo(92, 86);
+    ctx.quadraticCurveTo(84, 94, 74, 90);
+    ctx.quadraticCurveTo(62, 96, 50, 91);
+    ctx.quadraticCurveTo(38, 96, 26, 90);
+    ctx.quadraticCurveTo(16, 94, 8, 86);
+    ctx.lineTo(36, 44);
+    ctx.quadraticCurveTo(36, 34, 32, 26);
   } else {
     ctx.moveTo(6, 14);
     ctx.lineTo(94, 14);
@@ -250,15 +296,23 @@ function garmentDetail(ctx: Ctx, kind: Garment, color: string): void {
     paint(ctx, darken(color, 0.15), { line: 3 });
     circle(ctx, 30, 40, 5);
     paint(ctx, '#ffffff', { line: 2 });
-  } else if (kind === 'apron') {
-    rrect(ctx, 34, 56, 32, 22, 5);
-    paint(ctx, lighten(color, 0.4), { line: 3 });
-    heart(ctx, 50, 66, 6);
+  } else if (kind === 'dress') {
+    // puntíky na sukni, srdíčko na živůtku a mašle v pase
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const [x, y] of [[30, 72], [50, 64], [70, 72], [40, 82], [60, 82], [22, 84], [78, 84]] as const) {
+      circle(ctx, x, y, 3.2);
+      ctx.fill();
+    }
+    heart(ctx, 50, 28, 6.5);
     paint(ctx, PINK, { line: 2 });
-    ctx.beginPath();
-    ctx.moveTo(34, 8);
-    ctx.quadraticCurveTo(50, 0, 66, 8);
-    outline(ctx, 3.5);
+    rrect(ctx, 35, 42, 30, 7, 3);
+    paint(ctx, PINK, { line: 2.5 });
+    for (const s of [-1, 1]) {
+      poly(ctx, [[50, 45.5], [50 + s * 11, 39], [50 + s * 11, 53]], 2);
+      paint(ctx, PINK, { line: 2.5 });
+    }
+    circle(ctx, 50, 45.5, 3.5);
+    paint(ctx, darken(PINK, 0.1), { line: 2 });
   } else {
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
     for (const [x, y] of [[30, 26], [50, 26], [70, 26], [40, 44], [60, 44], [50, 62]] as const) {
@@ -336,57 +390,74 @@ function clothesline(ctx: Ctx): void {
 
 const SOCKS: Record<string, string> = { red: RED, blue: BLUE, green: GREEN };
 
-/** Ponožka ležící na boku (pata vpravo dole). */
+/** Rozměr textury ležící ponožky a dvojice. */
+export const SOCK = { w: 100, h: 64, pairW: 118, pairH: 84 } as const;
+
+/**
+ * Ponožka ležící naplocho: lýtko vodorovně (lem vlevo), pata vpravo nahoře, špička míří
+ * dolů k nám. Je trochu zploštělá, ať je vidět, že leží (na zemi i na lavičce).
+ */
 function sockPath(ctx: Ctx): void {
   ctx.beginPath();
-  ctx.moveTo(14, 6);
-  ctx.lineTo(40, 6);
-  ctx.lineTo(40, 50);
-  ctx.quadraticCurveTo(64, 52, 66, 66);
-  ctx.quadraticCurveTo(66, 82, 46, 82);
-  ctx.lineTo(24, 82);
-  ctx.quadraticCurveTo(12, 80, 14, 64);
+  ctx.moveTo(8, 12);
+  ctx.lineTo(62, 12);
+  ctx.quadraticCurveTo(92, 10, 93, 32);
+  ctx.quadraticCurveTo(95, 54, 80, 57);
+  ctx.quadraticCurveTo(64, 60, 62, 46);
+  ctx.quadraticCurveTo(60, 37, 50, 37);
+  ctx.lineTo(8, 37);
+  ctx.quadraticCurveTo(4, 24, 8, 12);
   ctx.closePath();
 }
 
 function sock(ctx: Ctx, color: string, pattern: number): void {
-  softShadow(ctx, 38, 84, 26, 4, 0.2);
+  softShadow(ctx, 50, 56, 44, 6, 0.2);
   sockPath(ctx);
-  paint(ctx, vshade(ctx, color, 6, 82, 0.2), { line: 4 });
+  paint(ctx, vshade(ctx, color, 10, 58, 0.25), { line: 4 });
   clipped(ctx, sockPath.bind(null, ctx), () => {
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     if (pattern === 0) {
-      for (let y = 22; y < 70; y += 14) ctx.fillRect(0, y, 80, 5);
+      for (let x = 24; x < 62; x += 13) ctx.fillRect(x, 0, 5, 64);
     } else if (pattern === 1) {
-      for (let y = 18; y < 80; y += 13) {
-        for (let x = 18 + ((y / 13) % 2) * 6; x < 66; x += 12) {
-          circle(ctx, x, y, 3);
+      for (let y = 18; y < 60; y += 11) {
+        for (let x = 22 + ((y / 11) % 2) * 6; x < 90; x += 12) {
+          circle(ctx, x, y, 2.6);
           ctx.fill();
         }
       }
     } else {
-      star(ctx, 27, 34, 10, 4.5);
+      star(ctx, 38, 24, 9, 4);
       ctx.fill();
     }
+    // lem a stín spodní poloviny (ponožka je měkká a leží)
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fillRect(10, 0, 40, 12);
+    ctx.fillRect(0, 0, 18, 64);
+    ctx.fillStyle = 'rgba(70,40,30,0.12)';
+    ctx.fillRect(0, 30, 100, 34);
   });
-  ellipse(ctx, 54, 70, 10, 9);
-  paint(ctx, darken(color, 0.15), { line: 2.5 });
+  // špička a pata v tmavší barvě
+  clipped(ctx, sockPath.bind(null, ctx), () => {
+    ellipse(ctx, 80, 54, 16, 10);
+    paint(ctx, darken(color, 0.15), { line: 2.5 });
+    ellipse(ctx, 94, 20, 12, 12);
+    paint(ctx, darken(color, 0.15), { line: 2.5 });
+  });
+  sockPath(ctx);
+  outline(ctx, 4);
 }
 
-/** Spárované ponožky: dvě přes sebe, přeložené. */
+/** Spárované ponožky: dvě na sobě, jedna kousek posunutá. */
 function sockPair(ctx: Ctx, color: string, pattern: number): void {
   ctx.save();
-  ctx.translate(18, 4);
-  ctx.rotate(0.12);
+  ctx.translate(14, 20);
   sock(ctx, color, pattern);
   ctx.restore();
   ctx.save();
-  ctx.translate(4, 10);
+  ctx.translate(2, 8);
+  ctx.rotate(-0.04);
   sock(ctx, color, pattern);
   ctx.restore();
-  heart(ctx, 70, 20, 9);
+  heart(ctx, 104, 14, 9);
   paint(ctx, PINK, { line: 2.5 });
 }
 
@@ -432,30 +503,88 @@ function shirt(ctx: Ctx, clean: boolean): void {
   }
 }
 
-/** Zmačkaná vrstva přes košili: záhyby a stíny (žehlička ji stírá). */
+/** Obrys košile zmenšený ke středu: záhyby nesmí přetahovat přes okraj. */
+function shirtInner(ctx: Ctx): void {
+  const { w, h } = LAUNDRY.shirt;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(0.9, 0.84);
+  ctx.translate(-w / 2, -h / 2);
+  shirtPath(ctx);
+  ctx.restore();
+}
+
+/**
+ * Zmačkaná vrstva přes košili: měkké stínované záhyby látky (tmavý stín a světlý hřbet),
+ * jen uvnitř košile. Žehlička vrstvu stírá.
+ */
 function shirtDirt(ctx: Ctx): void {
   const { w, h } = LAUNDRY.shirt;
-  clipped(ctx, () => shirtPath(ctx), () => {
-    ctx.fillStyle = 'rgba(150,160,180,0.35)';
+  clipped(ctx, () => shirtInner(ctx), () => {
+    ctx.fillStyle = 'rgba(140,155,185,0.16)';
     ctx.fillRect(0, 0, w, h);
     const r = rand(88);
     ctx.lineCap = 'round';
-    for (let i = 0; i < 22; i++) {
-      const x = r() * w;
-      const y = r() * h;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + 10 + r() * 10, y - 6 + r() * 12);
-      ctx.lineTo(x + 20 + r() * 14, y - 6 + r() * 12);
-      ctx.lineTo(x + 30 + r() * 14, y - 6 + r() * 12);
-      ctx.strokeStyle = 'rgba(90,100,125,0.6)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+    // záhyby rozložené po celé košili (mřížka s náhodným posunem)
+    for (let gy = 0; gy < 3; gy++) {
+      for (let gx = 0; gx < 5; gx++) {
+        const cx = w * (0.12 + gx * 0.19) + (r() - 0.5) * 18;
+        const cy = h * (0.22 + gy * 0.28) + (r() - 0.5) * 14;
+        const a = (r() - 0.5) * 1.1;
+        const len = 18 + r() * 14;
+        const bend = (r() - 0.5) * 16;
+        const dx = Math.cos(a) * len;
+        const dy = Math.sin(a) * len;
+        const fold = (ox: number, oy: number) => {
+          ctx.beginPath();
+          ctx.moveTo(cx - dx + ox, cy - dy + oy);
+          ctx.quadraticCurveTo(cx - dy * 0.3 + bend + ox, cy + dx * 0.3 + bend + oy, cx + dx + ox, cy + dy + oy);
+        };
+        // měkký stín záhybu: několik tahů od širokého a průhledného po úzký (stín je pod hřbetem)
+        for (const [lw, al] of [[16, 0.06], [11, 0.08], [7, 0.1], [4, 0.12]] as const) {
+          fold(0, 4);
+          ctx.strokeStyle = `rgba(60,75,110,${al})`;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        }
+        // světlý hřbet záhybu (měkký)
+        for (const [lw, al] of [[8, 0.18], [4, 0.3]] as const) {
+          fold(0, -1);
+          ctx.strokeStyle = `rgba(255,255,255,${al})`;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        }
+      }
     }
   });
+}
+
+/** Vyžehlená košile složená na poličce: obdélník s límečkem a knoflíky, pruhy jako na košili. */
+function shirtFolded(ctx: Ctx): void {
+  const { w, h } = LAUNDRY.shirtFolded;
+  softShadow(ctx, w / 2, h - 4, w / 2 - 6, 5, 0.22);
+  const body = () => rrect(ctx, 6, 10, w - 12, h - 16, 8);
+  body();
+  paint(ctx, vshade(ctx, '#ffffff', 10, h - 6, 0.1), { line: 4 });
+  clipped(ctx, body, () => {
+    ctx.fillStyle = 'rgba(143,211,255,0.5)';
+    for (let x = 4; x < w; x += 16) ctx.fillRect(x, 0, 6, h);
+    // přeložený spodní díl
+    ctx.fillStyle = 'rgba(70,85,115,0.12)';
+    ctx.fillRect(0, h - 16, w, 10);
+  });
+  ctx.beginPath();
+  ctx.moveTo(10, h - 16);
+  ctx.lineTo(w - 10, h - 16);
+  outline(ctx, 2.5);
+  // límeček
+  poly(ctx, [[w / 2 - 22, 8], [w / 2, 22], [w / 2 - 6, 26]], 2);
+  paint(ctx, '#ffffff', { line: 3 });
+  poly(ctx, [[w / 2 + 22, 8], [w / 2, 22], [w / 2 + 6, 26]], 2);
+  paint(ctx, '#ffffff', { line: 3 });
+  circle(ctx, w / 2, 30, 3);
+  paint(ctx, PINK, { line: 1.5 });
+  sparkleStar(ctx, w - 18, 18, 7);
 }
 
 /** Žehlička zboku, špičkou doleva. Žehlí spodkem (origin). */
@@ -496,6 +625,332 @@ function iron(ctx: Ctx): void {
   gloss(ctx, 46, 40, 14, 4, 0.6, -0.1);
 }
 
+// ---------- žehlicí prkno ----------
+
+/** Žehlicí prkno se stojanem (textura `iron_board`, souřadnice v ní posunuté o `boardArt`). */
+function ironBoard(ctx: Ctx): void {
+  const L = LAUNDRY;
+  ctx.translate(-L.boardArt.x, -L.boardArt.y);
+  const B = L.board;
+  const left = B.x - B.w / 2;
+  const by = B.y;
+  for (const [x0, x1] of [[left + 110, left + 300], [left + 300, left + 110]] as const) {
+    ctx.beginPath();
+    ctx.moveTo(x0, by + B.h / 2 + 4);
+    ctx.lineTo(x1, 740);
+    outline(ctx, 12);
+    ctx.beginPath();
+    ctx.moveTo(x0, by + B.h / 2 + 4);
+    ctx.lineTo(x1, 740);
+    outline(ctx, 6, CHROME);
+  }
+  softShadow(ctx, B.x, 744, B.w / 2 - 40, 10, 0.25);
+  const bt = by - B.h / 2;
+  const bb = by + B.h / 2;
+  const board = () => {
+    ctx.beginPath();
+    ctx.moveTo(left, by);
+    ctx.quadraticCurveTo(left + 6, bt, left + 100, bt);
+    ctx.lineTo(left + B.w, bt);
+    ctx.lineTo(left + B.w, bb);
+    ctx.lineTo(left + 100, bb);
+    ctx.quadraticCurveTo(left + 6, bb, left, by);
+    ctx.closePath();
+  };
+  // hrana desky (tloušťka)
+  ctx.save();
+  ctx.translate(0, 10);
+  board();
+  paint(ctx, '#7ab8d9', { line: 5 });
+  ctx.restore();
+  board();
+  paint(ctx, vshade(ctx, '#bfe9ff', bt, bb, 0.15), { line: 5 });
+  clipped(ctx, board, () => {
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    for (let y = bt + 14; y < bb; y += 22) {
+      for (let x = left + 30 + ((y - bt) % 44 ? 11 : 0); x < left + B.w; x += 22) {
+        circle(ctx, x, y, 3.5);
+        ctx.fill();
+      }
+    }
+  });
+}
+
+/** Obrys desky sklapnutého prkna (na výšku, špičkou nahoru), v souřadnicích jeho textury. */
+function foldedDeckPath(ctx: Ctx): void {
+  const { w, h } = LAUNDRY.boardFolded;
+  const l = 10;
+  const r = w - 14;
+  const bottom = h - 30;
+  ctx.beginPath();
+  ctx.moveTo((l + r) / 2, 8);
+  ctx.bezierCurveTo(r - 18, 10, r - 4, 60, r - 2, 130);
+  ctx.lineTo(r, bottom - 10);
+  ctx.quadraticCurveTo(r, bottom, r - 10, bottom);
+  ctx.lineTo(l + 10, bottom);
+  ctx.quadraticCurveTo(l, bottom, l, bottom - 10);
+  ctx.lineTo(l + 2, 130);
+  ctx.bezierCurveTo(l + 4, 60, l + 18, 10, (l + r) / 2, 8);
+  ctx.closePath();
+}
+
+/**
+ * Sklapnuté prkno opřené naplocho o zeď: je vidět celá puntíkatá deska (špička nahoru),
+ * pod ní složené nohy stojanu s nožičkami.
+ */
+function ironBoardFolded(ctx: Ctx): void {
+  const { w, h } = LAUNDRY.boardFolded;
+  softShadow(ctx, w / 2, h - 8, w / 2 - 4, 7, 0.3);
+  const bottom = h - 30;
+  // složené nohy: vykukují pod deskou a stojí na zemi
+  for (const x of [34, w - 38]) {
+    ctx.beginPath();
+    ctx.moveTo(x, bottom - 40);
+    ctx.lineTo(x, h - 12);
+    outline(ctx, 12);
+    ctx.beginPath();
+    ctx.moveTo(x, bottom - 40);
+    ctx.lineTo(x, h - 12);
+    outline(ctx, 6, CHROME);
+    rrect(ctx, x - 12, h - 16, 24, 9, 4);
+    paint(ctx, '#8a8f9a', { line: 3 });
+  }
+  // tloušťka desky (vpravo) a deska
+  ctx.save();
+  ctx.translate(6, 3);
+  foldedDeckPath(ctx);
+  paint(ctx, '#7ab8d9', { line: 4.5 });
+  ctx.restore();
+  foldedDeckPath(ctx);
+  paint(ctx, hshade(ctx, '#bfe9ff', 10, w - 14, 0.2), { line: 4.5 });
+  clipped(ctx, () => foldedDeckPath(ctx), () => {
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    for (let y = 28; y < h; y += 22) {
+      for (let x = 18 + ((y / 22) % 2 ? 11 : 0); x < w; x += 22) {
+        circle(ctx, x, y, 3.5);
+        ctx.fill();
+      }
+    }
+    // stín ke spodku (deska je opřená o zeď)
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0.5, 'rgba(60,80,110,0)');
+    g.addColorStop(1, 'rgba(60,80,110,0.18)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  });
+  shine(ctx, 22, 60, 7, 150, 0.4);
+}
+
+/** Čárkovaný obrys sklapnutého prkna na zdi: tady prkno bydlí. */
+function boardOutline(ctx: Ctx): void {
+  const F = LAUNDRY.boardFolded;
+  ctx.save();
+  ctx.translate(F.x - F.w / 2, F.y - F.h / 2);
+  foldedDeckPath(ctx);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fill();
+  ctx.setLineDash([14, 10]);
+  ctx.lineCap = 'round';
+  foldedDeckPath(ctx);
+  outline(ctx, 4, 'rgba(91,58,41,0.45)');
+  ctx.restore();
+}
+
+// ---------- koš na prádlo ----------
+
+/** Proutěné pletení uvnitř cesty `path`. */
+function wicker(ctx: Ctx, path: () => void, y0: number, y1: number, w: number): void {
+  clipped(ctx, path, () => {
+    ctx.strokeStyle = 'rgba(120,70,30,0.45)';
+    ctx.lineWidth = 3;
+    for (let y = y0 + 10; y < y1; y += 12) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.quadraticCurveTo(w / 2, y + 6, w, y);
+      ctx.stroke();
+    }
+    for (let x = 6; x < w; x += 14) {
+      ctx.beginPath();
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x + (x - w / 2) * 0.08, y1);
+      ctx.stroke();
+    }
+  });
+}
+
+/** Koš na prádlo, zadní díl: vnitřek a zadní okraj (prádlo leží před ním). */
+function hamper(ctx: Ctx): void {
+  const { w, h, rim } = LAUNDRY.hamper;
+  softShadow(ctx, w / 2, h - 8, w / 2 - 6, 9, 0.3);
+  ellipse(ctx, w / 2, rim, w / 2 - 6, 15);
+  paint(ctx, '#d9a066', { line: 4.5 });
+  ellipse(ctx, w / 2, rim + 3, w / 2 - 16, 10);
+  paint(ctx, '#7a4c26', { line: false });
+}
+
+/** Koš na prádlo, přední díl: proutěné tělo a přední okraj (přes prádlo, které z koše kouká). */
+function hamperFront(ctx: Ctx): void {
+  const { w, h, rim } = LAUNDRY.hamper;
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(10, rim);
+    ctx.quadraticCurveTo(w / 2, rim + 30, w - 10, rim);
+    ctx.lineTo(w - 18, h - 14);
+    ctx.quadraticCurveTo(w / 2, h - 4, 18, h - 14);
+    ctx.closePath();
+  };
+  body();
+  paint(ctx, vshade(ctx, '#e8b77d', rim, h, 0.3), { line: 4.5 });
+  wicker(ctx, body, rim, h, w);
+  // přední okraj (obruba) a uška
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(10, rim);
+  ctx.quadraticCurveTo(w / 2, rim + 30, w - 10, rim);
+  outline(ctx, 14);
+  ctx.beginPath();
+  ctx.moveTo(10, rim);
+  ctx.quadraticCurveTo(w / 2, rim + 30, w - 10, rim);
+  outline(ctx, 8, '#d9a066');
+  for (const x of [26, w - 26]) {
+    rrect(ctx, x - 11, rim + 24, 22, 10, 5);
+    paint(ctx, '#7a4c26', { line: 2.5 });
+  }
+  heart(ctx, w / 2, h - 46, 11);
+  paint(ctx, PINK, { line: 2.5 });
+}
+
+// ---------- živé věci (LaundryLife) ----------
+
+/** Lahvička aviváže se srdíčkem (spodek na spodku textury). */
+function bottle(ctx: Ctx): void {
+  const { w, h } = LAUNDRY.bottle;
+  rrect(ctx, 4, 22, w - 8, h - 25, 10);
+  paint(ctx, hshade(ctx, PINK, 4, w - 4, 0.3), { line: 4 });
+  rrect(ctx, w / 2 - 8, 6, 16, 18, 4);
+  paint(ctx, vshade(ctx, '#ffffff', 6, 24), { line: 3 });
+  heart(ctx, w / 2, h - 34, 9);
+  paint(ctx, '#ffffff', { line: 2 });
+  shine(ctx, 8, 30, 6, 34, 0.45);
+}
+
+/** Loužička aviváže na poličce. */
+function spill(ctx: Ctx): void {
+  ctx.beginPath();
+  ctx.moveTo(6, 10);
+  ctx.quadraticCurveTo(10, 2, 30, 3);
+  ctx.quadraticCurveTo(44, 0, 56, 4);
+  ctx.quadraticCurveTo(76, 4, 74, 11);
+  ctx.quadraticCurveTo(70, 16, 48, 15);
+  ctx.quadraticCurveTo(30, 17, 16, 15);
+  ctx.quadraticCurveTo(4, 15, 6, 10);
+  ctx.closePath();
+  paint(ctx, 'rgba(255,143,177,0.9)', { line: 2.5 });
+  ellipse(ctx, 30, 7, 9, 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.fill();
+}
+
+/** Růžová kapka aviváže. */
+function pinkDrop(ctx: Ctx): void {
+  ctx.translate(1, 1);
+  ctx.beginPath();
+  ctx.moveTo(7, 1);
+  ctx.quadraticCurveTo(13, 14, 7, 20);
+  ctx.quadraticCurveTo(1, 14, 7, 1);
+  ctx.closePath();
+  paint(ctx, PINK, { line: 2 });
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  circle(ctx, 5.5, 13, 1.8);
+  ctx.fill();
+}
+
+/** Sušicí kulička. */
+function ball(ctx: Ctx, color: string): void {
+  circle(ctx, 11, 11, 9);
+  paint(ctx, rshade(ctx, color, 11, 11, 9), { line: 3 });
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.5;
+  for (const a of [0.4, 1.6, 2.8]) {
+    ctx.beginPath();
+    ctx.arc(11 + Math.cos(a) * 3, 11 + Math.sin(a) * 3, 3, a, a + 1.6);
+    ctx.stroke();
+  }
+}
+
+/** Sluníčko za okýnkem (s paprsky a úsměvem). */
+function windowSun(ctx: Ctx): void {
+  const c = 50;
+  ctx.save();
+  ctx.translate(c, c);
+  for (let i = 0; i < 10; i++) {
+    ctx.rotate((Math.PI * 2) / 10);
+    poly(ctx, [[-6, -30], [6, -30], [0, -46]], 2);
+    paint(ctx, ORANGE, { line: 2.5 });
+  }
+  ctx.restore();
+  circle(ctx, c, c, 28);
+  paint(ctx, rshade(ctx, YELLOW, c, c, 28, 0.3), { line: 4 });
+  face(ctx, c, c, 30, 'happy');
+}
+
+/** Blesk. */
+function bolt(ctx: Ctx): void {
+  poly(ctx, [[22, 2], [6, 34], [18, 34], [10, 62], [34, 24], [21, 24], [30, 2]], 1);
+  paint(ctx, YELLOW, { line: 3.5 });
+}
+
+/** Světlo na stropě: šňůra, stínítko a žárovka (`on` = svítí). */
+function ceilingLamp(ctx: Ctx, on: boolean): void {
+  const { w, h } = LAUNDRY.lamp;
+  const cx = w / 2;
+  const shadeTop = h - 76;
+  // šňůra začíná kousek pod hranou textury (nahoře je beztak strop)
+  ctx.beginPath();
+  ctx.moveTo(cx, 3);
+  ctx.lineTo(cx, shadeTop);
+  outline(ctx, 4);
+  rrect(ctx, cx - 9, shadeTop - 8, 18, 14, 4);
+  paint(ctx, '#8a8f9a', { line: 3 });
+  // žárovka (pod stínítkem)
+  circle(ctx, cx, h - 26, 16);
+  if (on) {
+    const g = ctx.createRadialGradient(cx, h - 26, 2, cx, h - 26, 16);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(1, '#ffe27a');
+    paint(ctx, g, { line: 3 });
+  } else {
+    paint(ctx, rshade(ctx, '#f4f1e8', cx, h - 26, 16, 0.2), { line: 3 });
+  }
+  // stínítko: kopulka
+  ctx.beginPath();
+  ctx.moveTo(cx - 50, h - 30);
+  ctx.quadraticCurveTo(cx - 46, shadeTop, cx, shadeTop);
+  ctx.quadraticCurveTo(cx + 46, shadeTop, cx + 50, h - 30);
+  ctx.closePath();
+  paint(ctx, vshade(ctx, MINT, shadeTop, h - 30, 0.25), { line: 4.5 });
+  rrect(ctx, cx - 52, h - 36, 104, 10, 5);
+  paint(ctx, darken(MINT, 0.12), { line: 3.5 });
+  gloss(ctx, cx - 22, shadeTop + 18, 10, 5, 0.6, -0.5);
+}
+
+/** Kužel světla pod lampou (měkký, průsvitný). */
+function lampLight(ctx: Ctx): void {
+  const w = 420;
+  const h = 520;
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 44, 0);
+  ctx.lineTo(w / 2 + 44, 0);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(255,236,150,0.55)');
+  g.addColorStop(1, 'rgba(255,236,150,0)');
+  ctx.fillStyle = g;
+  ctx.fill();
+}
+
 // ---------- kočka v košíku ----------
 
 function catBasket(ctx: Ctx, awake: boolean): void {
@@ -534,8 +989,23 @@ function catBasket(ctx: Ctx, awake: boolean): void {
     }
     circle(ctx, cx - 34, 64, 20);
     paint(ctx, rshade(ctx, C, cx - 34, 64, 20, 0.2), { line: 4 });
-    poly(ctx, [[cx - 50, 56], [cx - 52, 36], [cx - 36, 46]], 2);
-    paint(ctx, C, { line: 3.5 });
+    // dvě ouška (to vzadu trochu menší)
+    for (const ear of [
+      [[cx - 52, 58], [cx - 56, 34], [cx - 38, 46]],
+      [[cx - 32, 45], [cx - 18, 30], [cx - 17, 52]],
+    ] as [number, number][][]) {
+      poly(ctx, ear, 2);
+      paint(ctx, C, { line: 3.5 });
+    }
+    poly(ctx, [[cx - 50, 52], [cx - 52, 40], [cx - 42, 47]], 1);
+    paint(ctx, '#ffc2d4', { line: false });
+    poly(ctx, [[cx - 29, 46], [cx - 21, 37], [cx - 21, 50]], 1);
+    paint(ctx, '#ffc2d4', { line: false });
+    // hlavička přes kořínky oušek
+    circle(ctx, cx - 34, 64, 19);
+    paint(ctx, rshade(ctx, C, cx - 34, 64, 19, 0.2), { line: false });
+    circle(ctx, cx - 34, 64, 20);
+    outline(ctx, 4);
     face(ctx, cx - 34, 64, 22, 'blink');
   }
   // košík
@@ -586,7 +1056,8 @@ function washIcon(ctx: Ctx): void {
 
 function sockIcon(ctx: Ctx): void {
   ctx.save();
-  ctx.translate(6, 8);
+  ctx.translate(4, 18);
+  ctx.scale(0.86, 0.86);
   sockPair(ctx, RED, 0);
   ctx.restore();
 }
@@ -607,9 +1078,9 @@ function laundry(ctx: Ctx): void {
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, 60);
 
-  // kulaté okénko
-  const wx = 560;
-  const wy = 230;
+  // kulaté okénko (počasí za ním je živé, LaundryLife)
+  const wx = L.window.x;
+  const wy = L.window.y;
   circle(ctx, wx, wy, 62);
   const sky = ctx.createLinearGradient(0, wy - 60, 0, wy + 60);
   sky.addColorStop(0, '#7ec8f5');
@@ -637,68 +1108,24 @@ function laundry(ctx: Ctx): void {
   }
   rrect(ctx, S.x, S.y, S.w, 14, 5);
   paint(ctx, vshade(ctx, WOOD, S.y, S.y + 14, 0.25), { line: 4.5 });
-  const bx = S.x + 50;
-  rrect(ctx, bx - 20, S.y - 64, 40, 64, 10);
-  paint(ctx, hshade(ctx, PINK, bx - 20, bx + 20, 0.3), { line: 4 });
-  rrect(ctx, bx - 8, S.y - 80, 16, 18, 4);
-  paint(ctx, vshade(ctx, '#ffffff', S.y - 80, S.y - 62), { line: 3 });
-  heart(ctx, bx, S.y - 34, 9);
-  paint(ctx, '#ffffff', { line: 2 });
-  const sx = S.x + 120;
-  for (let i = 0; i < 3; i++) {
-    circle(ctx, sx + i * 14, S.y - 12, 9);
-    paint(ctx, rshade(ctx, [MINT, YELLOW, SKY][i], sx + i * 14, S.y - 12, 9), { line: 3 });
+  // lahvička aviváže a sušicí kuličky jsou živé (LaundryLife), tady jen jejich stíny
+  softShadow(ctx, L.bottle.x + 22, S.y + 1, 24, 3, 0.25);
+  for (const [x] of L.balls) softShadow(ctx, x, S.y + 1, 9, 2.5, 0.25);
+
+  // polička pod oknem: patří na ni složená košile a žehlička
+  const P = L.wallShelf;
+  for (const x of [P.x - P.w / 2 + 26, P.x + P.w / 2 - 26]) {
+    poly(ctx, [[x - 7, P.y + 10], [x + 7, P.y + 10], [x + 2, P.y + 34], [x - 2, P.y + 34]], 2);
+    paint(ctx, darken(WOOD, 0.1), { line: 3.5 });
   }
+  rrect(ctx, P.x - P.w / 2, P.y, P.w, 14, 5);
+  paint(ctx, vshade(ctx, WOOD, P.y, P.y + 14, 0.25), { line: 4.5 });
 
   // lišta a podlaha
   rrect(ctx, -10, L.floorSeam - 10, W + 20, 14, 4);
   paint(ctx, vshade(ctx, '#ffffff', L.floorSeam - 10, L.floorSeam + 4, 0.15), { line: 4 });
   tileFloor(ctx, L.floorSeam, '#e6f7f2', '#c9ece2');
-
-  // žehlicí prkno (košili a žehličku kreslí úkol)
-  const B = L.board;
-  const left = B.x - B.w / 2;
-  const by = B.y;
-  for (const [x0, x1] of [[left + 110, left + 300], [left + 300, left + 110]] as const) {
-    ctx.beginPath();
-    ctx.moveTo(x0, by + B.h / 2 + 4);
-    ctx.lineTo(x1, 740);
-    outline(ctx, 12);
-    ctx.beginPath();
-    ctx.moveTo(x0, by + B.h / 2 + 4);
-    ctx.lineTo(x1, 740);
-    outline(ctx, 6, CHROME);
-  }
-  softShadow(ctx, B.x, 744, B.w / 2 - 40, 10, 0.25);
-  const bt = by - B.h / 2;
-  const bb = by + B.h / 2;
-  const board = () => {
-    ctx.beginPath();
-    ctx.moveTo(left, by);
-    ctx.quadraticCurveTo(left + 6, bt, left + 100, bt);
-    ctx.lineTo(left + B.w, bt);
-    ctx.lineTo(left + B.w, bb);
-    ctx.lineTo(left + 100, bb);
-    ctx.quadraticCurveTo(left + 6, bb, left, by);
-    ctx.closePath();
-  };
-  // hrana desky (tloušťka)
-  ctx.save();
-  ctx.translate(0, 10);
-  board();
-  paint(ctx, '#7ab8d9', { line: 5 });
-  ctx.restore();
-  board();
-  paint(ctx, vshade(ctx, '#bfe9ff', bt, bb, 0.15), { line: 5 });
-  clipped(ctx, board, () => {
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    for (let y = bt + 14; y < bb; y += 22) {
-      for (let x = left + 30 + ((y - bt) % 44 ? 11 : 0); x < left + B.w; x += 22) {
-        circle(ctx, x, y, 3.5);
-        ctx.fill();
-      }
-    }
-  });
+  boardOutline(ctx);
 
   // lavička na ponožky
   const N = L.bench;
@@ -719,12 +1146,13 @@ function laundry(ctx: Ctx): void {
   ctx.fillRect(0, 0, W, H);
 }
 
-const GARMENTS: Garment[] = ['tshirt', 'shorts', 'apron', 'scarf'];
+const GARMENTS: Garment[] = ['tshirt', 'shorts', 'dress', 'scarf'];
 
 export const LAUNDRY_ART: Record<string, ArtDef> = {
   room_laundry: { w: W, h: H, draw: laundry },
   washer: { w: LAUNDRY.washer.w, h: LAUNDRY.washer.h, draw: washer },
   washer_door: { w: WASHER_DRUM.door, h: WASHER_DRUM.door, draw: washerDoor },
+  washer_door_edge: { w: WASHER_DRUM.door, h: WASHER_DRUM.door, draw: washerDoorEdge },
   washer_swirl: { w: 2 * WASHER_DRUM.r - 4, h: 2 * WASHER_DRUM.r - 4, draw: washerSwirl },
   washer_drawer: { w: 96, h: 44, draw: (ctx) => washerDrawer(ctx, false) },
   washer_drawer_full: { w: 96, h: 44, draw: (ctx) => washerDrawer(ctx, true) },
@@ -740,8 +1168,8 @@ export const LAUNDRY_ART: Record<string, ArtDef> = {
   clothesline: { w: LAUNDRY.line.w, h: LAUNDRY.line.h, draw: clothesline },
   ...Object.fromEntries(
     Object.entries(SOCKS).flatMap(([k, c], i) => [
-      [`sock_${k}`, { w: 80, h: 90, draw: (ctx: Ctx) => sock(ctx, c, i) }],
-      [`sock_${k}_pair`, { w: 104, h: 104, draw: (ctx: Ctx) => sockPair(ctx, c, i) }],
+      [`sock_${k}`, { w: SOCK.w, h: SOCK.h, draw: (ctx: Ctx) => sock(ctx, c, i) }],
+      [`sock_${k}_pair`, { w: SOCK.pairW, h: SOCK.pairH, draw: (ctx: Ctx) => sockPair(ctx, c, i) }],
     ]),
   ),
   sock_icon: { w: 110, h: 110, draw: sockIcon },
@@ -749,6 +1177,22 @@ export const LAUNDRY_ART: Record<string, ArtDef> = {
   shirt_iron_clean: { w: LAUNDRY.shirt.w, h: LAUNDRY.shirt.h, draw: (ctx) => shirt(ctx, true) },
   shirt_iron_dirt: { w: LAUNDRY.shirt.w, h: LAUNDRY.shirt.h, draw: shirtDirt },
   iron: { w: 112, h: 84, draw: iron },
+  shirt_folded: { w: LAUNDRY.shirtFolded.w, h: LAUNDRY.shirtFolded.h, draw: shirtFolded },
+  iron_board: { w: LAUNDRY.boardArt.w, h: LAUNDRY.boardArt.h, draw: ironBoard },
+  iron_board_folded: { w: LAUNDRY.boardFolded.w, h: LAUNDRY.boardFolded.h, draw: ironBoardFolded },
+  hamper: { w: LAUNDRY.hamper.w, h: LAUNDRY.hamper.h, draw: hamper },
+  hamper_front: { w: LAUNDRY.hamper.w, h: LAUNDRY.hamper.h, draw: hamperFront },
+  l_bottle: { w: LAUNDRY.bottle.w, h: LAUNDRY.bottle.h, draw: bottle },
+  l_spill: { w: 80, h: 18, draw: spill },
+  l_drop: { w: 16, h: 24, draw: pinkDrop },
+  ...Object.fromEntries(
+    (['mint', 'yellow', 'sky'] as const).map((k, i) => [`l_ball_${k}`, { w: 22, h: 22, draw: (ctx: Ctx) => ball(ctx, [MINT, YELLOW, SKY][i]) }]),
+  ),
+  lw_sun: { w: 100, h: 100, draw: windowSun },
+  lw_bolt: { w: 40, h: 64, draw: bolt },
+  lw_lamp: { w: LAUNDRY.lamp.w, h: LAUNDRY.lamp.h, draw: (ctx) => ceilingLamp(ctx, false) },
+  lw_lamp_on: { w: LAUNDRY.lamp.w, h: LAUNDRY.lamp.h, draw: (ctx) => ceilingLamp(ctx, true) },
+  lw_light: { w: 420, h: 520, draw: lampLight },
   cat_basket: { w: 170, h: 130, draw: (ctx) => catBasket(ctx, false) },
   cat_heart: { w: 40, h: 38, draw: (ctx) => {
     heart(ctx, 20, 18, 15);

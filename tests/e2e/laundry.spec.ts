@@ -61,13 +61,13 @@ test('celou prádelnu jde dohrát jen dotykem a odemkne garáž', async ({ page 
   // 5) pračka doprala: vyprané prádlo na šňůru
   await expect.poll(async () => (await roomInfo(page)).tasks.wash.phase, { timeout: 10_000 }).toBe(1);
   const washed = (await roomInfo(page)).tasks.wash;
-  expect((washed.items as Item[]).map((i) => i.texture)).toEqual(['l_tshirt_clean', 'l_shorts_clean', 'l_apron_clean', 'l_scarf_clean']);
+  expect((washed.items as Item[]).map((i) => i.texture)).toEqual(['l_tshirt_clean', 'l_shorts_clean', 'l_dress_clean', 'l_scarf_clean']);
   for (const item of washed.items as Item[]) await drag(page, item, targetOf(washed, item.then!));
 
   info = await roomInfo(page);
   for (const id of ['powder', 'wash', 'socks', 'iron']) expect(info.tasks[id].done).toBe(true);
   expect((info.tasks.wash.items as Item[]).map((i) => i.texture)).toEqual([
-    'l_tshirt_hang', 'l_shorts_hang', 'l_apron_hang', 'l_scarf_hang',
+    'l_tshirt_hang', 'l_shorts_hang', 'l_dress_hang', 'l_scarf_hang',
   ]);
   expect((info.tasks.socks.items as Item[]).map((i) => i.texture)).toEqual(['sock_red_pair', 'sock_blue_pair', 'sock_green_pair']);
   await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
@@ -79,22 +79,45 @@ test('celou prádelnu jde dohrát jen dotykem a odemkne garáž', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('bez prášku se prát nedá: prádlo se vrátí', async ({ page }) => {
+test('prádlo jde do pračky i před práškem: pračka počká, až se prášek nasype', async ({ page }) => {
   await page.goto(LAUNDRY);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   const wash = (await roomInfo(page)).tasks.wash;
-  expect(wash.blocked).toBe(true);
-  const shirt = wash.items[0] as Item;
-  await drag(page, shirt, targetOf(wash, 'washer'));
-  const now = async () => ((await roomInfo(page)).tasks.wash.items as Item[])[0];
-  await expect.poll(async () => {
-    const s = await now();
-    return !s.placed && Math.hypot(s.x - shirt.x, s.y - shirt.y) < 2;
-  }).toBe(true);
-
+  expect(wash.blocked).toBe(false);
+  for (const item of wash.items as Item[]) await drag(page, item, targetOf(wash, item.target));
+  await expect.poll(async () => (await roomInfo(page)).tasks.wash.waiting).toBe(true);
+  // bez prášku se nepere
+  await page.waitForTimeout(4500);
+  expect((await roomInfo(page)).tasks.wash.phase).toBe(0);
+  // šuplík s práškem je vysunutý, po nasypání zajede
+  const drawerVisible = () =>
+    page.evaluate(() => {
+      const sc = window.__pomocnicek!.game.scene.getScene('Room');
+      return (sc.children.getByName('drawer_done') as any)?.visible ?? false;
+    });
   await pourPowder(page);
-  await drag(page, shirt, targetOf(wash, 'washer'));
-  await expect.poll(async () => (await now()).placed).toBe(true);
+  await expect.poll(drawerVisible).toBe(false);
+  await expect.poll(async () => (await roomInfo(page)).tasks.wash.phase, { timeout: 10_000 }).toBe(1);
+});
+
+test('vyžehlená košile, žehlička i prkno se uklidí na své místo', async ({ page }) => {
+  await page.goto(LAUNDRY);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await ironShirt(page);
+  const look = () =>
+    page.evaluate(() => {
+      const sc = window.__pomocnicek!.game.scene.getScene('Room');
+      const at = (n: string) => {
+        const o = sc.children.getByName(n) as any;
+        return o ? { x: Math.round(o.x), y: Math.round(o.y), tex: o.texture.key } : null;
+      };
+      return { shirt: at('shirt_iron'), board: at('iron_board'), iron: at('iron') };
+    });
+  await expect.poll(look, { timeout: 8000 }).toEqual({
+    shirt: { x: 560, y: 402, tex: 'shirt_folded' },
+    board: { x: 406, y: 404, tex: 'iron_board_folded' },
+    iron: { x: 672, y: 421, tex: 'iron' },
+  });
 });
 
 test('ponožka patří jen ke své kamarádce', async ({ page }) => {
@@ -120,5 +143,32 @@ test('kočička v košíku se na ťuknutí probudí', async ({ page }) => {
   await expect.poll(() =>
     page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('cat').woke),
   ).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('okénko, kuličky, lahvička a světlo na ťuknutí ožijí a samy se vrátí', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(LAUNDRY);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const life = (key: string, field: string) =>
+    page.evaluate(([k, f]) => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get(k)[f], [key, field]);
+  // okénko: pokaždé jiné počasí
+  await tap(page, { x: 560, y: 230 });
+  await expect.poll(() => life('window', 'shown')).toEqual(['sun']);
+  await expect.poll(() => life('window', 'busy'), { timeout: 8000 }).toBe(false);
+  await tap(page, { x: 560, y: 230 });
+  await expect.poll(() => life('window', 'shown')).toEqual(['sun', 'rain']);
+  // kuličky spadnou a vrátí se
+  await tap(page, { x: 195, y: 285 });
+  await expect.poll(() => life('balls', 'fell')).toBe(1);
+  await expect.poll(() => life('balls', 'busy'), { timeout: 6000 }).toBe(false);
+  // lahvička se rozlije a sama postaví
+  await tap(page, { x: 113, y: 262 });
+  await expect.poll(() => life('bottle', 'spilled')).toBe(1);
+  await expect.poll(() => life('bottle', 'busy'), { timeout: 6000 }).toBe(false);
+  // světlo se rozsvítí a samo zhasne
+  await tap(page, { x: 1000, y: 120 });
+  await expect.poll(() => life('lamp', 'on')).toBe(true);
+  await expect.poll(() => life('lamp', 'on'), { timeout: 9000 }).toBe(false);
   expect(errors).toEqual([]);
 });

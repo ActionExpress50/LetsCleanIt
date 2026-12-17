@@ -370,6 +370,36 @@ describe('grafika', () => {
     const board = { l: L.board.x - L.board.w / 2, r: L.board.x + L.board.w / 2 };
     expect(L.shirt.x - L.shirt.w / 2).toBeGreaterThan(board.l + 60);
     expect(L.iron.x).toBeLessThan(board.r);
+    // po žehlení: košile složená a žehlička na poličce pod oknem, prkno sklapnuté ke zdi
+    const shelfTop = L.wallShelf.y;
+    const onShelf = (x: number, w: number) => Math.abs(x - L.wallShelf.x) + w / 2 <= L.wallShelf.w / 2 + 4;
+    expect(iron.putAway).toEqual(expect.objectContaining({ x: L.shirtFolded.x, y: L.shirtFolded.y, sprite: 'shirt_folded' }));
+    expect(Math.abs(L.shirtFolded.y + L.shirtFolded.h / 2 - 4 - shelfTop)).toBeLessThanOrEqual(4);
+    expect(onShelf(L.shirtFolded.x, L.shirtFolded.w)).toBe(true);
+    const stow = iron.tool.stow!;
+    expect([stow.x, stow.y]).toEqual([L.ironRest.x, L.ironRest.y]);
+    const ironArt = ART.iron;
+    expect(Math.abs(stow.y + ironArt.h * (1 - iron.tool.origin![1]) - 10 - shelfTop)).toBeLessThanOrEqual(4);
+    expect(onShelf(stow.x - ironArt.w * iron.tool.origin![0] + ironArt.w / 2, ironArt.w - 8)).toBe(true);
+    // košile a žehlička se na poličce nepřekrývají
+    expect(L.shirtFolded.x + L.shirtFolded.w / 2).toBeLessThanOrEqual(stow.x - ironArt.w * iron.tool.origin![0] + 6);
+    const boardProp = iron.props![0];
+    expect([boardProp.x - ART.iron_board.w / 2, boardProp.y - ART.iron_board.h / 2]).toEqual([L.boardArt.x, L.boardArt.y]);
+    expect(boardProp.putAway).toEqual(expect.objectContaining({ x: L.boardFolded.x, y: L.boardFolded.y, sprite: 'iron_board_folded' }));
+    // sklapnuté prkno stojí na podlaze a nepřekrývá pračku ani okno
+    expect(L.boardFolded.y + L.boardFolded.h / 2).toBeGreaterThan(L.floorSeam);
+    expect(L.boardFolded.x - L.boardFolded.w / 2).toBeGreaterThan(L.washer.x + L.washer.w / 2);
+    expect(L.boardFolded.x + L.boardFolded.w / 2).toBeLessThan(L.window.x - L.window.r - 7);
+    // koš na prádlo: špinavé prádlo z něj kouká (střed nad okrajem koše)
+    const rim = L.hamper.y - L.hamper.h / 2 + L.hamper.rim;
+    const inHamper = wash.items.filter((i) => Math.abs(i.x - L.hamper.x) <= L.hamper.w / 2);
+    expect(inHamper.map((i) => i.id)).toEqual(['tshirt', 'dress']);
+    for (const i of inHamper) expect(i.y).toBeLessThan(rim);
+    const deco = (k: string) => room.decor.find((d) => d.sprite === k)!;
+    expect([deco('hamper').x, deco('hamper').y]).toEqual([L.hamper.x, L.hamper.y]);
+    expect([deco('l_bottle').x, deco('l_bottle').y]).toEqual([L.bottle.x, L.bottle.y]);
+    expect([deco('lw_sun').x, deco('lw_sun').y]).toEqual([L.window.x, L.window.y]);
+    expect(deco('lw_lamp').x).toBe(L.lamp.x);
     const cat = room.decor.find((d) => d.sprite === 'cat_basket')!;
     expect([cat.x, cat.y]).toEqual([L.basket.x, L.basket.y]);
     expect(['cat_basket_awake', 'cat_heart', 'cat_zzz'].filter((k) => !ART[k])).toEqual([]);

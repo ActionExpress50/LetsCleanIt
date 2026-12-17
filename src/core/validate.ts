@@ -30,6 +30,10 @@ export function validateRoom(room: RoomDef): string[] {
       if (!ids.has(a) || a === task.id) errors.push(`${where(task)}: after míří na ${a}, který není mezi předchozími úkoly`);
     }
 
+    for (const a of task.finishAfter ?? []) {
+      if (a === task.id || !room.tasks.some((t) => t.id === a)) errors.push(`${where(task)}: finishAfter míří na ${a}, který v místnosti není`);
+    }
+
     const inside = (x: number, y: number, what: string) => {
       if (x < 0 || x > DESIGN_W || y < 0 || y > DESIGN_H) {
         errors.push(`${where(task)}: ${what} je mimo obrazovku (${x}, ${y})`);
