@@ -102,24 +102,37 @@ function bedBoard(ctx: Ctx, b: { x: number; w: number; top: number }, side: 'inn
   const x1 = b.x + b.w;
   const t = b.top;
   const f = BED_FLOOR;
-  // boční stěna
-  poly(ctx, [[x1, t], [x1 + dx, t + dy], [x1 + dx, f + dy], [x1, f]]);
-  paint(ctx, vshade(ctx, side === 'inner' ? lighten(LILAC, 0.18) : darken(LILAC, 0.1), t + dy, f, 0.15), { line: false });
-  // horní hrana
-  poly(ctx, [[x0, t], [x1, t], [x1 + dx, t + dy], [x0 + dx, t + dy]]);
-  paint(ctx, lighten(LILAC, 0.32), { line: false });
-  // přední plocha
-  poly(ctx, [[x0, t], [x1, t], [x1, f], [x0, f]]);
-  paint(ctx, hshade(ctx, LILAC, x0, x1, 0.25), { line: false });
-  // vnitřní hrany a společný obrys
-  ctx.beginPath();
-  ctx.moveTo(x0, t);
-  ctx.lineTo(x1, t);
-  ctx.lineTo(x1, f);
-  ctx.moveTo(x1, t);
-  ctx.lineTo(x1 + dx, t + dy);
-  outline(ctx, 3.5);
-  poly(ctx, [[x0, f], [x0, t], [x0 + dx, t + dy], [x1 + dx, t + dy], [x1 + dx, f + dy], [x1, f]]);
+  // obrys celé desky se zaoblenými rohy; plochy se vybarví uvnitř něj, takže rohy jsou kulaté
+  const R = 10;
+  const silhouette = () =>
+    poly(ctx, [[x0, f], [x0, t], [x0 + dx, t + dy], [x1 + dx, t + dy], [x1 + dx, f + dy], [x1, f]], R);
+  clipped(ctx, silhouette, () => {
+    // boční stěna
+    poly(ctx, [[x1, t], [x1 + dx + 10, t + dy - 10], [x1 + dx + 10, f + dy + 10], [x1, f + 10]]);
+    paint(ctx, vshade(ctx, side === 'inner' ? lighten(LILAC, 0.18) : darken(LILAC, 0.1), t + dy, f, 0.15), { line: false });
+    // horní hrana
+    poly(ctx, [[x0 - 10, t], [x1, t], [x1 + dx, t + dy], [x0 + dx - 10, t + dy - 10]]);
+    paint(ctx, lighten(LILAC, 0.32), { line: false });
+    // přední plocha
+    poly(ctx, [[x0 - 10, t], [x1, t], [x1, f + 10], [x0 - 10, f + 10]]);
+    paint(ctx, hshade(ctx, LILAC, x0, x1, 0.25), { line: false });
+    // zaoblené hrany: světlý odlesk podél přední horní hrany a svislé hrany vpravo
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0 + 6, t + 3);
+    ctx.lineTo(x1 - 3, t + 3);
+    ctx.lineTo(x1 - 3, f - 8);
+    outline(ctx, 4, 'rgba(255,255,255,0.45)');
+    // vnitřní hrany (měkčí, tenčí čára)
+    ctx.beginPath();
+    ctx.moveTo(x0, t);
+    ctx.lineTo(x1, t);
+    ctx.lineTo(x1, f);
+    ctx.moveTo(x1, t);
+    ctx.lineTo(x1 + dx, t + dy);
+    outline(ctx, 3, 'rgba(91,58,41,0.75)');
+  });
+  silhouette();
   outline(ctx, 5);
   // ozdoby: vnitřní pole a hvězdička vpředu, hvězdička na vnitřní straně čela, kulička nahoře
   rrect(ctx, x0 + 9, t + 14, b.w - 18, f - t - 50, 9);
