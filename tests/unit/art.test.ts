@@ -9,7 +9,7 @@ import { BOX_RIM, LIVINGROOM } from '../../src/art/livingroom';
 import { BATHROOM, MUG_RIM, SHAMPOO_BASE, TOILET_BOWL, TOWEL_HANG } from '../../src/art/bathroom';
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
-import { GARAGE, TOOL_SIZE } from '../../src/art/garage';
+import { BROOM_SIZE, GARAGE, TOOL_SIZE } from '../../src/art/garage';
 import { BASKET_RIM, FLOWER, GARDEN, RABBIT_PAD } from '../../src/art/garden';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
@@ -455,6 +455,22 @@ describe('grafika', () => {
     expect([radio.x, radio.y]).toEqual([G.radio.x, G.radio.y]);
     expect(Math.abs(G.radio.y + ART.radio.h / 2 - G.shelf.y)).toBeLessThanOrEqual(6);
     expect(ART.music_note).toBeDefined();
+    // po zametení koště visí na háčku s obrysem, houbička leží na kbelíku
+    expect(sweep.tool.stow).toEqual({ x: G.broomHook.x, y: G.broomHook.y });
+    expect([ART.broom.w, ART.broom.h]).toEqual([BROOM_SIZE.w, BROOM_SIZE.h]);
+    expect(sweep.tool.origin).toEqual([0.5, BROOM_SIZE.originY]);
+    expect(G.broomHook.y).toBeLessThan(G.floorSeam);
+    const deco = (k: string) => room.decor.find((d) => d.sprite === k)!;
+    expect([deco('g_bucket').x, deco('g_bucket').y]).toEqual([G.bucket.x, G.bucket.y]);
+    expect(car.tool!.x).toBe(G.bucket.x);
+    expect(car.tool!.y).toBeLessThan(G.bucket.y);
+    // živé věci: vrata, světla auta, zvonek, krabice s myškou
+    expect([deco('g_box').x, deco('g_box').y]).toEqual([G.box.x, G.box.y]);
+    expect([deco('g_bell').x, deco('g_bell').y]).toEqual([G.bell.x, G.bell.y]);
+    expect([deco('car_light').x, deco('car_light').y]).toEqual([G.car.x, G.car.y]);
+    expect([ART.garage_door.w, ART.garage_door.h]).toEqual([G.door.w, G.door.h]);
+    expect(deco('garage_door')).toBeDefined();
+    expect(['g_box_front', 'g_mouse', 'g_mouse_blink', 'g_shelf', 'honk'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('zahrada v datech sedí s kresbou (kytky v záhonu, ovoce, košík, králíček, listí)', () => {

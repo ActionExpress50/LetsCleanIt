@@ -6,7 +6,12 @@
   "intro": { "text": "Autíčko se vrátilo z výletu celé od bláta a v garáži je zmatek. Pustíme se do toho?" },
   "done": { "text": "Juchů! Auto se leskne, kolo je nafouknuté a nářadí visí na svém místě. Tady máš samolepku!" },
   "decor": [
-    { "sprite": "radio", "x": 150, "y": 152 }
+    { "sprite": "radio", "x": 150, "y": 152 },
+    { "sprite": "garage_door", "x": 460, "y": 270 },
+    { "sprite": "car_light", "x": 420, "y": 560 },
+    { "sprite": "g_bell", "x": 826, "y": 450 },
+    { "sprite": "g_box", "x": 74, "y": 548 },
+    { "sprite": "g_bucket", "x": 96, "y": 742 }
   ],
   "tasks": [
     {
@@ -35,7 +40,7 @@
       },
       "dirt": "roaddirt",
       "dirtFlat": 0.6,
-      "tool": { "sprite": "sponge", "x": 110, "y": 742, "scale": 0.6 },
+      "tool": { "sprite": "sponge", "x": 96, "y": 704, "scale": 0.6 },
       "threshold": 0.9,
       "brushRadius": 30,
       "dirtSpots": 12,
@@ -78,7 +83,7 @@
       "after": ["tools"],
       "voice": { "text": "Na zemi jsou piliny a prach. Vezmi koště a zameť!" },
       "object": { "sprite": "garage_mess", "x": 950, "y": 728, "w": 440, "h": 116 },
-      "tool": { "sprite": "broom", "x": 1240, "y": 772, "origin": [0.5, 0.97] },
+      "tool": { "sprite": "broom", "x": 1240, "y": 772, "origin": [0.5, 0.97], "stow": { "x": 1246, "y": 452 } },
       "threshold": 0.85,
       "brushRadius": 46,
       "crumbs": 8,

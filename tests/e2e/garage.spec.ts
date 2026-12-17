@@ -115,3 +115,49 @@ test('rádio na ťuknutí zahraje', async ({ page }) => {
   ).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('vrata, umyté auto, zvonek a myška na ťuknutí ožijí a samy se vrátí', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const life = (key: string, field: string) =>
+    page.evaluate(([k, f]) => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get(k)[f], [key, field]);
+  // vrata se vytáhnou a samy sjedou
+  await tap(page, { x: 460, y: 300 });
+  await expect.poll(() => life('door', 'opened')).toBe(1);
+  await expect.poll(() => life('door', 'busy'), { timeout: 10_000 }).toBe(false);
+  // myška vykoukne a schová se
+  await tap(page, { x: 74, y: 540 });
+  await expect.poll(() => life('mouse', 'peeked')).toBe(1);
+  await expect.poll(() => life('mouse', 'busy'), { timeout: 5000 }).toBe(false);
+  // zvonek zazvoní
+  await tap(page, { x: 826, y: 450 });
+  await expect.poll(() => life('bell', 'rang')).toBe(1);
+  // zablácené auto netroubí (ťuknutí patří mytí), umyté ano
+  await tap(page, { x: 420, y: 540 });
+  await page.waitForTimeout(300);
+  expect(await life('horn', 'honked')).toBe(0);
+  await rinseCar(page);
+  const car = (await roomInfo(page)).tasks.car;
+  for (let i = 0; i < 8 && !(await roomInfo(page)).tasks.car.done; i++) {
+    await scrubWith(page, car.tool, { x: car.x, y: car.y }, car.w * 0.8, car.h * 0.55);
+  }
+  await page.waitForTimeout(600);
+  await tap(page, { x: 420, y: 540 });
+  await expect.poll(() => life('horn', 'honked')).toBe(1);
+  await expect.poll(() => life('horn', 'busy'), { timeout: 4000 }).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('zametené koště se samo pověsí na háček', async ({ page }) => {
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).debugCompleteAll());
+  await expect.poll(async () => (await roomInfo(page)).tasks.sweep.toolStowed, { timeout: 15_000 }).toBe(true);
+  const broom = await page.evaluate(() => {
+    const scene = window.__pomocnicek!.game.scene.getScene('Room');
+    const img = scene.children.list.find((o: any) => o.texture?.key === 'broom') as any;
+    return [Math.round(img.x), Math.round(img.y)];
+  });
+  expect(broom).toEqual([1246, 452]);
+});

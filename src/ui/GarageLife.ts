@@ -1,0 +1,242 @@
+import Phaser from 'phaser';
+import { GARAGE, SHELF_TOP } from '../art/garage';
+import { OUTDOOR_FRONT_Y, OUTDOOR_TREE } from '../art/backdrops';
+import { sfx } from '../core/audio';
+import { sparkleBurst } from './effects';
+
+/**
+ * Živé věci v garáži, na ťuknutí:
+ *  - vrata se vytáhnou nahoru, venku přeletí ptáček, pak vrata zase sjedou dolů,
+ *  - umyté auto zatroubí a blikne světly (zablácené ne, to se myje),
+ *  - zvonek na kole zazvoní,
+ *  - z krabice v rohu vykoukne myška, mrkne a zase se schová.
+ * Rádio je zvlášť (`Radio`). Každý efekt se sám vrátí, ať jde pustit znovu.
+ */
+
+/** Jak dlouho efekty trvají (ms). */
+export const GARAGE_LIFE_MS = { doorMove: 1300, doorOpen: 3600, horn: 1200, bell: 700, mouseUp: 1800 } as const;
+
+/** Rolovací vrata: za nimi je vidět ven, ťuknutí je vytáhne a po chvilce samy sjedou. */
+export class GarageDoor {
+  busy = false;
+  /** Kolikrát se vrata otevřela (testy). */
+  opened = 0;
+  private readonly door: Phaser.GameObjects.Image;
+  private readonly mask: Phaser.Display.Masks.GeometryMask;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const D = GARAGE.door;
+    const shape = scene.make.graphics({}, false);
+    shape.fillStyle(0xffffff).fillRect(D.x, D.y, D.w, D.h);
+    this.mask = shape.createGeometryMask();
+    // venku: zmenšená zahrada z úvodu (obloha, strom, tráva s plotem)
+    const k = D.h / 800;
+    const x0 = D.x + D.w / 2 - 640 * k - 40;
+    const y0 = D.y;
+    const add = (key: string, x: number, y: number, depth: number) =>
+      scene.add.image(x0 + x * k, y0 + y * k, key).setOrigin(0, 0).setScale(k).setDepth(depth).setMask(this.mask);
+    add('bg_outdoor', 0, 0, 0.1);
+    // jabloň u pravého kraje otvoru (koruna je v kresbě useknutá okrajem obrazovky, tady okrajem vrat)
+    scene.add
+      .image(D.x + D.w - OUTDOOR_TREE.w * k, y0 + OUTDOOR_TREE.y * k, 'outdoor_tree')
+      .setOrigin(0, 0)
+      .setScale(k)
+      .setDepth(0.12)
+      .setMask(this.mask);
+    add('outdoor_front', 0, OUTDOOR_FRONT_Y, 0.14);
+    this.door = scene.add.image(D.x, D.y, 'garage_door').setOrigin(0, 0).setDepth(0.5).setMask(this.mask);
+    // polička s plechovkami zasahuje přes rám vrat
+    scene.add.image(0, SHELF_TOP, 'g_shelf').setOrigin(0, 0).setDepth(0.7);
+    scene.add
+      .zone(D.x + D.w / 2, D.y + D.h / 2, D.w, D.h)
+      .setDepth(0.6)
+      .setInteractive({ useHandCursor: true })
+      .setName('garage_door')
+      .on('pointerdown', () => this.open());
+  }
+
+  open(): void {
+    if (this.busy) return;
+    this.busy = true;
+    this.opened++;
+    const { scene, door } = this;
+    const D = GARAGE.door;
+    const move = GARAGE_LIFE_MS.doorMove;
+    sfx.rattle(move / 1000);
+    scene.tweens.add({
+      targets: door,
+      y: D.y - D.h + 22,
+      duration: move,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        this.bird();
+        scene.time.delayedCall(GARAGE_LIFE_MS.doorOpen, () => {
+          sfx.rattle(move / 1000);
+          scene.tweens.add({
+            targets: door,
+            y: D.y,
+            duration: move,
+            ease: 'Bounce.easeOut',
+            onComplete: () => (this.busy = false),
+          });
+        });
+      },
+    });
+  }
+
+  /** Venku přeletí ptáček (jen v otvoru vrat). */
+  private bird(): void {
+    const { scene } = this;
+    const D = GARAGE.door;
+    const from = D.x - 40;
+    const to = D.x + D.w + 40;
+    const y0 = D.y + 110;
+    const b = scene.add.image(from, y0, 'bird_fly_up').setFlipX(true).setScale(0.6).setDepth(0.13).setMask(this.mask);
+    const flap = scene.time.addEvent({
+      delay: 130,
+      loop: true,
+      callback: () => b.setTexture(b.texture.key === 'bird_fly_up' ? 'bird_fly_down' : 'bird_fly_up'),
+    });
+    scene.time.delayedCall(500, () => sfx.chirp());
+    scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 3000,
+      onUpdate: (tw) => {
+        const t = tw.getValue() ?? 0;
+        b.x = from + (to - from) * t;
+        b.y = y0 + Math.sin(t * Math.PI * 4) * 14;
+      },
+      onComplete: () => {
+        flap.remove();
+        b.destroy();
+      },
+    });
+  }
+}
+
+/** Umyté auto: ťuknutí ho rozsvítí a zatroubí. Dokud je zablácené, ťuknutí patří mytí. */
+export class CarHorn {
+  busy = false;
+  /** Kolikrát zatroubilo (testy). */
+  honked = 0;
+  private readonly lights: Phaser.GameObjects.Image[];
+  private readonly zone: Phaser.GameObjects.Zone;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const C = GARAGE.car;
+    const left = C.x - C.w / 2;
+    const top = C.y - C.h / 2;
+    // přední světlo (oko) a zadní světlo, viz kresba auta
+    this.lights = [
+      [left + 40, top + 118],
+      [left + C.w - 22, top + 123],
+    ].map(([x, y]) => scene.add.image(x, y, 'car_light').setDepth(16.4).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD));
+    this.zone = scene.add.zone(C.x, C.y, C.w - 40, C.h - 40).setDepth(16.5).setName('car_horn');
+    this.zone.on('pointerdown', () => this.honk());
+    scene.events.on('task-done', (id: string) => {
+      if (id === 'car') this.zone.setInteractive({ useHandCursor: true });
+    });
+  }
+
+  honk(): void {
+    if (this.busy) return;
+    this.busy = true;
+    this.honked++;
+    const { scene } = this;
+    const C = GARAGE.car;
+    sfx.horn();
+    scene.tweens.add({ targets: this.lights, alpha: 1, duration: 120, yoyo: true, hold: 120, repeat: 2 });
+    const h = scene.add.image(C.x - C.w / 2 - 30, C.y - 10, 'honk').setDepth(16.6).setScale(0.6).setAlpha(0);
+    scene.tweens.add({
+      targets: h,
+      alpha: 1,
+      scale: 1,
+      x: h.x - 16,
+      duration: 260,
+      yoyo: true,
+      repeat: 1,
+      onComplete: () => h.destroy(),
+    });
+    scene.time.delayedCall(GARAGE_LIFE_MS.horn, () => (this.busy = false));
+  }
+}
+
+/** Zvonek na kole: zazvoní a zahoupe se. */
+export class BikeBell {
+  busy = false;
+  /** Kolikrát zazvonil (testy). */
+  rang = 0;
+  private readonly bell: Phaser.GameObjects.Image;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const B = GARAGE.bell;
+    this.bell = scene.add.image(B.x, B.y + 16, 'g_bell').setOrigin(0.5, 0.85).setDepth(3);
+    scene.add
+      .zone(B.x, B.y, 76, 70)
+      .setDepth(3.1)
+      .setInteractive({ useHandCursor: true })
+      .setName('bike_bell')
+      .on('pointerdown', () => this.ring());
+  }
+
+  ring(): void {
+    if (this.busy) return;
+    this.busy = true;
+    this.rang++;
+    const { scene, bell } = this;
+    sfx.bell();
+    scene.tweens.add({ targets: bell, angle: { from: -18, to: 18 }, duration: 70, yoyo: true, repeat: 4, onComplete: () => bell.setAngle(0) });
+    sparkleBurst(scene, bell.x, bell.y - 30, 6);
+    scene.time.delayedCall(GARAGE_LIFE_MS.bell, () => (this.busy = false));
+  }
+}
+
+/** Krabice v rohu: na ťuknutí z ní vykoukne myška, mrkne, pískne a zase se schová. */
+export class MouseBox {
+  busy = false;
+  /** Kolikrát myška vykoukla (testy). */
+  peeked = 0;
+  private readonly mouse: Phaser.GameObjects.Image;
+  private readonly hidden: number;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const X = GARAGE.box;
+    const top = X.y - X.h / 2 - 28;
+    scene.add.image(X.x, top, 'g_box').setOrigin(0.5, 0).setDepth(2);
+    // myška schovaná za přední stěnou (otvor krabice je 28 px pod vrškem textury)
+    this.hidden = top + 28 + 40;
+    this.mouse = scene.add.image(X.x + 4, this.hidden, 'g_mouse').setDepth(2.1);
+    scene.add.image(X.x, top, 'g_box_front').setOrigin(0.5, 0).setDepth(2.2);
+    scene.add
+      .zone(X.x, X.y - 10, X.w, X.h + 30)
+      .setDepth(2.3)
+      .setInteractive({ useHandCursor: true })
+      .setName('mouse_box')
+      .on('pointerdown', () => this.peek());
+  }
+
+  peek(): void {
+    if (this.busy) return;
+    this.busy = true;
+    this.peeked++;
+    const { scene, mouse } = this;
+    scene.tweens.chain({
+      tweens: [
+        { targets: mouse, y: this.hidden - 46, duration: 380, ease: 'Back.easeOut', onComplete: () => sfx.squeak() },
+        { targets: mouse, angle: { from: -8, to: 8 }, duration: 260, yoyo: true, repeat: 1 },
+        {
+          targets: mouse,
+          angle: 0,
+          duration: 200,
+          onComplete: () => {
+            mouse.setTexture('g_mouse_blink');
+            scene.time.delayedCall(180, () => mouse.setTexture('g_mouse'));
+          },
+        },
+        { targets: mouse, y: this.hidden, duration: 300, delay: GARAGE_LIFE_MS.mouseUp - 1300, ease: 'Sine.easeIn' },
+      ],
+      onComplete: () => (this.busy = false),
+    });
+  }
+}

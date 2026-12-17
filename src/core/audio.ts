@@ -199,6 +199,22 @@ export const sfx = {
   },
   /** hodiny: rychlé tikání, když se ručičky protočí */
   tick: () => tone(1800, 0, 0.03, 'square', 0.03),
+  /** auto zatroubí: "tú-tú" */
+  horn: () => {
+    for (const t of [0, 0.3]) {
+      tone(330, t, 0.24, 'square', 0.05);
+      tone(415, t, 0.24, 'square', 0.04);
+    }
+  },
+  /** zvonek na kole: "crr-crr" */
+  bell: () => {
+    for (const t of [0, 0.2]) {
+      tone(2093, t, 0.35, 'sine', 0.1);
+      tone(2637, t + 0.02, 0.25, 'sine', 0.05);
+    }
+  },
+  /** rolovací vrata rachotí (`seconds` = jak dlouho jedou) */
+  rattle: (seconds: number) => noise(0, seconds, 900, 0.06, seconds * 14),
   /** chroupání (králík jí mrkev) */
   munch: () => {
     for (let i = 0; i < 3; i++) noise(i * 0.11, 0.06, 2000, 0.1);
