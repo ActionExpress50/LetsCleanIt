@@ -61,30 +61,27 @@ export class OpenTarget extends TargetView {
 
   hover(on: boolean, _zone?: string): void {
     // velký cíl (gauč) se nafoukne méně, ať "neuskočí"
-    const s = on ? 1 + Math.min(0.05, 12 / this.def.w) : 1;
-    if (this.layered) this.groupScale(s, s);
-    else this.img.setScale(s);
+    // postel se nenafukuje (zploštila by se), předmět nad ní stačí
+    if (this.layered) return;
+    this.img.setScale(on ? 1 + Math.min(0.05, 12 / this.def.w) : 1);
   }
 
   /**
    * Cíl s místy pro konkrétní předměty (postel): uložené věci leží přesně na kresbě cíle
-   * (prostěradlo na matraci), takže se cíl musí nafouknout a zhoupnout i s nimi, jinak by
-   * čáry přestaly navazovat.
+   * (prostěradlo na matraci), takže se cíl nenafukuje ani nemačká (vypadal by placatě),
+   * jen poskočí i s nimi.
    */
   private get layered(): boolean {
     return Boolean(this.def.slots?.some((q) => q.item));
   }
 
-  /** Uložené věci, které už dosedly: kde a jak velké jsou v klidu. */
-  private readonly settled: { img: Img; x: number; y: number; sx: number; sy: number }[] = [];
+  /** Uložené věci, které už dosedly: kde jsou v klidu. */
+  private readonly settled: { img: Img; y: number }[] = [];
 
-  /** Zvětší cíl i uložené věci kolem středu cíle. */
-  private groupScale(sx: number, sy: number): void {
-    const { x, y } = this.def;
-    this.img.setScale(sx, sy);
-    for (const p of this.settled) {
-      p.img.setPosition(x + (p.x - x) * sx, y + (p.y - y) * sy).setScale(p.sx * sx, p.sy * sy);
-    }
+  /** Posune cíl i uložené věci o `dy` nahoru/dolů (poskočení). */
+  private groupLift(dy: number): void {
+    this.img.y = this.def.y + dy;
+    for (const p of this.settled) p.img.y = p.y + dy;
   }
 
   /**
@@ -122,7 +119,7 @@ export class OpenTarget extends TargetView {
       ease: 'Back.easeOut',
       onComplete: () => {
         img.setDepth(slot.depth ?? 10);
-        if (this.layered) this.settled.push({ img, x: slot.x, y: slot.y, sx: img.scaleX, sy: img.scaleY });
+        if (this.layered) this.settled.push({ img, y: slot.y });
         // kachnička na vodě se pohupuje
         if (slot.float) {
           this.scene.tweens.add({
@@ -138,15 +135,15 @@ export class OpenTarget extends TargetView {
       },
     });
     if (this.layered) {
-      const k = { sx: 1, sy: 1 };
+      const k = { dy: 0 };
       this.scene.tweens.add({
         targets: k,
-        sx: 1.04,
-        sy: 0.98,
-        duration: 110,
+        dy: -6,
+        duration: 120,
         yoyo: true,
-        onUpdate: () => this.groupScale(k.sx, k.sy),
-        onComplete: () => this.groupScale(1, 1),
+        ease: 'Sine.easeOut',
+        onUpdate: () => this.groupLift(k.dy),
+        onComplete: () => this.groupLift(0),
       });
     } else this.scene.tweens.add({ targets: this.img, scaleX: 1.04, scaleY: 0.98, duration: 110, yoyo: true });
     sparkleBurst(this.scene, slot.x, slot.y, 10);

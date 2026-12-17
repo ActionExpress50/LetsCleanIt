@@ -34,10 +34,10 @@ export const KIDSROOM = {
   mattress: { x: 62, y: 86, w: 368, h: 70 },
   /** kam se při stlaní co položí (střed v návrhových souřadnicích) */
   bedSlots: {
-    sheet: { x: 297, y: 557 },
-    pillow: { x: 174, y: 533 },
-    duvet: { x: 346, y: 566 },
-    bunny: { x: 233, y: 543 },
+    sheet: { x: 295, y: 558 },
+    pillow: { x: 174, y: 528 },
+    duvet: { x: 339, y: 566 },
+    bunny: { x: 217, y: 543 },
   },
   window: { x: 96, y: 176, w: 170, h: 150 },
   /** pomalovaná zeď (objekt pro drhnutí, sám je průhledný) */
@@ -90,12 +90,6 @@ const MAT = { left: 62, right: 430, front: 122, bottom: 156 } as const;
 const HEADBOARD = { x: 16, w: 44, top: 44 } as const;
 const FOOTBOARD = { x: 430, w: 44, top: 100 } as const;
 const BED_FLOOR = 240;
-
-/** Horní plocha matrace (rovnoběžník) posunutá o `dx`, `dy` a zmenšená vlevo/vpravo. */
-function matTop(x0: number, x1: number, front: number): [number, number][] {
-  const { dx, dy } = BED_DEPTH;
-  return [[x0, front], [x1, front], [x1 + dx, front + dy], [x0 + dx, front + dy]];
-}
 
 /**
  * Deska postele (čelo / pelest) jako kvádr: přední plocha, horní hrana a boční stěna ubíhající
@@ -164,21 +158,36 @@ function bed(ctx: Ctx): void {
     circle(ctx, x + dw / 2, MAT.bottom + 46, 6);
     paint(ctx, rshade(ctx, YELLOW, x + dw / 2, MAT.bottom + 46, 6), { line: 2.5 });
   }
-  // matrace: horní plocha a přední strana (holá, modře prošívaná)
-  const top = matTop(MAT.left, MAT.right, MAT.front);
-  poly(ctx, top, 6);
-  paint(ctx, vshade(ctx, '#f7fbff', MAT.front + dy, MAT.front, 0.06), { line: 4.5 });
-  poly(ctx, [[MAT.left, MAT.front], [MAT.right, MAT.front], [MAT.right, MAT.bottom], [MAT.left, MAT.bottom]], 7);
-  paint(ctx, vshade(ctx, '#e6f1ff', MAT.front, MAT.bottom, 0.14), { line: 4.5 });
+  // matrace: nadýchaný kvádr (horní plocha, zaoblená přední hrana, přední strana ve stínu)
+  ctx.fillStyle = 'rgba(91,58,41,0.22)';
+  ctx.fillRect(MAT.left + 4, MAT.bottom - 2, MAT.right - MAT.left - 8, 8);
+  mattressShape(ctx);
+  paint(ctx, '#f2f8ff', { line: 4.5 });
+  clipped(ctx, () => mattressShape(ctx), () => {
+    // přední strana: odshora světlá (zaoblená hrana) dolů tmavší
+    const g = ctx.createLinearGradient(0, MAT.front - 6, 0, MAT.bottom + 4);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(0.25, 'rgba(214,231,250,0.6)');
+    g.addColorStop(1, 'rgba(150,185,225,0.75)');
+    ctx.fillStyle = g;
+    ctx.fillRect(MAT.left - 4, MAT.front - 4, MAT.right - MAT.left + 8, MAT.bottom - MAT.front + 10);
+    // horní plocha: vzadu u zdi lehce ve stínu
+    const t = ctx.createLinearGradient(0, MAT.front + dy, 0, MAT.front - 4);
+    t.addColorStop(0, 'rgba(170,195,225,0.35)');
+    t.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = t;
+    ctx.fillRect(MAT.left - 4, MAT.front + dy - 4, MAT.right - MAT.left + dx + 8, -dy);
+  });
+  shine(ctx, MAT.left + 14, MAT.front - 3, MAT.right - MAT.left - 60, 3.5, 0.8);
   ctx.save();
   ctx.setLineDash([6, 6]);
   for (let x = MAT.left + 40; x < MAT.right - 20; x += 44) {
     ctx.beginPath();
-    ctx.moveTo(x, MAT.front + 4);
+    ctx.moveTo(x, MAT.front + 6);
     ctx.lineTo(x, MAT.bottom - 6);
-    outline(ctx, 2, '#9cc4e8');
+    outline(ctx, 2, '#8db6de');
     ctx.beginPath();
-    ctx.moveTo(x + 6, MAT.front - 6);
+    ctx.moveTo(x + 6, MAT.front - 8);
     ctx.lineTo(x + dx - 4, MAT.front + dy + 6);
     outline(ctx, 2, '#c3dbf0');
   }
@@ -187,37 +196,63 @@ function bed(ctx: Ctx): void {
   bedBoard(ctx, FOOTBOARD, 'outer');
 }
 
+/**
+ * Obrys matrace: horní plocha ubíhá dozadu, přední hrana je zaoblená a přední strana se
+ * uprostřed trochu vyboulí (je měkká).
+ */
+function mattressShape(ctx: Ctx, pad = 0): void {
+  const { dx, dy } = BED_DEPTH;
+  const L = MAT.left - pad;
+  const R = MAT.right + pad;
+  const F = MAT.front;
+  const B = MAT.bottom + pad;
+  ctx.beginPath();
+  ctx.moveTo(L + dx + 6, F + dy - pad);
+  ctx.lineTo(R + dx - 4, F + dy - pad);
+  ctx.quadraticCurveTo(R + dx + 2, F + dy - pad, R + dx - 2, F + dy + 8);
+  ctx.lineTo(R + 2, F - 6);
+  ctx.quadraticCurveTo(R + 4, F + 2, R + 2, F + 10);
+  ctx.lineTo(R + 1, B - 10);
+  ctx.quadraticCurveTo(R, B, R - 12, B);
+  ctx.quadraticCurveTo((L + R) / 2, B + 4, L + 12, B);
+  ctx.quadraticCurveTo(L, B, L - 1, B - 10);
+  ctx.lineTo(L - 2, F + 10);
+  ctx.quadraticCurveTo(L - 3, F - 2, L + 4, F - 8);
+  ctx.lineTo(L + dx, F + dy + 6);
+  ctx.quadraticCurveTo(L + dx + 1, F + dy - pad, L + dx + 6, F + dy - pad);
+  ctx.closePath();
+}
+
+/** Ořez povlečení k vnitřní straně pelesti (dál vpravo už je pelest, povlečení tam nepatří). */
+function beforeFootboard(ctx: Ctx): void {
+  const { dx, dy } = BED_DEPTH;
+  const at = (y: number) => FOOTBOARD.x + ((MAT.front - y) * dx) / -dy;
+  ctx.beginPath();
+  ctx.moveTo(-100, -100);
+  ctx.lineTo(at(-100), -100);
+  ctx.lineTo(at(400), 400);
+  ctx.lineTo(-100, 400);
+  ctx.closePath();
+}
+
 /** Kde jsou textury povlečení vůči textuře postele (levý horní roh). */
-const SHEET_AT = { x: 56, y: 80 } as const;
-const DUVET_AT = { x: 150, y: 80 } as const;
-const PILLOW_AT = { x: 84, y: 66 } as const;
+const SHEET_AT = { x: 50, y: 76 } as const;
+const DUVET_AT = { x: 136, y: 80 } as const;
+const PILLOW_AT = { x: 76, y: 56 } as const;
 /** Polštář na posteli: přední levý roh `x`, délka přední hrany `len` (dlouhá strana ubíhá dozadu). */
-const PILLOW_ON = { x: 92, len: 54 } as const;
-const BUNNY_SLEEP_AT = { x: 76, y: 40 } as const;
+const PILLOW_ON = { x: 88, len: 64 } as const;
+const BUNNY_SLEEP_AT = { x: 74, y: 40 } as const;
 
 /** Prostěradlo napnuté přes matraci (puntíky): horní plocha i přední strana. */
 function sheetSpread(ctx: Ctx): void {
-  const ox = -SHEET_AT.x;
-  const oy = -SHEET_AT.y;
-  ctx.translate(ox, oy);
-  const shape = () => {
-    const t = matTop(MAT.left - 2, MAT.right + 2, MAT.front);
-    ctx.beginPath();
-    ctx.moveTo(t[3][0], t[3][1]);
-    ctx.lineTo(t[2][0], t[2][1]);
-    ctx.lineTo(t[1][0], t[1][1]);
-    ctx.lineTo(MAT.right + 2, MAT.bottom - 2);
-    ctx.quadraticCurveTo(MAT.right + 2, MAT.bottom + 2, MAT.right - 8, MAT.bottom + 2);
-    ctx.lineTo(MAT.left + 8, MAT.bottom + 2);
-    ctx.quadraticCurveTo(MAT.left - 2, MAT.bottom + 2, MAT.left - 2, MAT.bottom - 2);
-    ctx.closePath();
-  };
+  const { dx, dy } = BED_DEPTH;
+  ctx.translate(-SHEET_AT.x, -SHEET_AT.y);
+  beforeFootboard(ctx);
+  ctx.clip();
+  const shape = () => mattressShape(ctx, 2);
   shape();
   paint(ctx, '#ffffff', { line: 4.5 });
   clipped(ctx, shape, () => {
-    // přední strana je o kousek tmavší (stín), horní plocha světlá
-    ctx.fillStyle = 'rgba(150,180,210,0.18)';
-    ctx.fillRect(MAT.left - 4, MAT.front, MAT.right - MAT.left + 8, MAT.bottom - MAT.front + 4);
     ctx.fillStyle = SKY;
     for (let y = MAT.front + 10; y < MAT.bottom; y += 14) {
       for (let x = MAT.left + 12 + ((y / 14) % 2) * 10; x < MAT.right; x += 22) {
@@ -225,7 +260,6 @@ function sheetSpread(ctx: Ctx): void {
         ctx.fill();
       }
     }
-    const { dx, dy } = BED_DEPTH;
     for (let k = 1; k <= 3; k++) {
       const y = MAT.front + (dy * k) / 4;
       const sx = (dx * k) / 4;
@@ -234,11 +268,20 @@ function sheetSpread(ctx: Ctx): void {
         ctx.fill();
       }
     }
+    // stín: přední strana dolů tmavší, horní plocha vzadu u zdi
+    const g = ctx.createLinearGradient(0, MAT.front - 6, 0, MAT.bottom + 4);
+    g.addColorStop(0, 'rgba(255,255,255,0.5)');
+    g.addColorStop(0.3, 'rgba(160,190,220,0.12)');
+    g.addColorStop(1, 'rgba(110,140,180,0.42)');
+    ctx.fillStyle = g;
+    ctx.fillRect(MAT.left - 6, MAT.front - 4, MAT.right - MAT.left + 12, MAT.bottom - MAT.front + 12);
+    const t = ctx.createLinearGradient(0, MAT.front + dy, 0, MAT.front - 4);
+    t.addColorStop(0, 'rgba(150,175,210,0.3)');
+    t.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = t;
+    ctx.fillRect(MAT.left - 6, MAT.front + dy - 6, MAT.right - MAT.left + dx + 12, -dy + 2);
   });
-  ctx.beginPath();
-  ctx.moveTo(MAT.left, MAT.front);
-  ctx.lineTo(MAT.right, MAT.front);
-  outline(ctx, 2.5, '#b9cde2');
+  shine(ctx, MAT.left + 14, MAT.front - 4, MAT.right - MAT.left - 60, 3.5, 0.9);
 }
 
 /** Zmačkané prostěradlo na zemi. */
@@ -293,9 +336,9 @@ function bedPillow(ctx: Ctx): void {
 function bedPillowOn(ctx: Ctx): void {
   const { dx, dy } = BED_DEPTH;
   ctx.translate(-PILLOW_AT.x, -PILLOW_AT.y);
-  const k = 0.92;
+  const k = 1;
   const L = PILLOW_ON.len;
-  const T = 11; // tloušťka
+  const T = 16; // tloušťka
   const A: [number, number] = [PILLOW_ON.x, MAT.front - 3];
   const B: [number, number] = [A[0] + L, A[1]];
   const C: [number, number] = [B[0] + dx * k, B[1] + dy * k];
@@ -311,9 +354,9 @@ function bedPillowOn(ctx: Ctx): void {
   const [a, bb, c, d] = [up(A), up(B), up(C), up(D)];
   ctx.beginPath();
   ctx.moveTo(a[0], a[1]);
-  ctx.quadraticCurveTo(a[0] - 6, (a[1] + A[1]) / 2, A[0] + 2, A[1]);
-  ctx.quadraticCurveTo((A[0] + B[0]) / 2, A[1] + 4, B[0] - 2, B[1]);
-  ctx.quadraticCurveTo(B[0] + dx * k * 0.5 + 6, B[1] + dy * k * 0.5 + 2, C[0], C[1] - 2);
+  ctx.quadraticCurveTo(a[0] - 8, (a[1] + A[1]) / 2, A[0] + 3, A[1]);
+  ctx.quadraticCurveTo((A[0] + B[0]) / 2, A[1] + 6, B[0] - 3, B[1]);
+  ctx.quadraticCurveTo(B[0] + dx * k * 0.5 + 10, B[1] + dy * k * 0.5 + 2, C[0], C[1] - 2);
   ctx.lineTo(c[0], c[1]);
   ctx.lineTo(bb[0], bb[1]);
   ctx.closePath();
@@ -321,12 +364,12 @@ function bedPillowOn(ctx: Ctx): void {
   // horní plocha: hrany se vyboulí ven
   ctx.beginPath();
   ctx.moveTo(a[0], a[1]);
-  ctx.quadraticCurveTo((a[0] + bb[0]) / 2, a[1] + 6, bb[0], bb[1]);
-  ctx.quadraticCurveTo((bb[0] + c[0]) / 2 + 9, (bb[1] + c[1]) / 2 + 2, c[0], c[1]);
-  ctx.quadraticCurveTo((c[0] + d[0]) / 2, c[1] - 6, d[0], d[1]);
-  ctx.quadraticCurveTo((d[0] + a[0]) / 2 - 9, (d[1] + a[1]) / 2 - 2, a[0], a[1]);
+  ctx.quadraticCurveTo((a[0] + bb[0]) / 2, a[1] + 9, bb[0], bb[1]);
+  ctx.quadraticCurveTo((bb[0] + c[0]) / 2 + 13, (bb[1] + c[1]) / 2 + 2, c[0], c[1]);
+  ctx.quadraticCurveTo((c[0] + d[0]) / 2, c[1] - 9, d[0], d[1]);
+  ctx.quadraticCurveTo((d[0] + a[0]) / 2 - 13, (d[1] + a[1]) / 2 - 2, a[0], a[1]);
   ctx.closePath();
-  paint(ctx, rshade(ctx, '#fff8fb', (a[0] + c[0]) / 2 - 6, (a[1] + c[1]) / 2 - 4, 46, 0.12), { line: 4.5 });
+  paint(ctx, rshade(ctx, '#fffafc', (a[0] + c[0]) / 2 - 8, (a[1] + c[1]) / 2 - 6, 52, 0.16), { line: 4.5 });
   // srdíčko na polštáři (leží naplocho, natočené podle polštáře)
   const mx = (a[0] + c[0]) / 2;
   const my = (a[1] + c[1]) / 2;
@@ -346,6 +389,8 @@ function bedPillowOn(ctx: Ctx): void {
 function duvetSpread(ctx: Ctx): void {
   const { dx, dy } = BED_DEPTH;
   ctx.translate(-DUVET_AT.x, -DUVET_AT.y);
+  beforeFootboard(ctx);
+  ctx.clip();
   const left = DUVET_FOLD.left;
   const right = MAT.right + 4;
   const hem = MAT.bottom + 14;
@@ -387,7 +432,7 @@ function duvetSpread(ctx: Ctx): void {
 }
 
 /** Přehnutý kraj peřiny u polštáře (v souřadnicích textury postele). */
-const DUVET_FOLD = { left: 158, w: 48 } as const;
+const DUVET_FOLD = { left: 144, w: 34 } as const;
 
 /**
  * Přehnutý kraj peřiny (rub, světlejší): pás přes horní plochu i převis. Kreslí ho peřina
@@ -495,12 +540,12 @@ function bunnySleep(ctx: Ctx): void {
   const C = BUNNY_FUR;
   const { dx, dy } = BED_DEPTH;
   ctx.translate(-BUNNY_SLEEP_AT.x, -BUNNY_SLEEP_AT.y);
-  const hx = 128;
-  const hy = 92;
+  const hx = 136;
+  const hy = 86;
   const body = { x: DUVET_FOLD.left + DUVET_FOLD.w / 2 + dx / 2, y: MAT.front + dy / 2 };
   // tělíčko leží zleva doprava pod peřinou: peřina se nad ním vyboulí až k nožičkám
   const PINKY = '#ffd6e4';
-  const hump = { x0: body.x + 6, x1: body.x + 96, y: body.y - 4 };
+  const hump = { x0: body.x + 4, x1: body.x + 82, y: body.y - 4 };
   softShadow(ctx, (hump.x0 + hump.x1) / 2 + 4, hump.y + 12, (hump.x1 - hump.x0) / 2 + 6, 5, 0.22);
   ctx.beginPath();
   ctx.moveTo(hump.x0, hump.y + 12);
@@ -529,22 +574,27 @@ function bunnySleep(ctx: Ctx): void {
   ellipse(ctx, body.x, body.y, 24, 13);
   paint(ctx, C, { line: 4 });
   duvetFold(ctx, body);
-  // uši leží na polštáři dozadu doleva
-  for (const [ox, oy, a] of [[-14, -18, -1.15], [-2, -22, -0.75]] as const) {
+  // uši leží naplocho na polštáři dozadu doleva
+  for (const [ox, oy, a] of [[-12, -8, -1.4], [-6, -16, -1.15]] as const) {
     ctx.save();
     ctx.translate(hx + ox, hy + oy);
     ctx.rotate(a);
-    ellipse(ctx, 0, -12, 8.5, 21);
-    paint(ctx, vshade(ctx, C, -33, 9, 0.15), { line: 4 });
-    ellipse(ctx, 0, -10, 3.8, 13);
+    ellipse(ctx, 0, -13, 7.5, 18);
+    paint(ctx, vshade(ctx, C, -31, 5, 0.15), { line: 4 });
+    ellipse(ctx, 0, -11, 3.4, 11);
     paint(ctx, '#ffc2d4', { line: false });
     ctx.restore();
   }
-  circle(ctx, hx, hy, 20);
-  paint(ctx, rshade(ctx, C, hx - 4, hy - 4, 20, 0.15), { line: 4.5 });
-  face(ctx, hx, hy + 1, 24, 'blink');
+  // hlava leží na boku (natočená), bradou se dotýká peřiny
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(-0.22);
+  circle(ctx, 0, 0, 21);
+  paint(ctx, rshade(ctx, C, -5, -5, 21, 0.15), { line: 4.5 });
+  face(ctx, 0, 1, 25, 'blink');
+  ctx.restore();
   // tlapka přes kraj peřiny
-  ellipse(ctx, DUVET_FOLD.left + 10, MAT.front - 10, 8, 6);
+  ellipse(ctx, DUVET_FOLD.left + 12, MAT.front - 14, 7.5, 5.5);
   paint(ctx, C, { line: 3.5 });
 }
 
@@ -1358,13 +1408,13 @@ export const KIDSROOM_ART: Record<string, ArtDef> = {
   bed: { w: KIDSROOM.bed.w, h: KIDSROOM.bed.h, draw: bed },
   bed_icon: { w: 110, h: 110, draw: bedIcon },
   sheet: { w: 124, h: 76, draw: sheetHeap },
-  sheet_spread: { w: 402, h: 82, draw: sheetSpread },
+  sheet_spread: { w: 410, h: 92, draw: sheetSpread },
   bed_pillow: { w: 112, h: 64, draw: bedPillow },
-  bed_pillow_on: { w: 100, h: 62, draw: bedPillowOn },
+  bed_pillow_on: { w: 116, h: 72, draw: bedPillowOn },
   duvet: { w: 152, h: 94, draw: duvetHeap },
-  duvet_spread: { w: 312, h: 100, draw: duvetSpread },
+  duvet_spread: { w: 326, h: 100, draw: duvetSpread },
   bunny: { w: 84, h: 112, draw: bunny },
-  bunny_sleep: { w: 234, h: 134, draw: bunnySleep },
+  bunny_sleep: { w: 206, h: 134, draw: bunnySleep },
   ...Object.fromEntries(
     Object.entries(BOOKS).flatMap(([k, c], i) => [
       [`book_${k}`, { w: 92, h: 76, draw: (ctx: Ctx) => bookCover(ctx, c, i) }],

@@ -92,7 +92,7 @@ test('polštář a peřina jdou na postel v libovolném pořadí, zajíček až 
   // každý leží na svém místě bez ohledu na pořadí
   const after = (await roomInfo(page)).tasks.bed.items;
   expect(after.find((i: { id: string }) => i.id === 'pillow').x).toBeCloseTo(174, 0);
-  expect(after.find((i: { id: string }) => i.id === 'duvet').x).toBeCloseTo(346, 0);
+  expect(after.find((i: { id: string }) => i.id === 'duvet').x).toBeCloseTo(339, 0);
 });
 
 test('šaty do poličky nepatří, patří na tyč', async ({ page }) => {
