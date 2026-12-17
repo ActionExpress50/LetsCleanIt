@@ -91,7 +91,7 @@ test('polštář a peřina jdou na postel v libovolném pořadí, zajíček až 
   await expect.poll(async () => (await item('bunny')).placed).toBe(true);
   // každý leží na svém místě bez ohledu na pořadí
   const after = (await roomInfo(page)).tasks.bed.items;
-  expect(after.find((i: { id: string }) => i.id === 'pillow').x).toBeCloseTo(174, 0);
+  expect(after.find((i: { id: string }) => i.id === 'pillow').x).toBeCloseTo(158, 0);
   expect(after.find((i: { id: string }) => i.id === 'duvet').x).toBeCloseTo(339, 0);
 });
 
