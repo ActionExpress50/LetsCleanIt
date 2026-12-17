@@ -489,7 +489,12 @@ function duvetFold(ctx: Ctx, hump?: { x: number; y: number }): void {
   const shape = () => {
     ctx.beginPath();
     ctx.moveTo(L + dx + 6, MAT.front + dy - 2);
-    ctx.lineTo(R + dx - 4, MAT.front + dy - 2);
+    if (hump) {
+      // nad tělíčkem je pás nadzvednutý, i jeho zadní kraj
+      ctx.quadraticCurveTo((L + R) / 2 + dx + 2, MAT.front + dy - 16, R + dx - 4, MAT.front + dy - 2);
+    } else {
+      ctx.lineTo(R + dx - 4, MAT.front + dy - 2);
+    }
     ctx.quadraticCurveTo(R + dx + 1, MAT.front + dy - 2, R + dx - 2, MAT.front + dy + 4);
     // přes hranu matrace se pás zakulatí (vpravo i vlevo)
     ctx.lineTo(R + 1, MAT.front - 8);
@@ -509,13 +514,18 @@ function duvetFold(ctx: Ctx, hump?: { x: number; y: number }): void {
   clipped(ctx, shape, () => {
     roundFrontEdge(ctx, L - 10, R + dx + 10, hem + 10, 'rgba(220,140,175,0.2)');
     if (hump) {
-      // pod peřinou je zajíček: pás se nad ním vyboulí (stejná látka, jen nahoře světlejší)
-      ellipse(ctx, hump.x, hump.y - 3, 24, 12);
-      ctx.fillStyle = vshade(ctx, '#ffe9f1', hump.y - 15, hump.y + 9, 0.1);
+      // pod peřinou je zajíček: pás se nad ním vyboulí (stejná látka), pod boulí je stín
+      const by = hump.y - 8;
+      ellipse(ctx, hump.x + 2, by + 10, 26, 12);
+      ctx.fillStyle = 'rgba(200,110,150,0.22)';
       ctx.fill();
+      ellipse(ctx, hump.x, by, 26, 16);
+      ctx.fillStyle = vshade(ctx, '#fff4f8', by - 16, by + 16, 0.12);
+      ctx.fill();
+      shine(ctx, hump.x - 10, by - 8, 18, 3, 0.7);
       ctx.beginPath();
-      ctx.ellipse(hump.x, hump.y - 3, 24, 12, 0, Math.PI * 1.08, Math.PI * 1.92);
-      outline(ctx, 3, 'rgba(200,120,150,0.8)');
+      ctx.ellipse(hump.x, by, 26, 16, 0, Math.PI * 0.05, Math.PI * 0.75);
+      outline(ctx, 2.5, 'rgba(200,120,150,0.55)');
     }
   });
 }
