@@ -37,7 +37,7 @@ export const KIDSROOM = {
     sheet: { x: 295, y: 558 },
     pillow: { x: 158, y: 524 },
     duvet: { x: 339, y: 566 },
-    bunny: { x: 217, y: 543 },
+    bunny: { x: 217, y: 537 },
   },
   window: { x: 96, y: 176, w: 170, h: 150 },
   /** pomalovaná zeď (objekt pro drhnutí, sám je průhledný) */
@@ -273,7 +273,7 @@ const DUVET_AT = { x: 136, y: 80 } as const;
 const PILLOW_AT = { x: 50, y: 40 } as const;
 /** Polštář na posteli: levý kraj `x`, délka podél postele `len`, výška `thick` (přes šířku matrace ubíhá dozadu). */
 const PILLOW_ON = { x: 68, len: 82, thick: 24 } as const;
-const BUNNY_SLEEP_AT = { x: 74, y: 40 } as const;
+const BUNNY_SLEEP_AT = { x: 74, y: 28 } as const;
 
 /** Prostěradlo napnuté přes matraci (puntíky): horní plocha i přední strana. */
 function sheetSpread(ctx: Ctx): void {
@@ -1535,7 +1535,7 @@ export const KIDSROOM_ART: Record<string, ArtDef> = {
   duvet: { w: 152, h: 94, draw: duvetHeap },
   duvet_spread: { w: 326, h: 100, draw: duvetSpread },
   bunny: { w: 84, h: 112, draw: bunny },
-  bunny_sleep: { w: 206, h: 134, draw: bunnySleep },
+  bunny_sleep: { w: 206, h: 146, draw: bunnySleep },
   ...Object.fromEntries(
     Object.entries(BOOKS).flatMap(([k, c], i) => [
       [`book_${k}`, { w: 92, h: 76, draw: (ctx: Ctx) => bookCover(ctx, c, i) }],

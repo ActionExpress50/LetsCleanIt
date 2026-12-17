@@ -27,7 +27,7 @@
             { "item": "sheet",  "x": 295, "y": 558, "scale": 1, "depth": 6 },
             { "item": "pillow", "x": 158, "y": 524, "scale": 1, "depth": 7 },
             { "item": "duvet",  "x": 339, "y": 566, "scale": 1, "depth": 8 },
-            { "item": "bunny",  "x": 217, "y": 543, "scale": 1, "depth": 9 }
+            { "item": "bunny",  "x": 217, "y": 537, "scale": 1, "depth": 9 }
           ]
         }
       ],
