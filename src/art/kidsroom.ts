@@ -663,8 +663,8 @@ function bunnySleep(ctx: Ctx): void {
   const C = BUNNY_FUR;
   const { dx, dy } = BED_DEPTH;
   ctx.translate(-BUNNY_SLEEP_AT.x, -BUNNY_SLEEP_AT.y);
-  const hx = 126;
-  const hy = 76;
+  const hx = 140;
+  const hy = 78;
   const body = { x: DUVET_FOLD.left + DUVET_FOLD.w / 2 + dx / 2, y: MAT.front + dy / 2 };
   // tělíčko leží zleva doprava pod peřinou: peřina se nad ním vyboulí až k nožičkám
   const PINKY = '#ffd6e4';
