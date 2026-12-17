@@ -95,7 +95,10 @@ export class RoomScene extends Phaser.Scene {
       task.create();
       this.tasks.push(task);
     }
-    for (const t of this.tasks) t.blockers = this.tasks.filter((b) => t.def.after?.includes(b.def.id));
+    for (const t of this.tasks) {
+      t.blockers = this.tasks.filter((b) => t.def.after?.includes(b.def.id));
+      t.waits = this.tasks.filter((b) => t.def.finishAfter?.includes(b.def.id));
+    }
 
     this.bar = new TaskBar(this, room.tasks, DESIGN_W / 2, 66, () => this.poke(), (def) =>
       this.tasks.find((t) => t.def === def)?.hintVoice() ?? def.voice,

@@ -6,6 +6,11 @@
   "intro": { "text": "V prádelně je spousta špinavého prádla. Vypereme ho spolu?" },
   "done": { "text": "Paráda! Prádlo je čisté, ponožky v párech a košile vyžehlená. Tady máš samolepku!" },
   "decor": [
+    { "sprite": "lw_sun", "x": 560, "y": 230 },
+    { "sprite": "lw_lamp", "x": 1000, "y": 0 },
+    { "sprite": "l_bottle", "x": 126, "y": 300 },
+    { "sprite": "l_ball_mint", "x": 216, "y": 288 },
+    { "sprite": "hamper", "x": 70, "y": 694 },
     { "sprite": "cat_basket", "x": 1168, "y": 704 }
   ],
   "tasks": [
@@ -13,10 +18,10 @@
       "id": "powder",
       "type": "hold",
       "icon": "detergent",
-      "voice": { "text": "Nejdřív prací prášek! Vezmi krabici a podrž ji nad šuplíkem pračky, ať se nasype." },
+      "voice": { "text": "Do pračky patří prací prášek! Vezmi krabici a podrž ji nad šuplíkem pračky, ať se nasype." },
       "ms": 2500,
       "spots": [
-        { "id": "drawer", "sprite": "washer_drawer", "x": 164, "y": 389, "w": 100, "h": 80, "fill": "fade", "done": "washer_drawer_full" }
+        { "id": "drawer", "sprite": "washer_drawer", "x": 164, "y": 389, "w": 100, "h": 80, "fill": "fade", "done": "washer_drawer_full", "close": true }
       ],
       "tool": { "sprite": "detergent", "x": 300, "y": 201, "origin": [0.3, 0.05] },
       "pour": "powder"
@@ -25,16 +30,17 @@
       "id": "wash",
       "type": "drag",
       "icon": "wash_icon",
-      "after": ["powder"],
-      "voice": { "text": "Teď dej špinavé prádlo do pračky!" },
+      "finishAfter": ["powder"],
+      "voice": { "text": "Dej špinavé prádlo z koše a ze země do pračky!" },
+      "waitVoice": { "text": "Prádlo je v pračce. Ještě nasypat prací prášek a můžeme prát!" },
       "targets": [
         { "id": "washer", "sprite": "washer", "x": 230, "y": 506, "w": 250, "h": 300, "behavior": "washer" }
       ],
       "items": [
-        { "id": "tshirt", "sprite": "l_tshirt", "x": 110, "y": 736, "target": "washer", "then": "line", "thenSprite": "l_tshirt_hang", "scale": 0.9, "angle": -12 },
-        { "id": "shorts", "sprite": "l_shorts", "x": 400, "y": 700, "target": "washer", "then": "line", "thenSprite": "l_shorts_hang", "scale": 0.9, "angle": 14 },
-        { "id": "apron",  "sprite": "l_apron",  "x": 560, "y": 752, "target": "washer", "then": "line", "thenSprite": "l_apron_hang", "scale": 0.9, "angle": -8 },
-        { "id": "scarf",  "sprite": "l_scarf",  "x": 850, "y": 752, "target": "washer", "then": "line", "thenSprite": "l_scarf_hang", "scale": 0.9, "angle": 20 }
+        { "id": "tshirt", "sprite": "l_tshirt", "x": 50,  "y": 628, "target": "washer", "then": "line", "thenSprite": "l_tshirt_hang", "scale": 0.85, "angle": -14 },
+        { "id": "shorts", "sprite": "l_shorts", "x": 300, "y": 735, "target": "washer", "then": "line", "thenSprite": "l_shorts_hang", "scale": 0.9, "angle": 14 },
+        { "id": "dress",  "sprite": "l_dress",  "x": 98,  "y": 616, "target": "washer", "then": "line", "thenSprite": "l_dress_hang", "scale": 0.85, "angle": 12 },
+        { "id": "scarf",  "sprite": "l_scarf",  "x": 860, "y": 752, "target": "washer", "then": "line", "thenSprite": "l_scarf_hang", "scale": 0.9, "angle": 20 }
       ],
       "then": {
         "voice": { "text": "Prádlo je vyprané! Pověs ho na šňůru, ať uschne." },
@@ -57,14 +63,14 @@
       "icon": "sock_icon",
       "voice": { "text": "Ponožky se rozběhly! Najdi každé ponožce její kamarádku na lavičce." },
       "targets": [
-        { "id": "red",   "sprite": "sock_red",   "x": 950,  "y": 505, "w": 100, "h": 100, "slots": [{ "x": 958,  "y": 502, "scale": 1 }] },
-        { "id": "blue",  "sprite": "sock_blue",  "x": 1060, "y": 505, "w": 100, "h": 100, "slots": [{ "x": 1068, "y": 502, "scale": 1 }] },
-        { "id": "green", "sprite": "sock_green", "x": 1170, "y": 505, "w": 100, "h": 100, "slots": [{ "x": 1178, "y": 502, "scale": 1 }] }
+        { "id": "red",   "sprite": "sock_red",   "x": 950,  "y": 518, "w": 104, "h": 90, "slots": [{ "x": 958,  "y": 515, "scale": 1 }] },
+        { "id": "blue",  "sprite": "sock_blue",  "x": 1060, "y": 518, "w": 104, "h": 90, "slots": [{ "x": 1068, "y": 515, "scale": 1 }] },
+        { "id": "green", "sprite": "sock_green", "x": 1170, "y": 518, "w": 104, "h": 90, "slots": [{ "x": 1178, "y": 515, "scale": 1 }] }
       ],
       "items": [
-        { "id": "sock_red",   "sprite": "sock_red",   "x": 700,  "y": 740, "target": "red",   "placedSprite": "sock_red_pair",   "angle": 30 },
-        { "id": "sock_blue",  "sprite": "sock_blue",  "x": 420,  "y": 625, "target": "blue",  "placedSprite": "sock_blue_pair",  "angle": -25 },
-        { "id": "sock_green", "sprite": "sock_green", "x": 1010, "y": 735, "target": "green", "placedSprite": "sock_green_pair", "angle": 50 }
+        { "id": "sock_red",   "sprite": "sock_red",   "x": 690,  "y": 755, "target": "red",   "placedSprite": "sock_red_pair",   "angle": 16 },
+        { "id": "sock_blue",  "sprite": "sock_blue",  "x": 470,  "y": 680, "target": "blue",  "placedSprite": "sock_blue_pair",  "angle": -18 },
+        { "id": "sock_green", "sprite": "sock_green", "x": 1010, "y": 730, "target": "green", "placedSprite": "sock_green_pair", "angle": 24 }
       ]
     },
     {
@@ -73,7 +79,11 @@
       "icon": "iron",
       "voice": { "text": "Košile je celá zmačkaná. Vezmi žehličku a vyžehli ji. Pozor, syčí!" },
       "object": { "sprite": "shirt_iron", "x": 655, "y": 562, "w": 230, "h": 112 },
-      "tool": { "sprite": "iron", "x": 832, "y": 566, "origin": [0.45, 0.85] },
+      "tool": { "sprite": "iron", "x": 832, "y": 566, "origin": [0.45, 0.85], "stow": { "x": 672, "y": 421 } },
+      "props": [
+        { "sprite": "iron_board", "x": 668, "y": 636, "depth": 1.5, "putAway": { "x": 424, "y": 392, "sprite": "iron_board_folded", "depth": 1.4, "delay": 1900 } }
+      ],
+      "putAway": { "x": 560, "y": 402, "sprite": "shirt_folded", "depth": 2, "delay": 1100 },
       "threshold": 0.85,
       "brushRadius": 34,
       "crumbs": 0,

@@ -33,6 +33,8 @@ export abstract class Task<D extends TaskDef = TaskDef> {
   finishMs = 0;
   /** Úkoly, které musí být hotové dřív (`after` v datech). Nastavuje místnost. */
   blockers: Task[] = [];
+  /** Úkoly, na které čeká závěrečná animace (`finishAfter` v datech). Nastavuje místnost. */
+  waits: Task[] = [];
 
   constructor(
     protected readonly scene: Phaser.Scene,
@@ -63,6 +65,11 @@ export abstract class Task<D extends TaskDef = TaskDef> {
   /** Ještě se nedá dělat: čeká na jiný úkol (vysavač čeká na uklizené hračky). */
   get blocked(): boolean {
     return this.blockers.some((b) => !b.done);
+  }
+
+  /** Závěrečná animace ještě musí počkat na jiný úkol (pračka na prášek). */
+  get waiting(): boolean {
+    return this.waits.some((b) => !b.done);
   }
 
   /** Upozorni na to, co ještě zbývá (předměty poskočí). Volá ho úkol, který na tenhle čeká. */

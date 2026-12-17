@@ -759,6 +759,7 @@ export class WasherTarget extends TargetView {
   private readonly img: Img;
   private readonly door: Img;
   private readonly swirl: Img;
+  private edge: Img | null = null;
   private readonly placed: Img[] = [];
   private readonly cx: number;
   private readonly cy: number;
@@ -775,6 +776,23 @@ export class WasherTarget extends TargetView {
       .setOrigin(0, 0.5)
       .setDepth(7)
       .setScale(WasherTarget.AJAR, 1);
+    // tloušťka dvířek: hrana vykoukne za pootevřenými (a otáčejícími se) dvířky
+    const edgeKey = `${def.sprite}_door_edge`;
+    if (scene.textures.exists(edgeKey)) {
+      this.edge = scene.add.image(this.door.x, this.door.y, edgeKey).setOrigin(0, 0.5).setDepth(6.9);
+      this.syncEdge();
+      scene.events.on(Phaser.Scenes.Events.UPDATE, this.syncEdge, this);
+      scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, this.syncEdge, this));
+    }
+  }
+
+  /** Hrana jde s dvířky; čím víc jsou dvířka natočená, tím víc je hrany vidět. */
+  private syncEdge(): void {
+    const e = this.edge;
+    if (!e) return;
+    const k = this.door.scaleX;
+    const dir = k > 0 ? 1 : -1;
+    e.setPosition(this.door.x, this.door.y).setScale(k + dir * 0.1 * (1 - Math.abs(k)), 1);
   }
 
   contains(x: number, y: number): boolean {

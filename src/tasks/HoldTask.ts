@@ -284,7 +284,33 @@ export class HoldTask extends Task<HoldTaskDef> {
       this.scene.tweens.add({ targets: target, scaleX: target.scaleX * 1.08, scaleY: target.scaleY * 1.08, duration: 200, yoyo: true, ease: 'Sine.easeInOut' });
       if (s.def.fill === 'level') bubbles(this.scene, s.def.x, this.levelY(s), 12, s.def.w * 0.4);
     }
+    if (s.def.close) this.closeSpot(s, quiet);
     if (this.spots.every((q) => q.done)) this.finish(quiet);
+  }
+
+  /** Šuplík s práškem zajede do pračky (pračka má zavřený šuplík nakreslený). */
+  private closeSpot(s: SpotState, quiet: boolean): void {
+    const imgs = [s.img, s.over].filter((i): i is Phaser.GameObjects.Image => !!i);
+    if (quiet) {
+      for (const i of imgs) i.setVisible(false);
+      return;
+    }
+    this.scene.time.delayedCall(700, () => {
+      sfx.lidClose();
+      for (const i of imgs) {
+        this.scene.tweens.killTweensOf(i);
+        this.scene.tweens.add({
+          targets: i,
+          scaleX: 0.86,
+          scaleY: 0.7,
+          y: s.def.y + 4,
+          alpha: 0,
+          duration: 260,
+          ease: 'Quad.easeIn',
+          onComplete: () => i.setVisible(false),
+        });
+      }
+    });
   }
 
   private finish(quiet = false): void {

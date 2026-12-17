@@ -126,6 +126,13 @@ interface TaskBase {
    * Vysavač počká, až z koberce zmizí hračky a polštáře a koberec bude narovnaný.
    */
   after?: string[];
+  /**
+   * Úkol se dá dělat hned, ale jeho závěrečná animace (pračka se pustí) počká, až budou hotové
+   * tyto úkoly. Prádlo jde do pračky i před práškem; prát se začne, až bude nasypaný prášek.
+   */
+  finishAfter?: string[];
+  /** Co se řekne, když je všechno na místě, ale ještě se čeká na `finishAfter` („Ještě prášek!“). */
+  waitVoice?: Voice;
 }
 
 /**
@@ -248,6 +255,24 @@ export interface CoverTaskDef extends TaskBase {
   style?: 'vacuum' | 'iron' | 'broom' | 'rake';
   /** Textura drobků (`crumbs` = drobky a prach, `leaves` = listí); výchozí `crumbs`. */
   crumbSprite?: string;
+  /**
+   * Věci pod objektem, které úkol kreslí sám (žehlicí prkno se stojanem) a po splnění se uklidí.
+   * Leží pod objektem (`depth` pod 2).
+   */
+  props?: (Placed & { depth?: number; putAway?: PutAway })[];
+  /** Kam se po splnění uklidí sám objekt (vyžehlená košile se složí na poličku). */
+  putAway?: PutAway;
+}
+
+/** Místo, kam se věc po úkolu uklidí; `sprite` = jak tam vypadá (složená košile, sklapnuté prkno). */
+export interface PutAway {
+  x: number;
+  y: number;
+  sprite?: string;
+  /** vrstva na místě */
+  depth?: number;
+  /** za kolik ms po splnění úkolu se věc vydá na místo (ať se uklízí popořadě) */
+  delay?: number;
 }
 
 /**
@@ -322,6 +347,8 @@ export interface HoldSpot extends Placed {
   from?: number;
   /** vrstva (vana: voda je za přední stěnou vany) */
   depth?: number;
+  /** po naplnění se místo zavře a zmizí (šuplík na prášek zajede do pračky) */
+  close?: boolean;
 }
 
 /**
