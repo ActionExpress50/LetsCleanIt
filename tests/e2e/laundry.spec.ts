@@ -115,7 +115,7 @@ test('vyžehlená košile, žehlička i prkno se uklidí na své místo', async 
     });
   await expect.poll(look, { timeout: 8000 }).toEqual({
     shirt: { x: 560, y: 402, tex: 'shirt_folded' },
-    board: { x: 424, y: 392, tex: 'iron_board_folded' },
+    board: { x: 406, y: 404, tex: 'iron_board_folded' },
     iron: { x: 672, y: 421, tex: 'iron' },
   });
 });
@@ -159,11 +159,11 @@ test('okénko, kuličky, lahvička a světlo na ťuknutí ožijí a samy se vrá
   await tap(page, { x: 560, y: 230 });
   await expect.poll(() => life('window', 'shown')).toEqual(['sun', 'rain']);
   // kuličky spadnou a vrátí se
-  await tap(page, { x: 230, y: 285 });
+  await tap(page, { x: 195, y: 285 });
   await expect.poll(() => life('balls', 'fell')).toBe(1);
   await expect.poll(() => life('balls', 'busy'), { timeout: 6000 }).toBe(false);
   // lahvička se rozlije a sama postaví
-  await tap(page, { x: 148, y: 262 });
+  await tap(page, { x: 113, y: 262 });
   await expect.poll(() => life('bottle', 'spilled')).toBe(1);
   await expect.poll(() => life('bottle', 'busy'), { timeout: 6000 }).toBe(false);
   // světlo se rozsvítí a samo zhasne

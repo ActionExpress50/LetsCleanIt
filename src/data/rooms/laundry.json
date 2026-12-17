@@ -8,8 +8,8 @@
   "decor": [
     { "sprite": "lw_sun", "x": 560, "y": 230 },
     { "sprite": "lw_lamp", "x": 1000, "y": 0 },
-    { "sprite": "l_bottle", "x": 126, "y": 300 },
-    { "sprite": "l_ball_mint", "x": 216, "y": 288 },
+    { "sprite": "l_bottle", "x": 91, "y": 300 },
+    { "sprite": "l_ball_mint", "x": 181, "y": 288 },
     { "sprite": "hamper", "x": 70, "y": 694 },
     { "sprite": "cat_basket", "x": 1168, "y": 704 }
   ],
@@ -21,9 +21,9 @@
       "voice": { "text": "Do pračky patří prací prášek! Vezmi krabici a podrž ji nad šuplíkem pračky, ať se nasype." },
       "ms": 2500,
       "spots": [
-        { "id": "drawer", "sprite": "washer_drawer", "x": 164, "y": 389, "w": 100, "h": 80, "fill": "fade", "done": "washer_drawer_full", "close": true }
+        { "id": "drawer", "sprite": "washer_drawer", "x": 129, "y": 389, "w": 100, "h": 80, "fill": "fade", "done": "washer_drawer_full", "close": true }
       ],
-      "tool": { "sprite": "detergent", "x": 300, "y": 201, "origin": [0.3, 0.05] },
+      "tool": { "sprite": "detergent", "x": 265, "y": 201, "origin": [0.3, 0.05] },
       "pour": "powder"
     },
     {
@@ -34,7 +34,7 @@
       "voice": { "text": "Dej špinavé prádlo z koše a ze země do pračky!" },
       "waitVoice": { "text": "Prádlo je v pračce. Ještě nasypat prací prášek a můžeme prát!" },
       "targets": [
-        { "id": "washer", "sprite": "washer", "x": 230, "y": 506, "w": 250, "h": 300, "behavior": "washer" }
+        { "id": "washer", "sprite": "washer", "x": 195, "y": 506, "w": 250, "h": 300, "behavior": "washer" }
       ],
       "items": [
         { "id": "tshirt", "sprite": "l_tshirt", "x": 50,  "y": 628, "target": "washer", "then": "line", "thenSprite": "l_tshirt_hang", "scale": 0.85, "angle": -14 },
@@ -81,7 +81,7 @@
       "object": { "sprite": "shirt_iron", "x": 655, "y": 562, "w": 230, "h": 112 },
       "tool": { "sprite": "iron", "x": 832, "y": 566, "origin": [0.45, 0.85], "stow": { "x": 672, "y": 421 } },
       "props": [
-        { "sprite": "iron_board", "x": 668, "y": 636, "depth": 1.5, "putAway": { "x": 424, "y": 392, "sprite": "iron_board_folded", "depth": 1.4, "delay": 1900 } }
+        { "sprite": "iron_board", "x": 668, "y": 636, "depth": 1.5, "putAway": { "x": 406, "y": 404, "sprite": "iron_board_folded", "depth": 1.4, "delay": 1900 } }
       ],
       "putAway": { "x": 560, "y": 402, "sprite": "shirt_folded", "depth": 2, "delay": 1100 },
       "threshold": 0.85,

@@ -18,7 +18,8 @@ export const LAUNDRY_LIFE_MS = { weather: 3200, ballsDown: 1400, spilled: 1600, 
 /** Koš na prádlo: zadní díl za prádlem, přední přes něj (prádlo z koše kouká). */
 export function addHamper(scene: Phaser.Scene): void {
   const H = LAUNDRY.hamper;
-  scene.add.image(H.x, H.y, 'hamper').setDepth(1.6);
+  // zadní díl je před pračkou i jejími otevřenými dvířky (koš stojí před pračkou)
+  scene.add.image(H.x, H.y, 'hamper').setDepth(8);
   scene.add.image(H.x, H.y, 'hamper_front').setDepth(21).setName('hamper_front');
 }
 

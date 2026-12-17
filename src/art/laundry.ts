@@ -29,11 +29,11 @@ const WOOD = '#e8b77d';
 /** Rozvržení prádelny v návrhových souřadnicích 1280×800 (středy objektů). */
 export const LAUNDRY = {
   floorSeam: 560,
-  washer: { x: 230, y: 506, w: 250, h: 300 },
+  washer: { x: 195, y: 506, w: 250, h: 300 },
   /** šuplík na prášek (vysunutý, plní se práškem) */
-  drawer: { x: 164, y: 389, w: 100, h: 80 },
-  shelf: { x: 96, y: 300, w: 270 },
-  detergent: { x: 300, y: 250 },
+  drawer: { x: 129, y: 389, w: 100, h: 80 },
+  shelf: { x: 61, y: 300, w: 270 },
+  detergent: { x: 265, y: 250 },
   /** šňůra: konce na zdi, prověšení uprostřed */
   line: { x: 975, y: 300, w: 560, h: 200, ends: 24, sag: 30 },
   linePegs: [790, 905, 1020, 1135],
@@ -41,8 +41,8 @@ export const LAUNDRY = {
   board: { x: 668, y: 566, w: 430, h: 96 },
   /** textura prkna se stojanem (úkol ji kreslí sám, po žehlení se sklapne): levý horní roh a rozměr */
   boardArt: { x: 448, y: 512, w: 440, h: 248 },
-  /** sklapnuté prkno opřené o zeď mezi pračkou a oknem (střed textury) */
-  boardFolded: { x: 424, y: 392, w: 84, h: 440 },
+  /** sklapnuté prkno opřené naplocho o zeď mezi pračkou a oknem (střed textury); na zdi je jeho obrys */
+  boardFolded: { x: 406, y: 404, w: 128, h: 420 },
   /** polička pod oknem: tam patří složená košile a žehlička (y = horní hrana desky) */
   wallShelf: { x: 616, y: 424, w: 224 },
   shirtFolded: { x: 560, y: 402, w: 100, h: 48 },
@@ -52,9 +52,9 @@ export const LAUNDRY = {
   /** kulaté okénko na zdi */
   window: { x: 560, y: 230, r: 62 },
   /** lahvička aviváže na poličce nad pračkou: levý spodní roh (kolem něj se překotí) */
-  bottle: { x: 126, y: 300, w: 44, h: 88 },
+  bottle: { x: 91, y: 300, w: 44, h: 88 },
   /** sušicí kuličky na poličce (středy) */
-  balls: [[216, 288], [230, 288], [244, 288]] as [number, number][],
+  balls: [[181, 288], [195, 288], [209, 288]] as [number, number][],
   /** světlo na stropě: kde visí (x) a jak dlouhá je šňůra */
   lamp: { x: 1000, w: 110, h: 170 },
   shirt: { x: 655, y: 562, w: 230, h: 112 },
@@ -676,53 +676,84 @@ function ironBoard(ctx: Ctx): void {
   });
 }
 
-/** Sklapnuté prkno opřené o zeď: deska na výšku, špičkou nahoru, nohy složené podél ní. */
+/** Obrys desky sklapnutého prkna (na výšku, špičkou nahoru), v souřadnicích jeho textury. */
+function foldedDeckPath(ctx: Ctx): void {
+  const { w, h } = LAUNDRY.boardFolded;
+  const l = 10;
+  const r = w - 14;
+  const bottom = h - 30;
+  ctx.beginPath();
+  ctx.moveTo((l + r) / 2, 8);
+  ctx.bezierCurveTo(r - 18, 10, r - 4, 60, r - 2, 130);
+  ctx.lineTo(r, bottom - 10);
+  ctx.quadraticCurveTo(r, bottom, r - 10, bottom);
+  ctx.lineTo(l + 10, bottom);
+  ctx.quadraticCurveTo(l, bottom, l, bottom - 10);
+  ctx.lineTo(l + 2, 130);
+  ctx.bezierCurveTo(l + 4, 60, l + 18, 10, (l + r) / 2, 8);
+  ctx.closePath();
+}
+
+/**
+ * Sklapnuté prkno opřené naplocho o zeď: je vidět celá puntíkatá deska (špička nahoru),
+ * pod ní složené nohy stojanu s nožičkami.
+ */
 function ironBoardFolded(ctx: Ctx): void {
   const { w, h } = LAUNDRY.boardFolded;
-  softShadow(ctx, w / 2, h - 8, w / 2 + 4, 7, 0.28);
-  // složené nohy stojanu (vykukují zpoza desky)
-  for (const x of [18, w - 18]) {
+  softShadow(ctx, w / 2, h - 8, w / 2 - 4, 7, 0.3);
+  const bottom = h - 30;
+  // složené nohy: vykukují pod deskou a stojí na zemi
+  for (const x of [34, w - 38]) {
     ctx.beginPath();
-    ctx.moveTo(x, 120);
-    ctx.lineTo(x, h - 10);
+    ctx.moveTo(x, bottom - 40);
+    ctx.lineTo(x, h - 12);
     outline(ctx, 12);
     ctx.beginPath();
-    ctx.moveTo(x, 120);
-    ctx.lineTo(x, h - 10);
+    ctx.moveTo(x, bottom - 40);
+    ctx.lineTo(x, h - 12);
     outline(ctx, 6, CHROME);
+    rrect(ctx, x - 12, h - 16, 24, 9, 4);
+    paint(ctx, '#8a8f9a', { line: 3 });
   }
-  const deck = () => {
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 6);
-    ctx.quadraticCurveTo(w - 12, 14, w - 12, 110);
-    ctx.lineTo(w - 12, h - 34);
-    ctx.lineTo(12, h - 34);
-    ctx.lineTo(12, 110);
-    ctx.quadraticCurveTo(12, 14, w / 2, 6);
-    ctx.closePath();
-  };
-  // hrana desky
+  // tloušťka desky (vpravo) a deska
   ctx.save();
-  ctx.translate(7, 0);
-  deck();
+  ctx.translate(6, 3);
+  foldedDeckPath(ctx);
   paint(ctx, '#7ab8d9', { line: 4.5 });
   ctx.restore();
-  deck();
-  paint(ctx, hshade(ctx, '#bfe9ff', 12, w - 12, 0.2), { line: 4.5 });
-  clipped(ctx, deck, () => {
+  foldedDeckPath(ctx);
+  paint(ctx, hshade(ctx, '#bfe9ff', 10, w - 14, 0.2), { line: 4.5 });
+  clipped(ctx, () => foldedDeckPath(ctx), () => {
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    for (let y = 24; y < h; y += 22) {
-      for (let x = 22 + ((y / 22) % 2 ? 11 : 0); x < w; x += 22) {
+    for (let y = 28; y < h; y += 22) {
+      for (let x = 18 + ((y / 22) % 2 ? 11 : 0); x < w; x += 22) {
         circle(ctx, x, y, 3.5);
         ctx.fill();
       }
     }
+    // stín ke spodku (deska je opřená o zeď)
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0.5, 'rgba(60,80,110,0)');
+    g.addColorStop(1, 'rgba(60,80,110,0.18)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
   });
-  // nožičky na zemi
-  for (const x of [18, w - 18]) {
-    rrect(ctx, x - 12, h - 16, 24, 9, 4);
-    paint(ctx, '#8a8f9a', { line: 3 });
-  }
+  shine(ctx, 22, 60, 7, 150, 0.4);
+}
+
+/** Čárkovaný obrys sklapnutého prkna na zdi: tady prkno bydlí. */
+function boardOutline(ctx: Ctx): void {
+  const F = LAUNDRY.boardFolded;
+  ctx.save();
+  ctx.translate(F.x - F.w / 2, F.y - F.h / 2);
+  foldedDeckPath(ctx);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fill();
+  ctx.setLineDash([14, 10]);
+  ctx.lineCap = 'round';
+  foldedDeckPath(ctx);
+  outline(ctx, 4, 'rgba(91,58,41,0.45)');
+  ctx.restore();
 }
 
 // ---------- koš na prádlo ----------
@@ -1094,6 +1125,7 @@ function laundry(ctx: Ctx): void {
   rrect(ctx, -10, L.floorSeam - 10, W + 20, 14, 4);
   paint(ctx, vshade(ctx, '#ffffff', L.floorSeam - 10, L.floorSeam + 4, 0.15), { line: 4 });
   tileFloor(ctx, L.floorSeam, '#e6f7f2', '#c9ece2');
+  boardOutline(ctx);
 
   // lavička na ponožky
   const N = L.bench;
