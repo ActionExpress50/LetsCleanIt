@@ -131,9 +131,9 @@ describe('herní data', () => {
     expect(wash.then!.targets[0].slots!.length).toBe(wash.items.length);
   });
 
-  it('garáž: hadice (hold s nástrojem a hadicí), auto až po opláchnutí, pumpička, nářadí, zametání', () => {
+  it('garáž: hadice (hold s nástrojem a hadicí), auto až po opláchnutí, louže, pumpička, nářadí, zametání', () => {
     const types = ROOMS.garage.tasks.map((t) => t.type);
-    expect(types).toEqual(['hold', 'scrub', 'hold', 'sort', 'cover']);
+    expect(types).toEqual(['hold', 'scrub', 'cover', 'hold', 'sort', 'cover']);
     const car = ROOMS.garage.tasks.find((t) => t.id === 'car')!;
     expect(car.after).toEqual(['rinse']);
     const rinse = ROOMS.garage.tasks.find((t) => t.id === 'rinse')!;
@@ -145,6 +145,17 @@ describe('herní data', () => {
     const broken = structuredClone(ROOMS.laundry) as RoomDef;
     broken.tasks.find((t) => t.id === 'wash')!.finishAfter = ['soap'];
     expect(validateRoom(broken).some((e) => e.includes('finishAfter míří na soap'))).toBe(true);
+  });
+
+  it('validátor odhalí hadičku bez ventilku a louže po neexistujícím úkolu', () => {
+    const broken = structuredClone(ROOMS.garage) as RoomDef;
+    const pump = broken.tasks.find((t) => t.id === 'pump')!;
+    if (pump.type === 'hold') delete pump.spots[1].valve;
+    const puddles = broken.tasks.find((t) => t.id === 'puddles')!;
+    if (puddles.type === 'cover') puddles.appearAfter = 'shower';
+    const errors = validateRoom(broken);
+    expect(errors.some((e) => e.includes('ventilek'))).toBe(true);
+    expect(errors.some((e) => e.includes('appearAfter míří na shower'))).toBe(true);
   });
 
   it('validátor odhalí hadici bez nástroje', () => {

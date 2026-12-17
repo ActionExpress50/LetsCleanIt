@@ -25,6 +25,21 @@ async function rinseCar(page: Page): Promise<void> {
   await expect.poll(async () => (await roomInfo(page)).tasks.rinse.done).toBe(true);
 }
 
+/** Pumpičkou nafoukne kolo s hadičkou, přendá hadičku na druhé kolo a nafoukne i to. */
+async function pumpBike(page: Page): Promise<void> {
+  const pump = (await roomInfo(page)).tasks.pump;
+  await hold(page, pump.control, pump.ms + 600);
+  let now = (await roomInfo(page)).tasks.pump;
+  expect(now.spots.filter((s: HoldSpot) => s.done).length).toBe(1);
+  expect(now.done).toBe(false);
+  const next = now.spots.find((s: HoldSpot & { valve: Pt }) => !s.done) as HoldSpot & { valve: Pt };
+  await drag(page, now.clip, next.valve);
+  now = (await roomInfo(page)).tasks.pump;
+  expect(now.clip.on).toBe(next.id);
+  await hold(page, pump.control, pump.ms + 600);
+  await expect.poll(async () => (await roomInfo(page)).tasks.pump.done).toBe(true);
+}
+
 /** Podrží prst na místě `ms` milisekund. */
 async function hold(page: Page, at: Pt, ms: number): Promise<void> {
   const p = await toPage(page, at);
@@ -40,7 +55,7 @@ test('celou garáž jde dohrát jen dotykem a odemkne zahradu', async ({ page })
   await page.goto(GARAGE);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   let info = await roomInfo(page);
-  expect(Object.keys(info.tasks)).toEqual(['rinse', 'car', 'pump', 'tools', 'sweep']);
+  expect(Object.keys(info.tasks)).toEqual(['rinse', 'car', 'puddles', 'pump', 'tools', 'sweep']);
 
   // 1) hadicí opláchnout bláto
   await rinseCar(page);
@@ -51,10 +66,14 @@ test('celou garáž jde dohrát jen dotykem a odemkne zahradu', async ({ page })
     await scrubWith(page, car.tool, { x: car.x, y: car.y }, car.w * 0.8, car.h * 0.55);
   }
 
-  // 3) pumpičkou nafouknout kolo
-  const pump = info.tasks.pump;
-  await hold(page, pump.control, pump.ms + 600);
-  await expect.poll(async () => (await roomInfo(page)).tasks.pump.done).toBe(true);
+  // 3) hadrem vytřít louže, které po opláchnutí natekly na zem
+  const puddles = info.tasks.puddles;
+  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.puddles.done; i++) {
+    await scrubWith(page, puddles.tool, { x: puddles.x, y: puddles.y }, puddles.w * 0.9, puddles.h * 0.85, 18);
+  }
+
+  // 4) pumpičkou nafouknout jedno kolo, přendat hadičku a nafouknout druhé
+  await pumpBike(page);
 
   // 4) nářadí na desku podle obrysů
   const tools = info.tasks.tools;
@@ -62,12 +81,12 @@ test('celou garáž jde dohrát jen dotykem a odemkne zahradu', async ({ page })
 
   // 5) koštětem zamést
   const sweep = info.tasks.sweep;
-  for (let i = 0; i < 5 && !(await roomInfo(page)).tasks.sweep.done; i++) {
-    await scrubWith(page, sweep.tool, { x: sweep.x, y: sweep.y }, sweep.w * 0.86, sweep.h * 0.8, 24);
+  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.sweep.done; i++) {
+    await scrubWith(page, sweep.tool, { x: sweep.x, y: sweep.y }, sweep.w * 0.86, sweep.h * 0.8, 28);
   }
 
   info = await roomInfo(page);
-  for (const id of ['rinse', 'car', 'pump', 'tools', 'sweep']) expect(info.tasks[id].done).toBe(true);
+  for (const id of ['rinse', 'car', 'puddles', 'pump', 'tools', 'sweep']) expect(info.tasks[id].done).toBe(true);
   await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
 
   await page.reload();
@@ -82,12 +101,35 @@ test('zablácené auto se houbičkou drhnout nedá, nejdřív hadice', async ({ 
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   const info = await roomInfo(page);
   expect(info.tasks.car.blocked).toBe(true);
+  expect(info.tasks.puddles.blocked).toBe(true);
   expect(info.tasks.sweep.blocked).toBe(true);
+  // louže ještě nejsou vidět, objeví se až s vodou z hadice
+  const puddleAlpha = () =>
+    page.evaluate(() => {
+      const scene = window.__pomocnicek!.game.scene.getScene('Room');
+      const rt = scene.children.list.find((o: any) => o.type === 'RenderTexture' && o.width === 540) as any;
+      return rt.alpha;
+    });
+  expect(await puddleAlpha()).toBe(0);
   const car = info.tasks.car;
   await scrubWith(page, car.tool, { x: car.x, y: car.y }, car.w * 0.8, car.h * 0.55);
   expect((await roomInfo(page)).tasks.car.ratio).toBe(0);
   await rinseCar(page);
   expect((await roomInfo(page)).tasks.car.blocked).toBe(false);
+  expect((await roomInfo(page)).tasks.puddles.blocked).toBe(false);
+  await expect.poll(puddleAlpha).toBe(1);
+});
+
+test('pumpička nafukuje jen kolo, na kterém je hadička', async ({ page }) => {
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const pump = (await roomInfo(page)).tasks.pump;
+  expect(pump.clip.on).toBe(pump.spots[0].id);
+  await hold(page, pump.control, 1500);
+  const now = (await roomInfo(page)).tasks.pump;
+  expect(now.spots[0].progress).toBeGreaterThan(0.2);
+  expect(now.spots[1].progress).toBe(0);
+  await pumpBike(page);
 });
 
 test('kladivo patří jen do obrysu kladiva', async ({ page }) => {

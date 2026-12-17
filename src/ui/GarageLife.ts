@@ -8,7 +8,7 @@ import { sparkleBurst } from './effects';
  * Živé věci v garáži, na ťuknutí:
  *  - vrata se vytáhnou nahoru, venku přeletí ptáček, pak vrata zase sjedou dolů,
  *  - umyté auto zatroubí a blikne světly (zablácené ne, to se myje),
- *  - zvonek na kole zazvoní,
+ *  - zvonek na kole zazvoní (rám kola je tady taky, ať je nad prachem na podlaze),
  *  - z krabice v rohu vykoukne myška, mrkne a zase se schová.
  * Rádio je zvlášť (`Radio`). Každý efekt se sám vrátí, ať jde pustit znovu.
  */
@@ -171,10 +171,13 @@ export class BikeBell {
 
   constructor(private readonly scene: Phaser.Scene) {
     const B = GARAGE.bell;
-    this.bell = scene.add.image(B.x, B.y + 16, 'g_bell').setOrigin(0.5, 0.85).setDepth(3);
+    // rám kola je nad prachem na podlaze (zametá se i pod kolem), zvonek na řídítkách
+    const T = GARAGE.bikeTex;
+    scene.add.image(T.x, T.y, 'g_bike').setOrigin(0, 0).setDepth(3.5);
+    this.bell = scene.add.image(B.x, B.y + 16, 'g_bell').setOrigin(0.5, 0.85).setDepth(3.6);
     scene.add
       .zone(B.x, B.y, 76, 70)
-      .setDepth(3.1)
+      .setDepth(3.7)
       .setInteractive({ useHandCursor: true })
       .setName('bike_bell')
       .on('pointerdown', () => this.ring());

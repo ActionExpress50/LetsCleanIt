@@ -173,6 +173,16 @@ export function validateRoom(room: RoomDef): string[] {
         if (!task.tool) errors.push(`${where(task)}: hadice potřebuje nástroj (tool)`);
         inside(task.hose.x, task.hose.y, 'naviják hadice');
       }
+      if (task.hoseSwitch) {
+        if (!task.control) errors.push(`${where(task)}: hadička (hoseSwitch) potřebuje ovládání (control)`);
+        if (task.spots.some((s) => !s.valve)) errors.push(`${where(task)}: hadička (hoseSwitch) potřebuje ventilek (valve) u každého místa`);
+        inside(task.hoseSwitch.x, task.hoseSwitch.y, 'hadička pumpičky');
+      }
+      if (task.pour === 'spray' && !task.tool) errors.push(`${where(task)}: stříkání (pour spray) potřebuje nástroj (tool)`);
+    }
+    if (task.type === 'cover' && task.appearAfter) {
+      const a = task.appearAfter;
+      if (a === task.id || !room.tasks.some((t) => t.id === a)) errors.push(`${where(task)}: appearAfter míří na ${a}, který v místnosti není`);
     }
   }
   return errors;

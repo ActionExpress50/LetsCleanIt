@@ -175,6 +175,11 @@ export interface ToolDef extends Placed {
    */
   turnSprite?: string;
   /**
+   * Zametá (koště): při tahu se nakloní jako při opravdovém zametání, štětiny vedou
+   * a násada se táhne za nimi. Origin má být dole (štětiny).
+   */
+  sweep?: boolean;
+  /**
    * Kam se nástroj po splnění úkolu uklidí (místo, kam patří). Bez toho se vrátí, odkud vzal.
    * Když ho dítě zrovna drží, vyklouzne z ruky a jde tam sám.
    */
@@ -250,9 +255,15 @@ export interface CoverTaskDef extends TaskBase {
   passes?: number;
   /**
    * Čím se pracuje: `vacuum` (výchozí: vrčí a práší se), `iron` (žehlička syčí a páří),
-   * `broom` (koště šustí a práší), `rake` (hrábě šustí). Mění jen zvuk a obláčky.
+   * `broom` (koště šustí a práší, drobky odletí ve směru tahu), `rake` (hrábě šustí),
+   * `mop` (hadr vytírá vodu: čvachtá a bublinky). Mění jen zvuk a obláčky.
    */
-  style?: 'vacuum' | 'iron' | 'broom' | 'rake';
+  style?: 'vacuum' | 'iron' | 'broom' | 'rake' | 'mop';
+  /**
+   * Špína se objeví až po jiném úkolu (louže na zemi až po opláchnutí auta hadicí).
+   * Do té doby je vrstva neviditelná; obvykle se dává i do `after`.
+   */
+  appearAfter?: string;
   /** Textura drobků (`crumbs` = drobky a prach, `leaves` = listí); výchozí `crumbs`. */
   crumbSprite?: string;
   /**
@@ -349,6 +360,8 @@ export interface HoldSpot extends Placed {
   depth?: number;
   /** po naplnění se místo zavře a zmizí (šuplík na prášek zajede do pračky) */
   close?: boolean;
+  /** ventilek (kam se nasadí hadička pumpičky, viz `HoldTaskDef.hoseSwitch`), posun od středu */
+  valve?: { dx: number; dy: number };
 }
 
 /**
@@ -383,9 +396,16 @@ export interface HoldTaskDef extends TaskBase {
   stream?: Placed;
   /**
    * co z nástroje padá: `water` (výchozí, bublinky a kapky), `powder` (prášek na praní)
-   * nebo `gel` (modrý čisticí gel do záchodu)
+   * `gel` (modrý čisticí gel do záchodu) nebo `spray` (hadice: z hubice stříká proud vody,
+   * dokud ji dítě drží)
    */
-  pour?: 'water' | 'powder' | 'gel';
+  pour?: 'water' | 'powder' | 'gel' | 'spray';
+  /**
+   * Hadička od ovládání (pumpičky) se nasazuje na jedno místo po druhém (ventilek kola, `valve`).
+   * Ovládání plní jen místo, kde je hadička; když je hotové, dítě hadičku přetáhne na další.
+   * `x`, `y` = kde hadička vychází z pumpičky, `sprite` = koncovka hadičky.
+   */
+  hoseSwitch?: { x: number; y: number; sprite: string };
   /**
    * Nástroj je na hadici: vede z navijáku (`x`, `y`) k přípojce na nástroji, která leží
    * `dx`, `dy` px od bodu nástroje (`origin`, ústí hubice) v nenatočeném obrázku.

@@ -432,10 +432,26 @@ describe('grafika', () => {
     expect(rinse.hose!.x).toBe(G.reel.x);
     expect(Math.abs(rinse.hose!.y - (G.reel.y + G.reel.r))).toBeLessThanOrEqual(2);
     // pneumatiky na kolech, pumpička i s pístem
-    pump.spots.forEach((s, i) => {
-      expect([s.x, s.y]).toEqual([G.wheels[i].x, G.wheels[i].y]);
+    // první se nafukuje zadní kolo (u pumpičky), pak se hadička přendá na přední
+    expect(pump.spots.map((s) => s.x)).toEqual([G.wheels[1].x, G.wheels[0].x]);
+    pump.spots.forEach((s) => {
+      expect(G.wheels.some((w) => w.x === s.x && w.y === s.y)).toBe(true);
       expect(ART[s.sprite].w).toBe(2 * G.wheelR + 28);
+      expect(s.valve).toEqual(G.valve);
+      expect(Math.hypot(G.valve.dx, G.valve.dy)).toBeLessThan(G.wheelR);
     });
+    expect([pump.hoseSwitch!.x, pump.hoseSwitch!.y]).toEqual([G.pumpOutlet.x, G.pumpOutlet.y]);
+    expect(ART[pump.hoseSwitch!.sprite]).toBeDefined();
+    // louže před autem se objeví po opláchnutí, vytírá se hadrem z kbelíku
+    const puddles = byId('puddles');
+    if (puddles.type !== 'cover') throw new Error('louže mají být cover');
+    expect(at(puddles.object)).toEqual(at(G.puddles));
+    expect(puddles.appearAfter).toBe('rinse');
+    expect(puddles.after).toContain('rinse');
+    expect(Math.abs(puddles.tool.x - G.bucket.x)).toBeLessThan(60);
+    // prach přes půlku podlahy: rám kola je nad ním
+    expect(G.mess.w * G.mess.h).toBeGreaterThan(3 * 440 * 116);
+    expect(sweep.tool.sweep).toBe(true);
     expect(at(pump.control!)).toEqual(at(G.pump));
     expect([ART.pump_handle.w, ART.pump_handle.h]).toEqual([G.pump.w, G.pump.h]);
     // obrysy na desce, nářadí se do nich vejde přesně
@@ -462,7 +478,7 @@ describe('grafika', () => {
     expect(G.broomHook.y).toBeLessThan(G.floorSeam);
     const deco = (k: string) => room.decor.find((d) => d.sprite === k)!;
     expect([deco('g_bucket').x, deco('g_bucket').y]).toEqual([G.bucket.x, G.bucket.y]);
-    expect(car.tool!.x).toBe(G.bucket.x);
+    expect(Math.abs(car.tool!.x - G.bucket.x)).toBeLessThan(60);
     expect(car.tool!.y).toBeLessThan(G.bucket.y);
     // živé věci: vrata, světla auta, zvonek, krabice s myškou
     expect([deco('g_box').x, deco('g_box').y]).toEqual([G.box.x, G.box.y]);

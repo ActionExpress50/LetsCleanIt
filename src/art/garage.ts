@@ -54,7 +54,16 @@ export const GARAGE = {
   /** obrysy nářadí na desce (střed obrysu) */
   outlines: { hammer: 870, screwdriver: 960, wrench: 1050, pliers: 1145 } as Record<string, number>,
   outlineY: 262,
-  mess: { x: 950, y: 728, w: 440, h: 116 },
+  /** prach a piliny po půlce podlahy (vpravo, i pod kolem): koštětem zamést */
+  mess: { x: 985, y: 640, w: 570, h: 316 },
+  /** louže vody před autem (po opláchnutí hadicí): vytřít hadrem */
+  puddles: { x: 430, y: 738, w: 540, h: 112 },
+  /** kde hadička vychází z pumpičky (vlevo dole na podstavci) */
+  pumpOutlet: { x: 1112, y: 646 },
+  /** ventilek na ráfku kola (posun od středu kola) */
+  valve: { dx: 30, dy: 34 },
+  /** rám kola je samostatný obrázek (nad prachem na podlaze): levý horní roh a rozměr */
+  bikeTex: { x: 730, y: 436, w: 300, h: 200 },
   broom: { x: 1240, y: 772 },
   /** háček na zdi s obrysem koštěte: sem koště po zametení pověsíme (spodek štětin) */
   broomHook: { x: 1246, y: 452 },
@@ -589,24 +598,39 @@ function broomPlace(ctx: Ctx, x: number, y: number): void {
   paint(ctx, STEEL, { line: 3 });
 }
 
-/** Nepořádek na podlaze: piliny, prach a stopy od bot (koštětem zamést). */
+/** Nepořádek na podlaze: prach, piliny a stopy od bot přes půlku garáže (koštětem zamést). */
 function messDirt(ctx: Ctx): void {
   const { w, h } = GARAGE.mess;
-  clipped(ctx, () => ellipse(ctx, w / 2, h / 2, w / 2 - 2, h / 2 - 2), () => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(150,120,90,0.5)');
-    g.addColorStop(1, 'rgba(150,120,90,0.25)');
+  const shape = () => {
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale((w / 2 - 6) / 100, (h / 2 - 6) / 100);
+    blob(ctx, 0, 0, 100, rand(99), 16, 0.12);
+    ctx.restore();
+  };
+  clipped(ctx, shape, () => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(150,120,90,0.4)');
+    g.addColorStop(0.75, 'rgba(150,120,90,0.28)');
+    g.addColorStop(1, 'rgba(150,120,90,0.08)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     const r = rand(321);
-    for (let i = 0; i < 70; i++) {
+    // prachové šmouhy
+    for (let i = 0; i < 18; i++) {
+      ellipse(ctx, r() * w, r() * h, 30 + r() * 40, 10 + r() * 12);
+      ctx.fillStyle = 'rgba(120,95,70,0.14)';
+      ctx.fill();
+    }
+    // piliny a kamínky
+    for (let i = 0; i < 260; i++) {
       ellipse(ctx, r() * w, r() * h, 3 + r() * 5, 1.5 + r() * 2);
       ctx.fillStyle = r() < 0.5 ? 'rgba(232,183,125,0.95)' : 'rgba(120,90,60,0.7)';
       ctx.fill();
     }
     // stopy od bot
-    for (const [x, y] of [[120, 40], [170, 70], [300, 36], [350, 66]] as const) {
-      ellipse(ctx, x, y, 12, 7);
+    for (const [x, y] of [[110, 230], [160, 260], [230, 220], [280, 250], [380, 120], [420, 150], [470, 110]] as const) {
+      ellipse(ctx, x, y, 13, 7);
       ctx.fillStyle = 'rgba(90,65,45,0.45)';
       ctx.fill();
     }
@@ -852,6 +876,127 @@ function shelf(ctx: Ctx): void {
   }
 }
 
+/** Rám kola jako samostatný obrázek (textura `bikeTex`). */
+function bike(ctx: Ctx): void {
+  const T = GARAGE.bikeTex;
+  ctx.translate(-T.x, -T.y);
+  bikeFrame(ctx);
+}
+
+/** Hadr na vytírání: modrá utěrka s bílým proužkem, přehnutá (visí přes okraj kbelíku). */
+function rag(ctx: Ctx): void {
+  const C = '#6fb7ff';
+  ctx.beginPath();
+  ctx.moveTo(10, 14);
+  ctx.quadraticCurveTo(40, 6, 70, 12);
+  ctx.lineTo(66, 46);
+  // zvlněný spodní kraj
+  ctx.quadraticCurveTo(60, 58, 52, 50);
+  ctx.quadraticCurveTo(44, 60, 36, 52);
+  ctx.quadraticCurveTo(26, 62, 18, 52);
+  ctx.quadraticCurveTo(10, 58, 8, 46);
+  ctx.closePath();
+  paint(ctx, vshade(ctx, C, 8, 58, 0.25), { line: 4 });
+  // proužek a přehyb
+  ctx.beginPath();
+  ctx.moveTo(9, 36);
+  ctx.quadraticCurveTo(38, 30, 67, 36);
+  outline(ctx, 5, '#ffffff');
+  ctx.beginPath();
+  ctx.moveTo(12, 20);
+  ctx.quadraticCurveTo(40, 14, 68, 20);
+  outline(ctx, 3, darken(C, 0.25));
+  ctx.beginPath();
+  ctx.moveTo(30, 24);
+  ctx.lineTo(28, 48);
+  outline(ctx, 2, darken(C, 0.2));
+}
+
+/** Louže vody na podlaze (hadrem vytřít): velká louže a pár menších kolem. */
+function puddles(ctx: Ctx): void {
+  const { w, h } = GARAGE.puddles;
+  const pools: [number, number, number, number][] = [
+    [w * 0.3, h * 0.5, 150, 40],
+    [w * 0.66, h * 0.52, 130, 38],
+    [w * 0.5, h * 0.42, 110, 30],
+    [w * 0.14, h * 0.62, 50, 18],
+    [w * 0.88, h * 0.4, 46, 16],
+  ];
+  const r = rand(4242);
+  for (const [cx, cy, rx, ry] of pools) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(rx / 40, ry / 40);
+    blob(ctx, 0, 0, 40, r, 11, 0.3);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(120,190,240,0.6)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(80,150,210,0.7)';
+    ctx.stroke();
+  }
+  // odlesky
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  for (const [cx, cy, rx, ry] of pools) {
+    ellipse(ctx, cx - rx * 0.35, cy - ry * 0.3, rx * 0.22, ry * 0.14);
+    ctx.fill();
+  }
+}
+
+/** Ikona úkolu: kbelík s hadrem. */
+function puddleIcon(ctx: Ctx): void {
+  ctx.save();
+  ctx.translate(4, 4);
+  ctx.scale(0.85, 0.85);
+  bucket(ctx);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(36, 6);
+  ctx.scale(0.7, 0.7);
+  rag(ctx);
+  ctx.restore();
+}
+
+/** Koncovka hadičky pumpičky (nasazuje se na ventilek). */
+function hoseClip(ctx: Ctx): void {
+  rrect(ctx, 6, 8, 24, 16, 6);
+  paint(ctx, vshade(ctx, '#3d4450', 8, 24, 0.3), { line: 3 });
+  rrect(ctx, 26, 11, 10, 10, 3);
+  paint(ctx, vshade(ctx, YELLOW, 11, 21, 0.3), { line: 2.5 });
+  shine(ctx, 10, 11, 14, 3, 0.5);
+}
+
+/** Proud vody z hadice: od ústí (vpravo) se rozšiřuje doleva a trochu klesá, s bílými proužky. */
+function waterJet(ctx: Ctx): void {
+  const w = 200;
+  const path = (k: number) => {
+    ctx.beginPath();
+    ctx.moveTo(w - 2, 18 - 5 * k);
+    ctx.quadraticCurveTo(w * 0.45, 12 - 7 * k, 6, 26 - 13 * k);
+    ctx.quadraticCurveTo(2, 28, 6, 26 + 13 * k);
+    ctx.quadraticCurveTo(w * 0.45, 26 + 9 * k, w - 2, 18 + 5 * k);
+    ctx.closePath();
+  };
+  path(1);
+  ctx.fillStyle = 'rgba(120,195,255,0.75)';
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(70,150,220,0.8)';
+  ctx.stroke();
+  path(0.45);
+  ctx.fillStyle = 'rgba(220,240,255,0.85)';
+  ctx.fill();
+  // kapičky odlétající z kraje proudu
+  const r = rand(17);
+  for (let i = 0; i < 9; i++) {
+    const x = 10 + r() * (w - 60);
+    const y = 26 + (r() < 0.5 ? -1 : 1) * (12 + r() * 6);
+    circle(ctx, x, y, 2 + r() * 2);
+    ctx.fillStyle = 'rgba(120,195,255,0.9)';
+    ctx.fill();
+  }
+}
+
 // ---------- pozadí ----------
 
 function garage(ctx: Ctx): void {
@@ -908,20 +1053,6 @@ function garage(ctx: Ctx): void {
     ctx.fill();
   }
 
-  // rám kola (kola jsou samostatně – nafukují se)
-  bikeFrame(ctx);
-  // hadička od pumpičky k zadnímu kolu
-  const P = G.pump;
-  const [, back] = G.wheels;
-  ctx.beginPath();
-  ctx.moveTo(P.x - 10, P.y + P.h / 2 - 30);
-  ctx.quadraticCurveTo(P.x - 60, P.y + 90, back.x + 30, back.y + 30);
-  outline(ctx, 9);
-  ctx.beginPath();
-  ctx.moveTo(P.x - 10, P.y + P.h / 2 - 30);
-  ctx.quadraticCurveTo(P.x - 60, P.y + 90, back.x + 30, back.y + 30);
-  outline(ctx, 4, '#3d4450');
-
   const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.45, W / 2, H * 0.45, W * 0.75);
   v.addColorStop(0, 'rgba(40,50,70,0)');
   v.addColorStop(1, 'rgba(40,50,70,0.18)');
@@ -967,6 +1098,13 @@ export const GARAGE_ART: Record<string, ArtDef> = {
   garage_mess_dirt: { w: GARAGE.mess.w, h: GARAGE.mess.h, draw: messDirt },
   radio: { w: 150, h: 104, draw: radio },
   music_note: { w: 44, h: 52, draw: musicNote },
+  g_bike: { w: GARAGE.bikeTex.w, h: GARAGE.bikeTex.h, draw: bike },
+  g_rag: { w: 78, h: 66, draw: rag },
+  g_puddles: { w: GARAGE.puddles.w, h: GARAGE.puddles.h, draw: () => {} },
+  g_puddles_dirt: { w: GARAGE.puddles.w, h: GARAGE.puddles.h, draw: puddles },
+  puddle_icon: { w: 110, h: 110, draw: puddleIcon },
+  g_hose_clip: { w: 40, h: 32, draw: hoseClip },
+  water_jet: { w: 200, h: 48, draw: waterJet },
   g_shelf: { w: GARAGE.shelf.x + GARAGE.shelf.w + 10, h: 100, draw: shelf },
   garage_door: { w: GARAGE.door.w, h: GARAGE.door.h, draw: door },
   g_bucket: { w: 120, h: 112, draw: bucket },

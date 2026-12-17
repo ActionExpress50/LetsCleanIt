@@ -5,7 +5,7 @@ import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
 import { WipeStroke } from './wipe';
-import { dustPuff, puff, sparkleBurst } from '../ui/effects';
+import { bubbles, dustPuff, puff, sparkleBurst } from '../ui/effects';
 
 /**
  * `cover`: přejeď nástrojem celou plochu (vysát koberec). Přes objekt leží vrstva
@@ -30,6 +30,10 @@ export class CoverTask extends Task<CoverTaskDef> {
   private crumbs: Phaser.GameObjects.Image[] = [];
   /** věci pod objektem (žehlicí prkno), které se po splnění uklidí */
   private props: Phaser.GameObjects.Image[] = [];
+  /** špína ještě není vidět (`appearAfter`: louže až po opláchnutí auta) */
+  private hidden = false;
+  /** kde byl nástroj naposledy (koště: kam letí smetené drobky) */
+  private prevX = 0;
 
   private get radius(): number {
     return this.def.brushRadius ?? 48;
@@ -82,17 +86,41 @@ export class CoverTask extends Task<CoverTaskDef> {
       4,
     );
 
+    if (this.def.appearAfter) this.hideUntil(this.def.appearAfter);
+
     // prstem na koberec: nic se nevysaje, vysavač poskočí ("vezmi mě")
     this.dirt.setInteractive();
     this.dirt.on('pointerdown', () => {
-      if (this.done || this.tool.inHand) return;
+      if (this.done || this.hidden || this.tool.inHand) return;
       this.events.onActivity();
       this.tool.nudge();
     });
   }
 
+  /** Špína je neviditelná, dokud není hotový úkol `id` (pak se objeví: voda steče na zem). */
+  private hideUntil(id: string): void {
+    const { scene } = this;
+    this.hidden = true;
+    const layers = [this.dirt, ...this.crumbs];
+    for (const l of layers) l.setAlpha(0);
+    const onDone = (doneId: string, quiet: boolean) => {
+      if (doneId !== id) return;
+      scene.events.off('task-done', onDone);
+      this.hidden = false;
+      if (this.done) return;
+      if (quiet) {
+        for (const l of layers) l.setAlpha(1);
+        return;
+      }
+      sfx.pour();
+      scene.tweens.add({ targets: layers, alpha: 1, duration: 900, ease: 'Sine.easeOut' });
+    };
+    scene.events.on('task-done', onDone);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('task-done', onDone));
+  }
+
   private cleanAt(x: number, y: number): void {
-    if (this.done) return;
+    if (this.done || this.hidden) return;
     const { w, h } = this.def.object;
     const r = this.radius;
     const near = x - this.dirt.x >= -r && y - this.dirt.y >= -r && x - this.dirt.x <= w + r && y - this.dirt.y <= h + r;
@@ -115,15 +143,20 @@ export class CoverTask extends Task<CoverTaskDef> {
       if (style === 'iron') {
         sfx.hiss();
         if (this.rng() < 0.6) puff(this.scene, x, y - 30);
+      } else if (style === 'mop') {
+        sfx.scrub();
+        if (this.rng() < 0.6) bubbles(this.scene, x, y - 6, 2, this.radius * 0.5);
       } else if (style === 'vacuum') {
         sfx.vacuum();
         if (this.rng() < 0.5) dustPuff(this.scene, x, y - 10, 1, this.radius * 0.6);
       } else {
         sfx.sweep();
-        if (style === 'broom' && this.rng() < 0.5) dustPuff(this.scene, x, y - 4, 1, this.radius * 0.6);
+        // koště: prach se zvedá za štětinami
+        if (style === 'broom') dustPuff(this.scene, x - Math.sign(x - this.prevX) * 24, y - 4, this.rng() < 0.5 ? 2 : 1, this.radius * 0.5);
       }
       if (this.rng() < 0.2) sparkleBurst(this.scene, x, y, 2, 'white');
     }
+    this.prevX = x;
     if (ratio >= this.def.threshold && this.crumbs.length === 0) this.finish();
   }
 
@@ -134,6 +167,37 @@ export class CoverTask extends Task<CoverTaskDef> {
       if (Math.abs(c.x - x) > reach || Math.abs(c.y - y) > reach * 0.75) continue;
       this.crumbs.splice(this.crumbs.indexOf(c), 1);
       sfx.pick();
+      if (this.def.style === 'broom') {
+        // koště drobky nenasaje, ale smete: odletí ve směru tahu, poskočí a zmizí v prachu
+        const dir = Math.sign(x - this.prevX) || 1;
+        const tx = c.x + dir * (60 + this.rng() * 40);
+        this.scene.tweens.add({
+          targets: c,
+          x: tx,
+          angle: c.angle + dir * 200,
+          duration: 420,
+          ease: 'Quad.easeOut',
+        });
+        this.scene.tweens.add({
+          targets: c,
+          y: c.y - 16,
+          duration: 210,
+          yoyo: true,
+          ease: 'Sine.easeOut',
+        });
+        this.scene.tweens.add({
+          targets: c,
+          alpha: 0,
+          scale: c.scale * 0.6,
+          delay: 260,
+          duration: 200,
+          onComplete: () => {
+            dustPuff(this.scene, tx, c.y, 1, 10);
+            c.destroy();
+          },
+        });
+        continue;
+      }
       this.scene.tweens.add({
         targets: c,
         x,
@@ -150,6 +214,7 @@ export class CoverTask extends Task<CoverTaskDef> {
   private finish(quiet = false): void {
     if (this.done) return;
     this.dirt.disableInteractive();
+    this.scene.tweens.killTweensOf([this.dirt, ...this.crumbs]);
     // nástroj s `stow` (vysavač) dojede na své místo (do nabíječky)
     const toolMs = this.tool.finish();
     if (this.def.tool.stow) this.finishMs = Math.max(this.finishMs, toolMs);

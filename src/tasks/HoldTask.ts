@@ -44,6 +44,15 @@ export class HoldTask extends Task<HoldTaskDef> {
   private lastFx = 0;
   /** hadice od navijáku k hubici */
   private hose: Phaser.GameObjects.Graphics | null = null;
+  /** proud vody z hubice hadice (`pour: 'spray'`) a cákance, kam dopadá */
+  private jet: Phaser.GameObjects.Image | null = null;
+  private spray: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private lastSpray = 0;
+  /** hadička pumpičky (`hoseSwitch`): koncovka, kreslená hadička a na kterém místě je nasazená */
+  private clip: Phaser.GameObjects.Image | null = null;
+  private clipHose: Phaser.GameObjects.Graphics | null = null;
+  private connected: SpotState | null = null;
+  private clipDragging = false;
 
   create(): void {
     const { def, scene } = this;
@@ -88,6 +97,22 @@ export class HoldTask extends Task<HoldTaskDef> {
       this.hose = scene.add.graphics();
       this.drawHose();
     }
+    if (def.pour === 'spray' && this.tool) {
+      // proud je nakreslený ústím vpravo (origin), letí doleva jako hubice
+      this.jet = scene.add.image(0, 0, 'water_jet').setOrigin(1, 0.375).setDepth(99).setVisible(false);
+      this.spray = scene.add
+        .particles(0, 0, 'raindrop', {
+          speed: { min: 120, max: 240 },
+          angle: { min: 200, max: 340 },
+          gravityY: 700,
+          lifespan: { min: 300, max: 500 },
+          scale: { start: 0.8, end: 0.4 },
+          alpha: { start: 1, end: 0.3 },
+          emitting: false,
+        })
+        .setDepth(99);
+    }
+    if (def.hoseSwitch) this.createClip();
 
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -123,6 +148,11 @@ export class HoldTask extends Task<HoldTaskDef> {
     if (this.blocked) {
       sfx.neutral();
       for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
+      return;
+    }
+    if (this.needsSwitch()) {
+      sfx.neutral();
+      this.nudgeClip();
       return;
     }
     this.holding = true;
@@ -192,11 +222,19 @@ export class HoldTask extends Task<HoldTaskDef> {
 
   private tick(_time: number, delta: number): void {
     if (this.hose) this.drawHose();
+    if (this.clipHose) this.drawClipHose();
+    if (this.jet) {
+      if (this.tool?.inHand && !this.done) this.sprayWater();
+      else this.jet.setVisible(false);
+    }
     if (this.done) return;
     // pojistka při zrychleném čase a sekání: jeden snímek naplní nejvýš 1/10
     const step = Math.min(delta, 100) / this.def.ms;
     if (this.holding) {
-      for (const s of this.spots) if (!s.done) this.fill(s, step, s.def.x, s.def.y - s.def.h / 2);
+      for (const s of this.spots) {
+        // s hadičkou se nafukuje jen kolo, na kterém hadička je
+        if (!s.done && (!this.clip || s === this.connected)) this.fill(s, step, s.def.x, s.def.y - s.def.h / 2);
+      }
       return;
     }
     if (this.tool?.inHand && this.toolAt) {
@@ -206,6 +244,116 @@ export class HoldTask extends Task<HoldTaskDef> {
       this.tool.img.setAngle(s ? -28 : 0);
       if (s) this.fill(s, step, x, y);
     }
+  }
+
+  /** Z hubice stříká voda ve směru, kam hubice míří (ústí = bod nástroje). */
+  private sprayWater(): void {
+    const img = this.tool!.img;
+    const jet = this.jet!;
+    const now = this.scene.time.now;
+    // proud se mihotá (délka a tloušťka), ať vypadá jako tekoucí voda
+    const flick = Math.sin(now / 40) * 0.05;
+    jet
+      .setVisible(true)
+      .setPosition(img.x, img.y)
+      .setAngle(img.angle)
+      .setScale(1 + flick, 1 - flick * 2);
+    if (now - this.lastSpray < 70) return;
+    this.lastSpray = now;
+    // kde proud končí: tam cáká voda
+    const a = Phaser.Math.DegToRad(img.angle);
+    const len = jet.width * jet.scaleX * 0.92;
+    this.spray!.emitParticleAt(img.x - Math.cos(a) * len, img.y - Math.sin(a) * len, 3);
+    if (now - this.lastFx > FX_EVERY * 2) {
+      this.lastFx = now;
+      sfx.pour();
+    }
+  }
+
+  // ---------- hadička pumpičky (přendává se z kola na kolo) ----------
+
+  private valveAt(s: SpotState): { x: number; y: number } {
+    const v = s.def.valve ?? { dx: 0, dy: 0 };
+    return { x: s.def.x + v.dx, y: s.def.y + v.dy };
+  }
+
+  private createClip(): void {
+    const { scene } = this;
+    const hs = this.def.hoseSwitch!;
+    this.connected = this.spots[0];
+    const at = this.valveAt(this.connected);
+    const depth = Math.max(...this.spots.map((s) => s.img.depth)) + 0.5;
+    this.clipHose = scene.add.graphics().setDepth(depth - 0.1);
+    const clip = scene.add.image(at.x, at.y, hs.sprite).setDepth(depth).setName(hs.sprite);
+    this.clip = clip;
+    const size = Math.max(clip.width, clip.height, MIN_TOUCH + 10);
+    clip.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle((clip.width - size) / 2, (clip.height - size) / 2, size, size),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      draggable: true,
+      useHandCursor: true,
+    });
+    clip.on('dragstart', () => {
+      if (this.done) return;
+      this.clipDragging = true;
+      this.release();
+      scene.tweens.killTweensOf(clip);
+      clip.setScale(1.2);
+      sfx.pick();
+      this.events.onActivity();
+    });
+    clip.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
+      if (!this.clipDragging) return;
+      clip.setPosition(x, y);
+      this.events.onActivity();
+    });
+    clip.on('dragend', () => {
+      if (!this.clipDragging) return;
+      this.clipDragging = false;
+      clip.setScale(1);
+      // nasadí se na nejbližší ventilek (stačí trefit kolo), jinak se vrátí, odkud byla
+      const near = this.spots
+        .map((s) => ({ s, d: Phaser.Math.Distance.Between(clip.x, clip.y, this.valveAt(s).x, this.valveAt(s).y) }))
+        .filter(({ s, d }) => d < Math.max(s.def.w, s.def.h) * 0.6)
+        .sort((a, b) => a.d - b.d)[0];
+      const moved = near && near.s !== this.connected;
+      if (near) this.connected = near.s;
+      const to = this.valveAt(this.connected!);
+      scene.tweens.add({ targets: clip, x: to.x, y: to.y, duration: 200, ease: 'Back.easeOut' });
+      if (moved) {
+        sfx.lidClose();
+        sparkleBurst(scene, to.x, to.y, 6);
+      }
+      this.events.onActivity();
+    });
+  }
+
+  /** Hadička: prověšená od pumpičky ke koncovce (sleduje ji i při tažení). */
+  private drawClipHose(): void {
+    const hs = this.def.hoseSwitch!;
+    const clip = this.clip!;
+    const sag = Math.max(clip.y, hs.y) + 40 + Math.abs(clip.x - hs.x) * 0.12;
+    const curve = new Phaser.Curves.QuadraticBezier(
+      new Phaser.Math.Vector2(hs.x, hs.y),
+      new Phaser.Math.Vector2((hs.x + clip.x) / 2, sag),
+      new Phaser.Math.Vector2(clip.x, clip.y),
+    );
+    const pts = curve.getPoints(24);
+    this.clipHose!.clear();
+    this.clipHose!.lineStyle(10, 0x5b3a29, 1).strokePoints(pts);
+    this.clipHose!.lineStyle(5, 0x3d4450, 1).strokePoints(pts);
+  }
+
+  /** Kolo s hadičkou je nafouknuté a jiné ještě ne: koncovka poskočí ("přendej mě"). */
+  private nudgeClip(): void {
+    const clip = this.clip;
+    if (!clip || this.clipDragging || this.scene.tweens.isTweening(clip)) return;
+    const at = this.valveAt(this.connected!);
+    this.scene.tweens.add({ targets: clip, y: at.y - 16, duration: 150, yoyo: true, repeat: 2, ease: 'Sine.easeOut' });
+  }
+
+  private needsSwitch(): boolean {
+    return !!this.clip && !!this.connected?.done && this.spots.some((s) => !s.done);
   }
 
   /** Je bod nástroje nad místem (kytkou)? Kousek kolem se počítá taky. */
@@ -286,6 +434,11 @@ export class HoldTask extends Task<HoldTaskDef> {
     }
     if (s.def.close) this.closeSpot(s, quiet);
     if (this.spots.every((q) => q.done)) this.finish(quiet);
+    else if (!quiet && this.needsSwitch()) {
+      // první kolo je nafouknuté: pumpička se zastaví a hadička ukáže, že se má přendat
+      this.release();
+      this.scene.time.delayedCall(500, () => this.nudgeClip());
+    }
   }
 
   /** Šuplík s práškem zajede do pračky (pračka má zavřený šuplík nakreslený). */
@@ -323,6 +476,8 @@ export class HoldTask extends Task<HoldTaskDef> {
     }
     this.tool?.finish();
     if (quiet) this.tool?.img.setAngle(0);
+    this.clip?.disableInteractive();
+    this.jet?.setVisible(false);
     this.complete();
   }
 
@@ -334,6 +489,10 @@ export class HoldTask extends Task<HoldTaskDef> {
 
   getHint(): Hint | null {
     if (this.done) return null;
+    if (this.needsSwitch()) {
+      const next = this.spots.find((s) => !s.done)!;
+      return { from: { x: this.clip!.x, y: this.clip!.y }, to: this.valveAt(next), target: this.clip! };
+    }
     if (this.control) return { from: { x: this.def.control!.x, y: this.def.control!.y }, target: this.control };
     const next = this.spots.find((s) => !s.done);
     if (!next || !this.tool) return null;
@@ -356,7 +515,8 @@ export class HoldTask extends Task<HoldTaskDef> {
       ms: this.def.ms,
       control: c ? { x: c.x, y: c.y } : null,
       tool: t ? { x: t.x, y: t.y } : null,
-      spots: this.spots.map((s) => ({ id: s.def.id, x: s.def.x, y: s.def.y, w: s.def.w, h: s.def.h, progress: s.progress, done: s.done })),
+      spots: this.spots.map((s) => ({ id: s.def.id, x: s.def.x, y: s.def.y, w: s.def.w, h: s.def.h, progress: s.progress, done: s.done, valve: this.valveAt(s) })),
+      clip: this.clip ? { x: this.clip.x, y: this.clip.y, on: this.connected?.def.id ?? null } : null,
     };
   }
 }
