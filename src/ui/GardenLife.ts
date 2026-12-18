@@ -19,7 +19,7 @@ import { sparkleBurst } from './effects';
  */
 
 /** Jak dlouho efekty trvají (ms). */
-export const GARDEN_LIFE_MS = { treeBird: 2200, cloudIn: 900, rain: 2200, rainbow: 2600, hedgehog: 2400, butterfly: 4200, pony: 3200 } as const;
+export const GARDEN_LIFE_MS = { treeBird: 2600, cloudIn: 900, rain: 2200, rainbow: 2600, hedgehog: 2400, butterfly: 4200, pony: 3200 } as const;
 
 /** Slunce: ťuknutí přivolá mráček s deštěm, pak se nad plotem na chvilku ukáže duha. */
 export class SunShower {
@@ -484,9 +484,13 @@ function swayFromFoot(scene: Phaser.Scene, img: Phaser.GameObjects.Image, deg: n
   });
 }
 
+/** Ptáček v jabloni je menší než jeho kresba (vykukuje z chomáčku jako ježek z hromádky). */
+const TREE_BIRD_SCALE = 0.6;
+
 /**
- * Jabloň: na ťuknutí na korunu se v listí zašustí chomáček a vykoukne z něj ptáček, rozhlédne
- * se, zacvrliká a zase se schová. Pokaždé na jiném místě koruny.
+ * Jabloň: na ťuknutí na korunu se v listí zašustí chomáček a z jeho boku vykoukne ptáček
+ * (stejně jako ježek z hromádky listí, jen menší), zacvrliká, rozhlédne se a zase zajede zpátky.
+ * Pokaždé na jiném místě koruny, vždycky směrem ven z koruny.
  */
 export class TreeBird {
   busy = false;
@@ -495,15 +499,24 @@ export class TreeBird {
   private spot = 0;
   private readonly bird: Phaser.GameObjects.Image;
   private readonly clump: Phaser.GameObjects.Image;
-  /** místa v koruně, kde ptáček vykukuje (pata ptáčka = horní kraj chomáčku listí) */
+  private readonly mask: Phaser.GameObjects.Graphics;
+  /** místa v koruně (střed chomáčku listí) */
   static readonly SPOTS = [
-    { x: 92, y: 250 },
-    { x: 262, y: 96 },
-    { x: 300, y: 292 },
+    { x: 100, y: 250 },
+    { x: 255, y: 110 },
+    { x: 280, y: 290 },
   ] as const;
 
   constructor(private readonly scene: Phaser.Scene) {
-    this.bird = scene.add.image(0, 0, 'bird').setOrigin(0.5, 0.9).setDepth(0.62).setVisible(false).setName('tree_bird');
+    // ptáček je za chomáčkem; na straně, odkud nevykukuje, ho nic neukáže
+    this.mask = scene.make.graphics({}, false);
+    this.bird = scene.add
+      .image(0, 0, 'bird')
+      .setScale(TREE_BIRD_SCALE)
+      .setDepth(0.62)
+      .setVisible(false)
+      .setMask(this.mask.createGeometryMask())
+      .setName('tree_bird');
     this.clump = scene.add.image(0, 0, 'leaf_clump').setDepth(0.64).setVisible(false).setName('leaf_clump');
     const T = GARDEN.tree;
     scene.add
@@ -521,28 +534,34 @@ export class TreeBird {
     const { scene, bird, clump } = this;
     const at = TreeBird.SPOTS[this.spot];
     this.spot = (this.spot + 1) % TreeBird.SPOTS.length;
+    // vykukuje ven z koruny: vlevo od kmene doleva (zobáček je v kresbě vlevo), vpravo doprava
+    const side = at.x < GARDEN.tree.x ? -1 : 1;
+    const y = at.y + 2;
+    const hidden = at.x - side * 6;
+    const out = at.x + side * (clump.width / 2 + 6);
+    this.mask.clear().fillStyle(0xffffff);
+    if (side < 0) this.mask.fillRect(at.x - 200, at.y - 100, 206, 200);
+    else this.mask.fillRect(at.x - 6, at.y - 100, 206, 200);
     // chomáček listí se zašustí
     sfx.sweep();
-    clump.setVisible(true).setPosition(at.x, at.y + 12).setScale(0.2).setAngle(0);
+    clump.setVisible(true).setPosition(at.x, at.y).setScale(0.2).setAngle(0);
     scene.tweens.add({ targets: clump, scale: 1, duration: 220, ease: 'Back.easeOut' });
-    scene.tweens.add({ targets: clump, angle: { from: -6, to: 6 }, duration: 90, yoyo: true, repeat: 2, delay: 220, onComplete: () => clump.setAngle(0) });
-    // ptáček vykoukne zpoza chomáčku a rozhlédne se
-    bird.setVisible(true).setPosition(at.x, at.y + 34).setScale(0.75).setFlipX(at.x > GARDEN.tree.x);
-    scene.tweens.add({ targets: bird, y: at.y - 12, duration: 280, delay: 300, ease: 'Back.easeOut' });
-    scene.time.delayedCall(700, () => sfx.chirp());
-    scene.time.delayedCall(1000, () => bird.setFlipX(!bird.flipX));
-    scene.time.delayedCall(1350, () => {
-      bird.setFlipX(!bird.flipX);
+    scene.tweens.add({ targets: clump, scaleX: 1.06, scaleY: 0.94, duration: 90, yoyo: true, repeat: 2, delay: 240 });
+    // hlavička vykoukne z boku chomáčku, zobáček napřed
+    bird.setVisible(true).setPosition(hidden, y).setFlipX(side > 0).setAngle(0);
+    scene.tweens.add({ targets: bird, x: out, duration: 480, delay: 450, ease: 'Sine.easeOut' });
+    scene.time.delayedCall(1000, () => {
       sfx.chirp();
-      sparkleBurst(scene, at.x, at.y - 30, 5);
+      scene.tweens.add({ targets: bird, angle: { from: 0, to: side * 10 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => bird.setAngle(0) });
     });
-    scene.time.delayedCall(GARDEN_LIFE_MS.treeBird - 500, () => {
-      scene.tweens.add({ targets: bird, y: at.y + 34, duration: 220, ease: 'Quad.easeIn', onComplete: () => bird.setVisible(false) });
+    scene.time.delayedCall(1550, () => sfx.chirp());
+    scene.time.delayedCall(GARDEN_LIFE_MS.treeBird - 450, () => {
+      scene.tweens.add({ targets: bird, x: hidden, duration: 380, ease: 'Quad.easeIn', onComplete: () => bird.setVisible(false) });
       scene.tweens.add({
         targets: clump,
         scale: 0.2,
         duration: 220,
-        delay: 200,
+        delay: 380,
         ease: 'Quad.easeIn',
         onComplete: () => {
           clump.setVisible(false);

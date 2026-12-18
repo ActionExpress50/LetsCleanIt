@@ -246,7 +246,7 @@ test('na zahradě ožije slunce, motýlek v zalitých kytkách a králíček pos
   await tap(page, { x: 1150, y: 640 });
   await expect.poll(hops).toBe(1);
   // z jabloně vykoukne ptáček (pokaždé jinde)
-  await tap(page, { x: 92, y: 230 });
+  await tap(page, { x: 100, y: 240 });
   await expect.poll(() => life('treeBird', 'peeked')).toBe(1);
   await expect.poll(() => life('treeBird', 'busy'), { timeout: 10_000 }).toBe(false);
   // za plotem proběhne koník
