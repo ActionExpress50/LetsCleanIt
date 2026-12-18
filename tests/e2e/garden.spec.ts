@@ -106,6 +106,10 @@ test('králíček sní jen tři mrkvičky, čtvrtou už nechce', async ({ page }
   // zbylé dvě mrkvičky si přiběhne sníst myška
   const ate = () => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('mouse').ate);
   await expect.poll(ate, { timeout: 15_000 }).toBe(2);
+  // díra po myšce zůstane
+  await expect
+    .poll(() => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).children.getByName('mouse_hole').alpha), { timeout: 10_000 })
+    .toBe(1);
   const gone = ((await roomInfo(page)).tasks.rabbit.items as (Item & { gone: boolean })[]).filter((i) => i.gone);
   expect(gone.map((i) => i.visible)).toEqual([false, false]);
   await expect
@@ -241,6 +245,10 @@ test('na zahradě ožije slunce, motýlek v zalitých kytkách a králíček pos
     });
   await tap(page, { x: 1150, y: 640 });
   await expect.poll(hops).toBe(1);
+  // z jabloně vykoukne ptáček (pokaždé jinde)
+  await tap(page, { x: 92, y: 230 });
+  await expect.poll(() => life('treeBird', 'peeked')).toBe(1);
+  await expect.poll(() => life('treeBird', 'busy'), { timeout: 10_000 }).toBe(false);
   // za plotem proběhne koník
   await tap(page, { x: 480, y: 370 });
   await expect.poll(() => life('pony', 'ran')).toBe(1);

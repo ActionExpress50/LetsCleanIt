@@ -10,6 +10,7 @@ import { sparkleBurst } from './effects';
  *  - hromádka shrabaného listí (až po hrabání): vykoukne z ní ježek, zafuní a schová se,
  *  - rozkvetlá kytka (až po zalití): zahoupe se a vyletí z ní motýlek, sedne si na jinou kytku
  *    a odletí pryč,
+ *  - jabloň: z listí vykoukne ptáček, rozhlédne se, zacvrliká a zase se schová,
  *  - plot: za plotem proběhne koník (plot, okraj trávy a jabloň jsou vrstva `garden_front` před ním).
  * Po nakrmení králíčka zbylé mrkvičky zajedou pod zem, sní je zespodu myška (`CarrotMouse`).
  * U jabloně je čárkovaný obrys hrábí (`addRakePlace`), ať je vidět, kam hrábě patří.
@@ -18,7 +19,7 @@ import { sparkleBurst } from './effects';
  */
 
 /** Jak dlouho efekty trvají (ms). */
-export const GARDEN_LIFE_MS = { cloudIn: 900, rain: 2200, rainbow: 2600, hedgehog: 2400, butterfly: 4200, pony: 3200 } as const;
+export const GARDEN_LIFE_MS = { treeBird: 2200, cloudIn: 900, rain: 2200, rainbow: 2600, hedgehog: 2400, butterfly: 4200, pony: 3200 } as const;
 
 /** Slunce: ťuknutí přivolá mráček s deštěm, pak se nad plotem na chvilku ukáže duha. */
 export class SunShower {
@@ -225,9 +226,7 @@ export class FlowerButterfly {
     const { scene, fly } = this;
     const ids = ['pink', 'yellow', 'purple'];
     const flower = scene.children.getByName(ids[i]) as Phaser.GameObjects.Image | null;
-    if (flower) {
-      scene.tweens.add({ targets: flower, angle: { from: -5, to: 5 }, duration: 150, yoyo: true, repeat: 1, onComplete: () => flower.setAngle(0) });
-    }
+    if (flower) swayFromFoot(scene, flower, 7);
     sfx.pop();
     const from = this.head(i);
     const land = this.head((i + 1 + Math.floor(Math.random() * 2)) % 3);
@@ -348,7 +347,7 @@ const CARROT_MOUSE_MS = { wait: 1300, wiggle: 450, sink: 700, gap: 200, peek: 17
 /**
  * Myška a zbylé mrkvičky: když je králíček nakrmený, mrkvičky, které nechtěl, se jedna po
  * druhé zavrtí a zajedou pod zem (myška je zespodu tahá a jí). Nakonec se vedle bedýnky
- * otevře myší díra, myška z ní vykoukne, olízne se, mrkne a zase zaleze.
+ * otevře myší díra, myška z ní vykoukne, olízne se, mrkne a zase zaleze. Díra už zůstane.
  */
 export class CarrotMouse {
   /** Kolik mrkviček myška snědla (testy). */
@@ -377,8 +376,10 @@ export class CarrotMouse {
       const carrots = task?.takeLeftovers() ?? [];
       if (!carrots.length) return;
       if (quiet) {
+        // uklizená zahrada: mrkvičky jsou snědené a díra po myšce zůstala
         for (const c of carrots) c.setVisible(false);
         this.ate += carrots.length;
+        this.hole.setAlpha(1);
         return;
       }
       // počká, až králíček poskočí radostí; oslava místnosti počká, až myška zaleze
@@ -426,7 +427,7 @@ export class CarrotMouse {
     });
   }
 
-  /** Nasycená myška vykoukne z díry, olízne se, mrkne a zase zaleze; díra se zahrne. */
+  /** Nasycená myška vykoukne z díry, olízne se, mrkne a zase zaleze; díra po ní zůstane. */
   private peek(): void {
     const { scene, mouse, hole } = this;
     const H = CarrotMouse.HOLE;
@@ -452,7 +453,100 @@ export class CarrotMouse {
         ease: 'Quad.easeIn',
         onComplete: () => {
           mouse.setVisible(false);
-          scene.tweens.add({ targets: hole, alpha: 0, duration: 300, delay: 150, onComplete: () => (this.busy = false) });
+          // díra po myšce už zůstane
+          this.busy = false;
+        },
+      });
+    });
+  }
+}
+
+/**
+ * Kytka se zahoupe kolem paty stonku (pata stojí v hlíně, houpe se hlavně květ).
+ * Obrázek má střed uprostřed, takže se při natočení posouvá, ať pata zůstane na místě.
+ */
+function swayFromFoot(scene: Phaser.Scene, img: Phaser.GameObjects.Image, deg: number): void {
+  const half = img.displayHeight / 2;
+  const foot = { x: img.x, y: img.y + half };
+  const place = (a: number) => {
+    const r = Phaser.Math.DegToRad(a);
+    img.setAngle(a).setPosition(foot.x + Math.sin(r) * half, foot.y - Math.cos(r) * half);
+  };
+  scene.tweens.addCounter({
+    from: 0,
+    to: 1,
+    duration: 900,
+    onUpdate: (tw) => {
+      const t = tw.getValue() ?? 0;
+      place(Math.sin(t * Math.PI * 3) * deg * (1 - t));
+    },
+    onComplete: () => place(0),
+  });
+}
+
+/**
+ * Jabloň: na ťuknutí na korunu se v listí zašustí chomáček a vykoukne z něj ptáček, rozhlédne
+ * se, zacvrliká a zase se schová. Pokaždé na jiném místě koruny.
+ */
+export class TreeBird {
+  busy = false;
+  /** Kolikrát ptáček vykoukl (testy). */
+  peeked = 0;
+  private spot = 0;
+  private readonly bird: Phaser.GameObjects.Image;
+  private readonly clump: Phaser.GameObjects.Image;
+  /** místa v koruně, kde ptáček vykukuje (pata ptáčka = horní kraj chomáčku listí) */
+  static readonly SPOTS = [
+    { x: 92, y: 250 },
+    { x: 262, y: 96 },
+    { x: 300, y: 292 },
+  ] as const;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.bird = scene.add.image(0, 0, 'bird').setOrigin(0.5, 0.9).setDepth(0.62).setVisible(false).setName('tree_bird');
+    this.clump = scene.add.image(0, 0, 'leaf_clump').setDepth(0.64).setVisible(false).setName('leaf_clump');
+    const T = GARDEN.tree;
+    scene.add
+      .zone(T.x, T.y, T.r * 1.8, T.r * 1.8)
+      .setDepth(0.65)
+      .setInteractive({ useHandCursor: true })
+      .setName('apple_tree')
+      .on('pointerdown', () => this.peek());
+  }
+
+  peek(): void {
+    if (this.busy) return;
+    this.busy = true;
+    this.peeked++;
+    const { scene, bird, clump } = this;
+    const at = TreeBird.SPOTS[this.spot];
+    this.spot = (this.spot + 1) % TreeBird.SPOTS.length;
+    // chomáček listí se zašustí
+    sfx.sweep();
+    clump.setVisible(true).setPosition(at.x, at.y + 12).setScale(0.2).setAngle(0);
+    scene.tweens.add({ targets: clump, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    scene.tweens.add({ targets: clump, angle: { from: -6, to: 6 }, duration: 90, yoyo: true, repeat: 2, delay: 220, onComplete: () => clump.setAngle(0) });
+    // ptáček vykoukne zpoza chomáčku a rozhlédne se
+    bird.setVisible(true).setPosition(at.x, at.y + 34).setScale(0.75).setFlipX(at.x > GARDEN.tree.x);
+    scene.tweens.add({ targets: bird, y: at.y - 12, duration: 280, delay: 300, ease: 'Back.easeOut' });
+    scene.time.delayedCall(700, () => sfx.chirp());
+    scene.time.delayedCall(1000, () => bird.setFlipX(!bird.flipX));
+    scene.time.delayedCall(1350, () => {
+      bird.setFlipX(!bird.flipX);
+      sfx.chirp();
+      sparkleBurst(scene, at.x, at.y - 30, 5);
+    });
+    scene.time.delayedCall(GARDEN_LIFE_MS.treeBird - 500, () => {
+      scene.tweens.add({ targets: bird, y: at.y + 34, duration: 220, ease: 'Quad.easeIn', onComplete: () => bird.setVisible(false) });
+      scene.tweens.add({
+        targets: clump,
+        scale: 0.2,
+        duration: 220,
+        delay: 200,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          clump.setVisible(false);
+          this.busy = false;
         },
       });
     });

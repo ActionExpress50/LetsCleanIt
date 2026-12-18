@@ -554,6 +554,22 @@ function hedgehog(ctx: Ctx, blink: boolean): void {
   paint(ctx, '#ffffff', { line: false });
 }
 
+/** Chomáček listí v koruně jabloně (zpoza něj vykoukne ptáček). */
+function leafClump(ctx: Ctx): void {
+  const r = rand(31);
+  const lobes = [[24, 30, 18], [46, 22, 21], [68, 30, 18], [46, 36, 16]] as const;
+  for (const [x, y, rr] of lobes) {
+    blob(ctx, x, y, rr, r, 7, 0.12);
+    paint(ctx, rshade(ctx, '#7acd6c', x - 4, y - 6, rr, 0.2), { line: 3.5 });
+  }
+  for (const [x, y] of [[30, 26], [52, 18], [66, 32]] as const) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 5, 3, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fill();
+  }
+}
+
 /** Myší díra v zemi (tmavý otvor s hlínou kolem). */
 function mouseHole(ctx: Ctx): void {
   ellipse(ctx, 45, 20, 40, 13);
@@ -1026,6 +1042,7 @@ export const GARDEN_ART: Record<string, ArtDef> = {
   hedgehog: { w: 100, h: 86, draw: (ctx) => hedgehog(ctx, false) },
   hedgehog_blink: { w: 100, h: 86, draw: (ctx) => hedgehog(ctx, true) },
   mouse_hole: { w: 90, h: 40, draw: mouseHole },
+  leaf_clump: { w: 92, h: 60, draw: leafClump },
   pony: { w: 184, h: 152, draw: (ctx) => pony(ctx, false) },
   pony_run: { w: 184, h: 152, draw: (ctx) => pony(ctx, true) },
   garden_front: { w: W, h: FRONT_H, draw: front },
