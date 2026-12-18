@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { activeScenes, collectErrors, tap } from './helpers';
+import { readFileSync } from 'node:fs';
 
-const ROOMS = ['kitchen', 'livingroom', 'bathroom', 'kidsroom', 'laundry', 'garage', 'garden'];
+// všechny místnosti domu (s podkrovím jich bude 8 a na duze 8 samolepek)
+const house = JSON.parse(readFileSync('src/data/house.json', 'utf8')) as { rooms: { id: string }[] };
+const ROOMS = house.rooms.map((r) => r.id);
 
 type FinaleInfo = { fireworks: number; taps: Record<string, number>; closable: boolean; closed: boolean };
 const finale = (page: Page): Promise<FinaleInfo> =>
@@ -27,6 +30,17 @@ async function openFinale(page: Page): Promise<void> {
   await expect.poll(async () => (await mapState(page)).finales).toBe(1);
 }
 
+test('na duze je samolepka za každou místnost domu', async ({ page }) => {
+  await openFinale(page);
+  await expect.poll(async () => (await finale(page)).closable, { timeout: 8000 }).toBe(true);
+  const names = await page.evaluate(() =>
+    (window.__pomocnicek!.game.scene.getScene('Map') as any).children.list
+      .map((o: any) => o.name as string)
+      .filter((n: string) => n.startsWith('finale-sticker-')),
+  );
+  expect(names.sort()).toEqual(ROOMS.map((r) => `finale-sticker-${r}`).sort());
+});
+
 test('závěrečná oslava: ťukání na oblohu, kamarády, samolepky a pohár, zavře se fajfkou', async ({ page }) => {
   const errors = collectErrors(page);
   await openFinale(page);
@@ -45,13 +59,18 @@ test('závěrečná oslava: ťukání na oblohu, kamarády, samolepky a pohár, 
   // kamarádi na kopečku, samolepka na duze a pohár reagují
   await tap(page, { x: 300, y: 700 }); // kočička
   await tap(page, { x: 1150, y: 700 }); // koník
-  await tap(page, { x: 640, y: 160 }); // samolepka nahoře na duze
+  // samolepka na duze (poloha podle počtu místností)
+  const sticker = await page.evaluate(() => {
+    const s = (window.__pomocnicek!.game.scene.getScene('Map') as any).children.getByName('finale-sticker-kitchen');
+    return { x: s.x, y: s.y };
+  });
+  await tap(page, sticker);
   await tap(page, { x: 640, y: 400 }); // pohár
   await tap(page, { x: 140, y: 680 }); // Pomocníček
   info = await finale(page);
   expect(info.taps['finale-friend-cat_party']).toBe(1);
   expect(info.taps['finale-friend-pony']).toBe(1);
-  expect(Object.keys(info.taps).some((k) => k.startsWith('finale-sticker-'))).toBe(true);
+  expect(info.taps['finale-sticker-kitchen']).toBe(1);
   expect(info.taps.trophy).toBe(1);
   expect(info.taps['finale-mascot']).toBe(1);
   expect(info.closed).toBe(false);

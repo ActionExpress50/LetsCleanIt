@@ -22,7 +22,7 @@ export interface FinaleInfo {
   closed: boolean;
 }
 
-type Dance = 'hop' | 'sway' | 'spin' | 'trot';
+type Dance = 'hop' | 'sway' | 'trot';
 interface Friend {
   key: string;
   x: number;
@@ -37,7 +37,7 @@ interface Friend {
 const FRIENDS: Friend[] = [
   { key: 'cat_party', alt: 'cat_party_blink', x: 300, scale: 1, dance: 'sway', sound: () => sfx.meow() },
   { key: 'bunny', x: 420, scale: 1, dance: 'hop', sound: () => sfx.pop() },
-  { key: 'hedgehog', x: 528, scale: 0.9, dance: 'spin', sound: () => sfx.pop() },
+  { key: 'hedgehog', x: 528, scale: 0.9, dance: 'sway', sound: () => sfx.pop() },
   { key: 'g_mouse', x: 752, scale: 1.1, dance: 'hop', sound: () => sfx.squeak() },
   { key: 'duck_yellow', x: 856, scale: 1, dance: 'sway', sound: () => sfx.squeak() },
   { key: 'rabbit', x: 985, scale: 0.6, dance: 'hop', sound: () => sfx.pop() },
@@ -53,7 +53,8 @@ const FEET_Y = HILL_Y + 108;
  * bouchají ohňostroje, prší konfety a zahraje fanfára.
  *
  * Na všechno jde ťukat: kam se ťukne na obloze, tam vyletí raketka; samolepky hrají tóny,
- * pohár se zatočí, kamarádi poskočí. Proto se oslava nezavírá ťuknutím kamkoliv, ale
+ * pohár se zatočí, kamarádi i Pomocníček vyskočí (bez přemetů, Mira je nechce).
+ * Proto se oslava nezavírá ťuknutím kamkoliv, ale
  * zelenou fajfkou vpravo nahoře, která se ukáže po chvilce.
  * Vrací funkci, která oslavu zavře (pro testy).
  */
@@ -263,7 +264,6 @@ export function playFinale(scene: Phaser.Scene, onClose?: () => void): () => voi
           jumping = false;
         },
       });
-      scene.tweens.add({ targets: box, angle: fromLeft ? -360 : 360, duration: 520, onComplete: () => box.setAngle(0) });
     });
   });
 
@@ -276,10 +276,6 @@ export function playFinale(scene: Phaser.Scene, onClose?: () => void): () => voi
         break;
       case 'sway':
         scene.tweens.add({ targets: img, angle: { from: -9, to: 9 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        break;
-      case 'spin':
-        scene.tweens.add({ targets: img, scaleX: -base, duration: 380, yoyo: true, repeat: -1, repeatDelay: 500, hold: 500, ease: 'Sine.easeInOut' });
-        scene.tweens.add({ targets: img, y: -16, duration: 220, yoyo: true, repeat: -1, repeatDelay: 300, ease: 'Quad.easeOut' });
         break;
       case 'trot':
         scene.tweens.add({ targets: img, y: -10, duration: 200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -309,16 +305,16 @@ export function playFinale(scene: Phaser.Scene, onClose?: () => void): () => voi
   mascot.setInteractive(new Phaser.Geom.Rectangle(-80, -190, 160, 190), Phaser.Geom.Rectangle.Contains);
   scene.tweens.add({ targets: mascot, y: FEET_Y + 6, duration: 600, delay: 1200, ease: 'Back.easeOut' });
   scene.tweens.add({ targets: mascotImg, y: -45, duration: 320, delay: 1900, yoyo: true, repeat: -1, ease: 'Sine.easeOut' });
-  let flipping = false;
+  let hopping = false;
   mascot.on('pointerdown', () => {
     tapped('finale-mascot');
-    if (flipping) return;
-    flipping = true;
+    if (hopping) return;
+    hopping = true;
     sfx.celebrate();
     sparkleBurst(scene, mascot.x, mascot.y - 120, 16);
-    scene.tweens.add({ targets: mascot, angle: 360, duration: 600, ease: 'Sine.easeInOut', onComplete: () => {
-      mascot.setAngle(0);
-      flipping = false;
+    scene.tweens.add({ targets: mascot, y: FEET_Y + 6 - 90, duration: 280, yoyo: true, ease: 'Quad.easeOut', onComplete: () => {
+      mascot.y = FEET_Y + 6;
+      hopping = false;
     } });
   });
 
