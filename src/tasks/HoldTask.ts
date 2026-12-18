@@ -17,6 +17,8 @@ interface SpotState {
   done: boolean;
   /** o kolik je místo teď níž, než má v datech (`rise`: splasklé kolo; `rideOn`: záporné = zvedlo se) */
   dy: number;
+  /** co se pod místem objevuje (mokrá hlína pod kytkou) */
+  soak: Phaser.GameObjects.Image | null;
 }
 
 /** Scéna dostane `spot-rise` (id úkolu, id místa, o kolik px se už zvedlo), když se místo s `rise` zvedá. */
@@ -49,6 +51,8 @@ export class HoldTask extends Task<HoldTaskDef> {
   /** kde je teď bod nástroje (konev): nad kterým místem se lije */
   private toolAt: { x: number; y: number } | null = null;
   private lastFx = 0;
+  /** kdy naposled z konve kápla voda */
+  private lastDrip = 0;
   /** hadice od navijáku k hubici */
   private hose: Phaser.GameObjects.Graphics | null = null;
   /** proud vody z hubice hadice (`pour: 'spray'`) a cákance, kam dopadá */
@@ -68,10 +72,13 @@ export class HoldTask extends Task<HoldTaskDef> {
     for (const s of def.spots) {
       const depth = s.depth ?? 14;
       const img = scene.add.image(s.x, s.y, s.sprite).setDepth(depth).setScale(s.from ?? 1).setName(s.id);
-      const over = s.fill !== 'level' && s.done
+      const over = s.fill !== 'level' && s.fill !== 'grow' && s.done
         ? scene.add.image(s.x, s.y, s.done).setDepth(depth + 0.1).setAlpha(0).setScale(s.from ?? 1).setName(`${s.id}_done`)
         : null;
-      const st: SpotState = { def: s, img, over, progress: 0, done: false, dy: s.rise ?? 0 };
+      const soak = s.soak
+        ? scene.add.image(s.x, s.y + s.soak.dy, s.soak.sprite).setDepth(depth - 0.2).setAlpha(0).setName(`${s.id}_soak`)
+        : null;
+      const st: SpotState = { def: s, img, over, progress: 0, done: false, dy: s.rise ?? 0, soak };
       this.spots.push(st);
       this.render(st);
     }
@@ -278,7 +285,33 @@ export class HoldTask extends Task<HoldTaskDef> {
       // konev se nad kytkou nakloní, jinde se vrátí rovně
       // (zrcadlená hubice míří doprava: nakloní se na druhou stranu)
       this.tool.img.setAngle(s ? -28 * Math.sign(this.tool.img.scaleX) : 0);
-      if (s) this.fill(s, step, x, y);
+      if (s) {
+        this.fill(s, step, x, y);
+        if (!this.def.pour || this.def.pour === 'water') this.drizzle(s, x, y);
+      }
+    }
+  }
+
+  /** Z hubice konve prší kapky dolů na kytku až do hlíny (kde se objevuje mokrá hlína). */
+  private drizzle(s: SpotState, x: number, y: number): void {
+    const now = this.scene.time.now;
+    if (now - this.lastDrip < 50) return;
+    this.lastDrip = now;
+    const { scene } = this;
+    const ground = s.def.y + s.dy + (s.def.soak?.dy ?? s.def.h / 2);
+    for (let i = 0; i < 2; i++) {
+      const sx = x + (Math.random() - 0.5) * 16;
+      const d = scene.add.image(sx, y + 4, 'raindrop').setDepth(s.img.depth + 0.5).setScale(0.55 + Math.random() * 0.3).setAlpha(0.9);
+      const fall = Math.max(20, ground - y);
+      scene.tweens.add({
+        targets: d,
+        x: sx + (Math.random() - 0.5) * 30,
+        y: ground + (Math.random() - 0.5) * 8,
+        duration: 140 + Math.sqrt(fall) * 18,
+        delay: i * 25,
+        ease: 'Quad.easeIn',
+        onComplete: () => scene.tweens.add({ targets: d, scaleX: 1.4, scaleY: 0.25, alpha: 0, duration: 160, onComplete: () => d.destroy() }),
+      });
     }
   }
 
@@ -449,8 +482,8 @@ export class HoldTask extends Task<HoldTaskDef> {
         } else if (this.def.pour === 'gel') {
           // modrý gel kape z hubice lahve do záchodu
           gelDrops(this.scene, fx, fy, s.def.y);
-        } else {
-          // vana: bublinky na hladině; konev: kapky dopadají na kytku
+        } else if (s.def.fill === 'level' || !this.tool) {
+          // vana: bublinky na hladině (konev: kapky padají z hubice, viz drizzle)
           const top = s.def.fill === 'level' ? this.levelY(s) : fy;
           bubbles(this.scene, s.def.fill === 'level' ? s.def.x + (Math.random() - 0.5) * s.def.w * 0.6 : fx, top, 2, 14);
         }
@@ -480,6 +513,7 @@ export class HoldTask extends Task<HoldTaskDef> {
 
   private render(s: SpotState): void {
     const p = s.progress;
+    s.soak?.setAlpha(Math.min(1, p * 1.5));
     if (s.def.rise) this.moveSpot(s, s.def.rise * (1 - p));
     if (s.def.fill === 'level') {
       // hladina stoupá zdola: vidět je jen spodní část obrázku vody
@@ -491,6 +525,15 @@ export class HoldTask extends Task<HoldTaskDef> {
     if (s.def.fill === 'clear') {
       s.img.setAlpha(1 - p);
       s.over?.setAlpha(p);
+      return;
+    }
+    if (s.def.fill === 'grow') {
+      // kytka roste: mezikroky od svadlé po rozkvetlou
+      const n = s.def.grow ?? 0;
+      const k = Math.min(n + 1, Math.floor(p * (n + 1)));
+      const key = k === 0 ? s.def.sprite : k > n ? s.def.done! : `${s.def.done}_grow${k}`;
+      if (s.img.texture.key !== key) s.img.setTexture(key);
+      s.img.setScale((s.def.from ?? 1) + (1 - (s.def.from ?? 1)) * p);
       return;
     }
     const scale = (s.def.from ?? 1) + (1 - (s.def.from ?? 1)) * p;
@@ -505,6 +548,7 @@ export class HoldTask extends Task<HoldTaskDef> {
     this.render(s);
     if (s.def.fill === 'level' && s.def.done) s.img.setTexture(s.def.done).setCrop();
     if (s.def.fill === 'clear') s.img.setVisible(false);
+    if (s.def.fill === 'grow') s.img.setTexture(s.def.done!);
     if (s.over) {
       s.img.setVisible(false);
       s.over.setAlpha(1);

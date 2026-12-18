@@ -6,7 +6,7 @@
  * (hlídá to unit test).
  */
 import {
-  type Ctx, blob, circle, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly, rand,
+  type Ctx, blob, circle, mix, clipped, darken, ellipse, face, gloss, hshade, lighten, outline, paint, poly, rand,
   rrect, rshade, shine, softShadow, star, vshade,
 } from './paint';
 import { heart, sparkleStar } from './objects';
@@ -34,8 +34,10 @@ export const GARDEN = {
   tree: { x: 190, y: 205, r: 165, trunkBottom: 560 },
   basket: { x: 190, y: 640, w: 170, h: 120 },
   berryBed: { x: 470, y: 548, w: 270, h: 84 },
-  bowl: { x: 470, y: 682, w: 150, h: 90 },
+  /** miska stojí v trávě pod jahodovým záhonem (ne na listí, to se hrabe) */
+  bowl: { x: 470, y: 640, w: 150, h: 90 },
   pole: { x: 640, y: 250 },
+  sun: { x: 1035, y: 130 },
   flowerBed: { x: 860, y: 534, w: 360, h: 64 },
   flowers: [760, 860, 960],
   flowerY: 452,
@@ -44,8 +46,14 @@ export const GARDEN = {
   rabbit: { x: 1150, y: 646, w: 170, h: 170 },
   crate: { x: 960, y: 700, w: 170, h: 80 },
   lawn: { x: 520, y: 748, w: 760, h: 90 },
-  rake: { x: 52, y: 784 },
+  /** hrábě stojí opřené o kmen jabloně (bod = konce zubů, `angle` = náklon) */
+  rake: { x: 262, y: 566, angle: -12 },
+  /** hromádka shrabaného listí vlevo u stromu (`y` = spodek hromádky) */
+  pile: { x: 76, y: 786, w: 150, h: 84 },
 } as const;
+
+/** Rozměr mokré hlíny pod zalitou kytkou (posun `dy` od středu kytky k patě stonku). */
+export const WET_SOIL = { w: 92, h: 26, dy: 80 } as const;
 
 /** Kytka: rozměr textury, pata stonku je dole uprostřed. */
 export const FLOWER = { w: 140, h: 172 } as const;
@@ -170,45 +178,55 @@ function bowl(ctx: Ctx, part: 'front' | 'inside'): void {
 
 const FLOWER_COL: Record<string, string> = { pink: PINK, yellow: YELLOW, purple: PURPLE };
 
-/** Kytka: `wilt` = svěšená a svadlá, jinak rozkvetlá s úsměvem. */
-function flower(ctx: Ctx, color: string, wilt: boolean): void {
+/** Kolik mezikroků má kytka, když při zalévání roste (svadlá = 0, rozkvetlá = FLOWER_STEPS + 1). */
+export const FLOWER_STEPS = 8;
+
+/**
+ * Kytka: `t` = jak moc je zalitá (0 = svěšená a svadlá, 1 = rovná a rozkvetlá s úsměvem).
+ * Mezi tím se stonek narovnává, hlavička zvedá a lístky zvedají, květ roste a dostává barvu.
+ */
+function flower(ctx: Ctx, color: string, t: number): void {
   ctx.translate(FLOWER_PAD.x, FLOWER_PAD.y);
   const w = 110;
   const h = 160;
+  const L = (a: number, b: number) => a + (b - a) * t;
   const base = { x: w / 2, y: h - 4 };
-  const head = wilt ? { x: w / 2 + 26, y: 70 } : { x: w / 2, y: 44 };
-  const petal = wilt ? mixDull(color) : color;
-  // stonek
-  ctx.beginPath();
-  ctx.moveTo(base.x, base.y);
-  if (wilt) ctx.bezierCurveTo(base.x - 4, 70, base.x + 4, 30, head.x, head.y - 4);
-  else ctx.quadraticCurveTo(base.x - 6, 100, head.x, head.y);
+  const head = { x: L(w / 2 + 26, w / 2), y: L(70, 44) };
+  // stonek: svěšený oblouk (bezier) se plynule narovná (kvadratická křivka převedená na bezier)
+  const q = { x: base.x - 6, y: 100 };
+  const c1 = { x: L(base.x - 4, base.x + (2 / 3) * (q.x - base.x)), y: L(70, base.y + (2 / 3) * (q.y - base.y)) };
+  const c2 = { x: L(base.x + 4, head.x + (2 / 3) * (q.x - head.x)), y: L(30, head.y + (2 / 3) * (q.y - head.y)) };
+  const tipY = head.y - 4 * (1 - t);
+  const stem = () => {
+    ctx.beginPath();
+    ctx.moveTo(base.x, base.y);
+    ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, head.x, tipY);
+  };
+  stem();
   outline(ctx, 10);
-  ctx.beginPath();
-  ctx.moveTo(base.x, base.y);
-  if (wilt) ctx.bezierCurveTo(base.x - 4, 70, base.x + 4, 30, head.x, head.y - 4);
-  else ctx.quadraticCurveTo(base.x - 6, 100, head.x, head.y);
-  outline(ctx, 5, wilt ? '#9cae5a' : LEAF);
+  stem();
+  outline(ctx, 5, mix('#9cae5a', LEAF, t));
   // lístky
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    const ly = wilt ? 122 : 112;
-    ctx.ellipse(base.x + s * 16, ly + (wilt ? 8 : 0), 16, 7, s * (wilt ? 0.9 : -0.5), 0, Math.PI * 2);
-    paint(ctx, wilt ? '#a8b860' : GREEN, { line: 3 });
+    const ly = L(130, 112);
+    ctx.ellipse(base.x + s * 16, ly, 16, 7, s * L(0.9, -0.5), 0, Math.PI * 2);
+    paint(ctx, mix('#a8b860', GREEN, t), { line: 3 });
   }
   // květ
+  const petal = mix(mixDull(color), color, t);
   const n = 6;
-  const pr = wilt ? 15 : 19;
+  const pr = L(15, 19);
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + (wilt ? 0.9 : 0);
-    const py = wilt ? Math.max(0, Math.sin(a)) * 8 : 0;
-    ellipse(ctx, head.x + Math.cos(a) * pr, head.y + Math.sin(a) * pr * (wilt ? 0.7 : 1) + py, wilt ? 11 : 15, wilt ? 9 : 13);
+    const a = (i / n) * Math.PI * 2 + L(0.9, 0);
+    const py = Math.max(0, Math.sin(a)) * 8 * (1 - t);
+    ellipse(ctx, head.x + Math.cos(a) * pr, head.y + Math.sin(a) * pr * L(0.7, 1) + py, L(11, 15), L(9, 13));
     paint(ctx, petal, { line: 3 });
   }
-  circle(ctx, head.x, head.y, wilt ? 11 : 15);
-  paint(ctx, rshade(ctx, wilt ? '#d9b45a' : ORANGE, head.x, head.y, 15, 0.2), { line: 3 });
-  face(ctx, head.x, head.y + 1, wilt ? 14 : 22, wilt ? 'sad' : 'happy');
-  if (!wilt) {
+  circle(ctx, head.x, head.y, L(11, 15));
+  paint(ctx, rshade(ctx, mix('#d9b45a', ORANGE, t), head.x, head.y, 15, 0.2), { line: 3 });
+  face(ctx, head.x, head.y + 1, L(14, 22), t < 0.45 ? 'sad' : 'happy');
+  if (t >= 1) {
     sparkleStar(ctx, head.x + 34, head.y - 28, 8);
     sparkleStar(ctx, head.x - 34, head.y + 10, 6);
   }
@@ -436,6 +454,262 @@ function bird(ctx: Ctx): void {
   paint(ctx, '#ffffff', { line: false });
 }
 
+// ---------- hromádka listí, ježek, motýlek, mokrá hlína ----------
+
+/** Hromádka shrabaného listí (kopeček, pata dole uprostřed). */
+function leafPile(ctx: Ctx): void {
+  const { w, h } = GARDEN.pile;
+  softShadow(ctx, w / 2, h - 6, w / 2 - 8, 6, 0.25);
+  const mound = () => {
+    ctx.beginPath();
+    ctx.moveTo(8, h - 8);
+    ctx.bezierCurveTo(14, 18, w - 14, 18, w - 8, h - 8);
+    ctx.closePath();
+  };
+  mound();
+  paint(ctx, vshade(ctx, '#d98a3a', 18, h, 0.25), { line: 4 });
+  const cols = [ORANGE, '#e5533d', YELLOW, '#c47a2c'];
+  const r = rand(77);
+  clipped(ctx, mound, () => {
+    for (let i = 0; i < 46; i++) {
+      ctx.save();
+      ctx.translate(10 + r() * (w - 20), 20 + r() * (h - 26));
+      ctx.rotate(r() * Math.PI * 2);
+      ctx.scale(0.45 + r() * 0.25, 0.45 + r() * 0.25);
+      leafShape(ctx);
+      ctx.fillStyle = cols[i % 4];
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(91,58,41,0.55)';
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+  // pár lístků trčí ven z kopečku
+  for (const [x, y, a, c] of [[30, 36, -0.8, 0], [74, 20, 0.2, 2], [116, 34, 0.9, 1], [54, 26, -0.3, 3]] as const) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.scale(0.55, 0.55);
+    leafShape(ctx);
+    paint(ctx, cols[c], { line: 3.5 });
+    ctx.restore();
+  }
+}
+
+function leafShape(ctx: Ctx): void {
+  ctx.beginPath();
+  ctx.moveTo(0, -18);
+  ctx.quadraticCurveTo(16, -6, 0, 18);
+  ctx.quadraticCurveTo(-16, -6, 0, -18);
+}
+
+/** Hlavička ježka z profilu (vykukuje z boku hromádky), čumáček vpravo, `blink` = mrkne. */
+function hedgehog(ctx: Ctx, blink: boolean): void {
+  const SPINE = '#7a5236';
+  const SKIN = '#f3d3ad';
+  // bodlinky: zubatý oblouk za hlavou
+  ctx.beginPath();
+  ctx.moveTo(56, 62);
+  const n = 11;
+  for (let i = 0; i <= n; i++) {
+    const a = Math.PI * 0.42 + (i / n) * Math.PI * 1.05;
+    const r = i % 2 ? 30 : 40;
+    ctx.lineTo(46 + Math.cos(a) * r, 40 + Math.sin(a) * r);
+  }
+  ctx.lineTo(62, 14);
+  ctx.closePath();
+  paint(ctx, rshade(ctx, SPINE, 36, 30, 40, 0.2), { line: 3.5 });
+  // obličej do špičky s čumáčkem
+  ctx.beginPath();
+  ctx.moveTo(48, 20);
+  ctx.quadraticCurveTo(70, 14, 94, 40);
+  ctx.quadraticCurveTo(80, 56, 52, 62);
+  ctx.quadraticCurveTo(38, 42, 48, 20);
+  ctx.closePath();
+  paint(ctx, rshade(ctx, SKIN, 60, 32, 34, 0.15), { line: 3.5 });
+  // ouško
+  circle(ctx, 54, 20, 7);
+  paint(ctx, SKIN, { line: 3 });
+  circle(ctx, 54, 20, 3.5);
+  paint(ctx, '#e9a9a0', { line: false });
+  // oko a tvářička
+  if (blink) {
+    ctx.beginPath();
+    ctx.arc(68, 32, 4.5, Math.PI * 0.15, Math.PI * 0.85);
+    outline(ctx, 2.5);
+  } else {
+    circle(ctx, 68, 32, 4.5);
+    paint(ctx, '#3a2a20', { line: false });
+    circle(ctx, 66.6, 30.4, 1.7);
+    paint(ctx, '#ffffff', { line: false });
+  }
+  ellipse(ctx, 66, 44, 5, 3);
+  ctx.fillStyle = 'rgba(255,120,130,0.5)';
+  ctx.fill();
+  // čumáček
+  circle(ctx, 94, 40, 5.5);
+  paint(ctx, '#3a2a20', { line: false });
+  circle(ctx, 92.5, 38.5, 1.6);
+  paint(ctx, '#ffffff', { line: false });
+}
+
+/** Chomáček listí v koruně jabloně (zpoza něj vykoukne ptáček). */
+function leafClump(ctx: Ctx): void {
+  const r = rand(31);
+  const lobes = [[24, 30, 18], [46, 22, 21], [68, 30, 18], [46, 36, 16]] as const;
+  for (const [x, y, rr] of lobes) {
+    blob(ctx, x, y, rr, r, 7, 0.12);
+    paint(ctx, rshade(ctx, '#7acd6c', x - 4, y - 6, rr, 0.2), { line: 3.5 });
+  }
+  for (const [x, y] of [[30, 26], [52, 18], [66, 32]] as const) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 5, 3, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fill();
+  }
+}
+
+/** Myší díra v zemi (tmavý otvor s hlínou kolem). */
+function mouseHole(ctx: Ctx): void {
+  ellipse(ctx, 45, 20, 40, 13);
+  paint(ctx, vshade(ctx, '#a0683a', 7, 33, 0.25), { line: 3 });
+  ellipse(ctx, 45, 19, 28, 8);
+  paint(ctx, '#3a2414', { line: false });
+  for (const [x, y, r] of [[10, 22, 5], [80, 21, 5], [24, 31, 4], [66, 31, 4]] as const) {
+    circle(ctx, x, y, r);
+    paint(ctx, SOIL, { line: 2 });
+  }
+}
+
+/** Koník z boku (běží doprava). `stride` = nohy roztažené v cvalu, jinak u sebe. */
+function pony(ctx: Ctx, stride: boolean): void {
+  const COAT = '#d8a47a';
+  const MANE = '#8a5233';
+  const leg = (x: number, a: number) => {
+    ctx.save();
+    ctx.translate(x, 92);
+    ctx.rotate(a);
+    rrect(ctx, -7, 0, 14, 52, 6);
+    paint(ctx, darken(COAT, 0.06), { line: 3.5 });
+    rrect(ctx, -8, 44, 16, 10, 4);
+    paint(ctx, '#5b3a29', { line: 2.5 });
+    ctx.restore();
+  };
+  const s = stride ? 0.45 : 0.12;
+  // nohy vzadu (za tělem)
+  leg(58, s);
+  leg(118, -s);
+  // ocas
+  ctx.beginPath();
+  ctx.moveTo(40, 70);
+  ctx.bezierCurveTo(18, 66, 10, 90, stride ? 6 : 14, 112);
+  ctx.quadraticCurveTo(26, 96, 38, 82);
+  ctx.closePath();
+  paint(ctx, MANE, { line: 3.5 });
+  // tělo
+  ellipse(ctx, 86, 82, 50, 28);
+  paint(ctx, rshade(ctx, COAT, 80, 72, 50, 0.18), { line: 4 });
+  // nohy vpředu
+  leg(66, -s);
+  leg(110, s);
+  // krk a hlava
+  ctx.beginPath();
+  ctx.moveTo(110, 66);
+  ctx.quadraticCurveTo(122, 34, 140, 26);
+  ctx.lineTo(154, 46);
+  ctx.quadraticCurveTo(140, 64, 132, 90);
+  ctx.closePath();
+  paint(ctx, COAT, { line: 4 });
+  ctx.save();
+  ctx.translate(152, 40);
+  ctx.rotate(0.5);
+  ellipse(ctx, 0, 0, 24, 15);
+  paint(ctx, rshade(ctx, COAT, -4, -4, 24, 0.15), { line: 4 });
+  ellipse(ctx, 14, 2, 10, 11);
+  paint(ctx, lighten(COAT, 0.25), { line: 3 });
+  ctx.restore();
+  circle(ctx, 165, 51, 2);
+  paint(ctx, '#5b3a29', { line: false });
+  // ouško
+  poly(ctx, [[134, 22], [138, 4], [146, 22]], 2);
+  paint(ctx, COAT, { line: 3 });
+  // hříva
+  for (const [x, y, r] of [[132, 22, 10], [124, 34, 10], [117, 48, 9], [112, 62, 8]] as const) {
+    circle(ctx, x, y, r);
+    paint(ctx, MANE, { line: 3 });
+  }
+  // oko a tvářička
+  circle(ctx, 150, 32, 4);
+  paint(ctx, '#3a2a20', { line: false });
+  circle(ctx, 148.6, 30.6, 1.5);
+  paint(ctx, '#ffffff', { line: false });
+  ellipse(ctx, 152, 44, 5, 3);
+  ctx.fillStyle = 'rgba(255,120,130,0.45)';
+  ctx.fill();
+}
+
+/** Čárkovaný obrys hrábí (kam patří): stejný tvar jako hrábě, jen průsvitný. */
+function rakePlace(ctx: Ctx): void {
+  const dashed = () => {
+    ctx.fillStyle = 'rgba(70,90,60,0.18)';
+    ctx.fill();
+    ctx.setLineDash([7, 6]);
+    outline(ctx, 3, 'rgba(255,255,255,0.95)');
+    ctx.setLineDash([]);
+  };
+  rrect(ctx, 39, 4, 12, 220, 6);
+  dashed();
+  rrect(ctx, 6, 220, 78, 14, 6);
+  dashed();
+  for (let x = 12; x <= 78; x += 11) {
+    rrect(ctx, x - 3, 230, 6, 26, 3);
+    dashed();
+  }
+}
+
+/** Motýlek shora: `shut` = křídla přiklopená (mává). */
+function butterfly(ctx: Ctx, shut: boolean): void {
+  const cx = 32;
+  const cy = 28;
+  const k = shut ? 0.35 : 1;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(cx + s * 13 * k, cy - 7, 13 * k + 2, 12, s * 0.5, 0, Math.PI * 2);
+    paint(ctx, rshade(ctx, PINK, cx + s * 10 * k, cy - 10, 14, 0.2), { line: 3 });
+    ctx.beginPath();
+    ctx.ellipse(cx + s * 10 * k, cy + 9, 9 * k + 2, 8, -s * 0.5, 0, Math.PI * 2);
+    paint(ctx, PURPLE, { line: 3 });
+    if (!shut) {
+      circle(ctx, cx + s * 14, cy - 8, 3.5);
+      paint(ctx, '#ffffff', { line: false });
+    }
+  }
+  ellipse(ctx, cx, cy + 2, 4, 15);
+  paint(ctx, '#5b3a29', { line: false });
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 12);
+    ctx.quadraticCurveTo(cx + s * 4, cy - 22, cx + s * 9, cy - 24);
+    outline(ctx, 2);
+    circle(ctx, cx + s * 9, cy - 24, 2.2);
+    paint(ctx, '#5b3a29', { line: false });
+  }
+}
+
+/** Tmavá mokrá hlína pod zalitou kytkou. */
+function wetSoil(ctx: Ctx): void {
+  const { w, h } = WET_SOIL;
+  ellipse(ctx, w / 2, h / 2, w / 2 - 2, h / 2 - 2);
+  ctx.fillStyle = 'rgba(60,34,16,0.45)';
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  for (const [x, y] of [[w * 0.3, h * 0.45], [w * 0.62, h * 0.35], [w * 0.5, h * 0.62]] as const) {
+    ellipse(ctx, x, y, 4, 2);
+    ctx.fill();
+  }
+}
+
 // ---------- velká oslava ----------
 
 function trophy(ctx: Ctx): void {
@@ -502,6 +776,23 @@ function rainbow(ctx: Ctx): void {
   }
 }
 
+// ---------- slunce ----------
+
+/** Slunce s obličejem a paprsky (střed textury = střed slunce). `mood` = jak se tváří. */
+function sun(ctx: Ctx, mood: 'happy' | 'blink'): void {
+  const [sx, sy] = [100, 100];
+  circle(ctx, sx, sy, 56);
+  paint(ctx, rshade(ctx, YELLOW, sx - 10, sy - 10, 56, 0.15), { line: 4.5 });
+  face(ctx, sx, sy + 2, 56, mood);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(sx + Math.cos(a) * 68, sy + Math.sin(a) * 68);
+    ctx.lineTo(sx + Math.cos(a) * 88, sy + Math.sin(a) * 88);
+    outline(ctx, 6, YELLOW);
+  }
+}
+
 // ---------- pozadí ----------
 
 function garden(ctx: Ctx): void {
@@ -512,41 +803,13 @@ function garden(ctx: Ctx): void {
   sky.addColorStop(1, '#d6f0ff');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, G.grassTop + 10);
-  // slunce je kousek vlevo, vpravo nahoře je tlačítko nápovědy (žárovka)
-  const [sx, sy] = [1035, 130];
-  circle(ctx, sx, sy, 56);
-  paint(ctx, rshade(ctx, YELLOW, sx - 10, sy - 10, 56, 0.15), { line: 4.5 });
-  face(ctx, sx, sy + 2, 56, 'happy');
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(sx + Math.cos(a) * 68, sy + Math.sin(a) * 68);
-    ctx.lineTo(sx + Math.cos(a) * 88, sy + Math.sin(a) * 88);
-    outline(ctx, 6, YELLOW);
-  }
+  // slunce je živá dekorace (`garden_sun`), kousek vlevo: vpravo nahoře je žárovka s nápovědou
   for (const [x, r, c] of [[300, 420, '#a8dd8f'], [900, 520, '#9ad681']] as const) {
     ellipse(ctx, x, G.grassTop + 40, r, 150);
     paint(ctx, c, { line: false });
   }
-  // plot
-  for (let x = 10; x < W; x += 52) {
-    poly(ctx, [[x, 352], [x + 18, 334], [x + 36, 352], [x + 36, 424], [x, 424]], 3);
-    paint(ctx, vshade(ctx, '#ffffff', 334, 424, 0.12), { line: 3.5 });
-  }
-  for (const y of [362, 402]) {
-    rrect(ctx, -4, y, W + 8, 12, 4);
-    paint(ctx, '#f2ece4', { line: 3.5 });
-  }
-  // tráva
-  ctx.fillStyle = vshade(ctx, GRASS, G.grassTop, H, 0.18);
-  ctx.fillRect(0, G.grassTop, W, H - G.grassTop);
-  ctx.beginPath();
-  ctx.moveTo(0, G.grassTop);
-  for (let x = 0; x <= W; x += 32) ctx.quadraticCurveTo(x + 16, G.grassTop - 10, x + 32, G.grassTop);
-  ctx.lineTo(W, G.grassTop + 20);
-  ctx.lineTo(0, G.grassTop + 20);
-  ctx.closePath();
-  paint(ctx, GRASS, { line: 4 });
+  fence(ctx);
+  grass(ctx, H);
   const r = rand(4);
   ctx.strokeStyle = 'rgba(60,140,60,0.45)';
   ctx.lineWidth = 3;
@@ -574,25 +837,7 @@ function garden(ctx: Ctx): void {
     ctx.fill();
   }
 
-  // jabloň
-  const T = G.tree;
-  softShadow(ctx, T.x, T.trunkBottom, 110, 16, 0.25);
-  ctx.beginPath();
-  ctx.moveTo(T.x - 26, T.trunkBottom);
-  ctx.quadraticCurveTo(T.x - 16, T.y + 120, T.x - 20, T.y + 40);
-  ctx.lineTo(T.x + 22, T.y + 40);
-  ctx.quadraticCurveTo(T.x + 16, T.y + 120, T.x + 30, T.trunkBottom);
-  ctx.closePath();
-  paint(ctx, hshade(ctx, '#a0683a', T.x - 26, T.x + 30, 0.3), { line: 5 });
-  const tr = rand(12);
-  blob(ctx, T.x, T.y, T.r, tr, 11, 0.14);
-  paint(ctx, rshade(ctx, '#6cc25f', T.x - 30, T.y - 40, T.r, 0.25), { line: 5 });
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    blob(ctx, T.x + Math.cos(a) * T.r * 0.5, T.y + Math.sin(a) * T.r * 0.45, 30, tr, 8, 0.2);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fill();
-  }
+  tree(ctx, true);
 
   // jahodový záhon
   const B = G.berryBed;
@@ -611,10 +856,7 @@ function garden(ctx: Ctx): void {
     }
   }
 
-  // tyč s budkou (budka je živá dekorace)
-  const P = G.pole;
-  rrect(ctx, P.x - 7, P.y + 60, 14, G.grassTop + 40 - P.y - 60, 4);
-  paint(ctx, hshade(ctx, WOOD, P.x - 7, P.x + 7, 0.3), { line: 3.5 });
+  pole(ctx);
 
   // záhon s kytičkami
   const F = G.flowerBed;
@@ -658,11 +900,90 @@ function garden(ctx: Ctx): void {
     outline(ctx, 3, darken(WOOD, 0.3));
   }
 
+  vignette(ctx);
+}
+
+/** Plot (plaňky a dvě latě); spodek plotu zakryje tráva. */
+function fence(ctx: Ctx): void {
+  for (let x = 10; x < W; x += 52) {
+    poly(ctx, [[x, 352], [x + 18, 334], [x + 36, 352], [x + 36, 424], [x, 424]], 3);
+    paint(ctx, vshade(ctx, '#ffffff', 334, 424, 0.12), { line: 3.5 });
+  }
+  for (const y of [362, 402]) {
+    rrect(ctx, -4, y, W + 8, 12, 4);
+    paint(ctx, '#f2ece4', { line: 3.5 });
+  }
+}
+
+/** Tráva od horního okraje (vlnka) po `bottom`. */
+function grass(ctx: Ctx, bottom: number): void {
+  const top = GARDEN.grassTop;
+  ctx.fillStyle = vshade(ctx, GRASS, top, H, 0.18);
+  ctx.fillRect(0, top, W, bottom - top);
+  ctx.beginPath();
+  ctx.moveTo(0, top);
+  for (let x = 0; x <= W; x += 32) ctx.quadraticCurveTo(x + 16, top - 10, x + 32, top);
+  ctx.lineTo(W, top + 20);
+  ctx.lineTo(0, top + 20);
+  ctx.closePath();
+  paint(ctx, GRASS, { line: 4 });
+}
+
+/** Jabloň (kmen a koruna); `shadow` = i se stínem na trávě. */
+function tree(ctx: Ctx, shadow: boolean): void {
+  const T = GARDEN.tree;
+  if (shadow) softShadow(ctx, T.x, T.trunkBottom, 110, 16, 0.25);
+  ctx.beginPath();
+  ctx.moveTo(T.x - 26, T.trunkBottom);
+  ctx.quadraticCurveTo(T.x - 16, T.y + 120, T.x - 20, T.y + 40);
+  ctx.lineTo(T.x + 22, T.y + 40);
+  ctx.quadraticCurveTo(T.x + 16, T.y + 120, T.x + 30, T.trunkBottom);
+  ctx.closePath();
+  paint(ctx, hshade(ctx, '#a0683a', T.x - 26, T.x + 30, 0.3), { line: 5 });
+  const tr = rand(12);
+  blob(ctx, T.x, T.y, T.r, tr, 11, 0.14);
+  paint(ctx, rshade(ctx, '#6cc25f', T.x - 30, T.y - 40, T.r, 0.25), { line: 5 });
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    blob(ctx, T.x + Math.cos(a) * T.r * 0.5, T.y + Math.sin(a) * T.r * 0.45, 30, tr, 8, 0.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fill();
+  }
+}
+
+/** Tyč s ptačí budkou (budka je živá dekorace). */
+function pole(ctx: Ctx): void {
+  const P = GARDEN.pole;
+  rrect(ctx, P.x - 7, P.y + 60, 14, GARDEN.grassTop + 40 - P.y - 60, 4);
+  paint(ctx, hshade(ctx, WOOD, P.x - 7, P.x + 7, 0.3), { line: 3.5 });
+}
+
+/** Ztmavené okraje obrazovky (přes celé pozadí). */
+function vignette(ctx: Ctx): void {
   const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.45, W / 2, H * 0.45, W * 0.75);
   v.addColorStop(0, 'rgba(40,80,40,0)');
   v.addColorStop(1, 'rgba(40,80,40,0.14)');
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, W, H);
+}
+
+/** Pás trávy na kraji, který zakryje kopyta koníka za plotem (tráva níž má stébla). */
+export const FRONT_GRASS = 416;
+/** Výška vrstvy `garden_front`: sahá po patu jabloně. */
+const FRONT_H = GARDEN.tree.trunkBottom + 6;
+
+/**
+ * Co je na zahradě před koníkem, který běží za plotem: plot, okraj trávy, jabloň a tyč s budkou.
+ * Kreslí se stejně jako v pozadí (stejné pixely, i se ztmavením okrajů), jen bez stínů na trávě.
+ */
+function front(ctx: Ctx): void {
+  fence(ctx);
+  grass(ctx, FRONT_GRASS);
+  tree(ctx, false);
+  pole(ctx);
+  ctx.globalCompositeOperation = 'source-atop';
+  vignette(ctx);
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 export const GARDEN_ART: Record<string, ArtDef> = {
@@ -678,8 +999,13 @@ export const GARDEN_ART: Record<string, ArtDef> = {
   berry_bowl_inside: { w: GARDEN.bowl.w, h: GARDEN.bowl.h, draw: (ctx) => bowl(ctx, 'inside') },
   ...Object.fromEntries(
     Object.entries(FLOWER_COL).flatMap(([k, c]) => [
-      [`flower_${k}_wilt`, { w: FLOWER.w, h: FLOWER.h, draw: (ctx: Ctx) => flower(ctx, c, true) }],
-      [`flower_${k}`, { w: FLOWER.w, h: FLOWER.h, draw: (ctx: Ctx) => flower(ctx, c, false) }],
+      [`flower_${k}_wilt`, { w: FLOWER.w, h: FLOWER.h, draw: (ctx: Ctx) => flower(ctx, c, 0) }],
+      [`flower_${k}`, { w: FLOWER.w, h: FLOWER.h, draw: (ctx: Ctx) => flower(ctx, c, 1) }],
+      // mezikroky růstu při zalévání (stonek se narovnává)
+      ...Array.from({ length: FLOWER_STEPS }, (_, i) => [
+        `flower_${k}_grow${i + 1}`,
+        { w: FLOWER.w, h: FLOWER.h, draw: (ctx: Ctx) => flower(ctx, c, (i + 1) / (FLOWER_STEPS + 1)) },
+      ]),
     ]),
   ),
   watering_can: { w: 150, h: 112, draw: wateringCan },
@@ -710,6 +1036,20 @@ export const GARDEN_ART: Record<string, ArtDef> = {
     ctx.translate(4, 2);
     bird(ctx);
   } },
+  garden_sun: { w: 200, h: 200, draw: (ctx) => sun(ctx, 'happy') },
+  garden_sun_blink: { w: 200, h: 200, draw: (ctx) => sun(ctx, 'blink') },
+  leaf_pile: { w: GARDEN.pile.w, h: GARDEN.pile.h, draw: leafPile },
+  hedgehog: { w: 100, h: 86, draw: (ctx) => hedgehog(ctx, false) },
+  hedgehog_blink: { w: 100, h: 86, draw: (ctx) => hedgehog(ctx, true) },
+  mouse_hole: { w: 90, h: 40, draw: mouseHole },
+  leaf_clump: { w: 92, h: 60, draw: leafClump },
+  pony: { w: 184, h: 152, draw: (ctx) => pony(ctx, false) },
+  pony_run: { w: 184, h: 152, draw: (ctx) => pony(ctx, true) },
+  garden_front: { w: W, h: FRONT_H, draw: front },
+  rake_place: { w: 90, h: 262, draw: rakePlace },
+  butterfly: { w: 64, h: 58, draw: (ctx) => butterfly(ctx, false) },
+  butterfly_shut: { w: 64, h: 58, draw: (ctx) => butterfly(ctx, true) },
+  wet_soil: { w: WET_SOIL.w, h: WET_SOIL.h, draw: wetSoil },
   trophy: { w: 240, h: 300, draw: trophy },
   rainbow: { w: 900, h: 470, draw: rainbow },
 };

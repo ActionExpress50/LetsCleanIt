@@ -6,7 +6,14 @@
   "intro": { "text": "Poslední kousek! Na zahradě žíznií kytičky, dozrálo ovoce a králíček má hlad. Pomůžeš?" },
   "done": { "text": "Zahrada je krásná! Kytičky kvetou a králíček je spokojený. Tady máš poslední samolepku!" },
   "decor": [
-    { "sprite": "birdhouse", "x": 640, "y": 250 }
+    { "sprite": "birdhouse", "x": 640, "y": 250 },
+    { "sprite": "garden_sun", "x": 1035, "y": 130 },
+    { "sprite": "hedgehog", "x": 76, "y": 744 },
+    { "sprite": "butterfly", "x": 860, "y": 416 },
+    { "sprite": "pony", "x": 640, "y": 378 },
+    { "sprite": "mouse_hole", "x": 837, "y": 744 },
+    { "sprite": "rake_place", "x": 262, "y": 566 },
+    { "sprite": "leaf_clump", "x": 190, "y": 205 }
   ],
   "tasks": [
     {
@@ -16,9 +23,9 @@
       "voice": { "text": "Kytičky mají žízeň. Vezmi konvičku a podrž ji nad každou kytičkou, než rozkvete!" },
       "ms": 2200,
       "spots": [
-        { "id": "pink",   "sprite": "flower_pink_wilt",   "x": 760, "y": 452, "w": 110, "h": 160, "fill": "fade", "done": "flower_pink",   "from": 0.92, "depth": 4 },
-        { "id": "yellow", "sprite": "flower_yellow_wilt", "x": 860, "y": 452, "w": 110, "h": 160, "fill": "fade", "done": "flower_yellow", "from": 0.92, "depth": 4 },
-        { "id": "purple", "sprite": "flower_purple_wilt", "x": 960, "y": 452, "w": 110, "h": 160, "fill": "fade", "done": "flower_purple", "from": 0.92, "depth": 4 }
+        { "id": "pink",   "sprite": "flower_pink_wilt",   "x": 760, "y": 452, "w": 110, "h": 160, "fill": "grow", "grow": 8, "done": "flower_pink",   "from": 0.92, "depth": 4, "soak": { "sprite": "wet_soil", "dy": 80 } },
+        { "id": "yellow", "sprite": "flower_yellow_wilt", "x": 860, "y": 452, "w": 110, "h": 160, "fill": "grow", "grow": 8, "done": "flower_yellow", "from": 0.92, "depth": 4, "soak": { "sprite": "wet_soil", "dy": 80 } },
+        { "id": "purple", "sprite": "flower_purple_wilt", "x": 960, "y": 452, "w": 110, "h": 160, "fill": "grow", "grow": 8, "done": "flower_purple", "from": 0.92, "depth": 4, "soak": { "sprite": "wet_soil", "dy": 80 } }
       ],
       "tool": { "sprite": "watering_can", "x": 650, "y": 612, "origin": [0.04, 0.12] }
     },
@@ -28,8 +35,8 @@
       "icon": "apple",
       "voice": { "text": "Dozrálo ovoce! Jablíčka natrhej do košíku a jahody dej do misky." },
       "targets": [
-        { "id": "basket", "sprite": "apple_basket", "x": 190, "y": 640, "w": 170, "h": 120, "behavior": "box" },
-        { "id": "bowl",   "sprite": "berry_bowl",   "x": 470, "y": 682, "w": 150, "h": 90,  "behavior": "box" }
+        { "id": "basket", "sprite": "apple_basket", "x": 190, "y": 640, "w": 170, "h": 120, "behavior": "box", "peek": 0.45 },
+        { "id": "bowl",   "sprite": "berry_bowl",   "x": 470, "y": 640, "w": 150, "h": 90,  "behavior": "box", "peek": 0.45 }
       ],
       "items": [
         { "id": "apple1", "sprite": "apple",      "x": 120, "y": 180, "target": "basket" },
@@ -45,9 +52,10 @@
       "id": "leaves",
       "type": "cover",
       "icon": "rake_icon",
-      "voice": { "text": "Na trávníku je spousta listí. Vezmi hrábě a shrabej ho!" },
+      "voice": { "text": "Na trávníku je spousta listí. Vezmi hrábě a shrabej ho na hromádku!" },
       "object": { "sprite": "lawn", "x": 520, "y": 748, "w": 760, "h": 90 },
-      "tool": { "sprite": "rake", "x": 52, "y": 784, "origin": [0.5, 0.98] },
+      "tool": { "sprite": "rake", "x": 262, "y": 566, "angle": -12, "origin": [0.5, 0.98], "sweep": true },
+      "pile": { "sprite": "leaf_pile", "x": 76, "y": 786 },
       "threshold": 0.85,
       "brushRadius": 44,
       "crumbs": 10,

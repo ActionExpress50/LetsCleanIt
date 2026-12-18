@@ -70,6 +70,11 @@ export interface DropTarget extends Placed {
    * skládá do mřížky. `scale` a `angle` = jak předmět na místě vypadá.
    */
   slots?: Slot[];
+  /**
+   * `box`: kolik předmětu kouká nad okraj (0–1, výchozí 0.68 = hračka kouká dvěma třetinami).
+   * Ovoce v košíku a misce je schované uvnitř, koukají jen vršky.
+   */
+  peek?: number;
 }
 
 export interface Slot {
@@ -292,6 +297,11 @@ export interface CoverTaskDef extends TaskBase {
   props?: (Placed & { depth?: number; putAway?: PutAway })[];
   /** Kam se po splnění uklidí sám objekt (vyžehlená košile se složí na poličku). */
   putAway?: PutAway;
+  /**
+   * Hromádka, kam se shrabané drobky hrnou (listí hráběmi na hromádku). Roste, jak se hrabe,
+   * a po splnění zůstane. `x` = střed, `y` = spodek hromádky.
+   */
+  pile?: Placed;
 }
 
 /** Místo, kam se věc po úkolu uklidí; `sprite` = jak tam vypadá (složená košile, sklapnuté prkno). */
@@ -365,14 +375,18 @@ export interface WashTaskDef extends Omit<ScrubTaskDef, 'type' | 'tool'> {
  * Místo, které se při `hold` plní (vana, kolo, kytka).
  *  - `level`: hladina stoupá zdola (obrázek se odkrývá od spodku), `done` = hladina s pěnou,
  *  - `fade`: přes obrázek se postupně objeví `done` (splasklé kolo → nafouknuté, svadlá kytka → rozkvetlá),
- *  - `clear`: obrázek postupně zmizí (bláto z auta se opláchne).
+ *  - `clear`: obrázek postupně zmizí (bláto z auta se opláchne),
+ *  - `grow`: obrázek projde mezikroky `<done>_grow1` … `<done>_grow<grow>` až do `done` (svadlá kytka
+ *    se při zalévání narovná a rozkvete), nic se neprolíná.
  * `from` = s jakou velikostí místo začíná (kytka roste do 1). `w`, `h` = kam míří nástroj.
  */
 export interface HoldSpot extends Placed {
   id: string;
   w: number;
   h: number;
-  fill: 'level' | 'fade' | 'clear';
+  fill: 'level' | 'fade' | 'clear' | 'grow';
+  /** `grow`: kolik má místo mezikroků (textur `<done>_grow1` …) */
+  grow?: number;
   done?: string;
   from?: number;
   /** vrstva (vana: voda je za přední stěnou vany) */
@@ -388,6 +402,11 @@ export interface HoldSpot extends Placed {
   rise?: number;
   /** Místo jede s jiným místem s `rise` („úkol.místo“): bláto na kole se zvedá s kolem. */
   rideOn?: string;
+  /**
+   * Co se pod místem při plnění objevuje (mokrá hlína pod zalitou kytkou): textura `sprite`
+   * se středem `dy` px pod středem místa. Zůstane i po naplnění.
+   */
+  soak?: { sprite: string; dy: number };
 }
 
 /**

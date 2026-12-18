@@ -34,6 +34,8 @@ export class CoverTask extends Task<CoverTaskDef> {
   private hidden = false;
   /** kde byl nástroj naposledy (koště: kam letí smetené drobky) */
   private prevX = 0;
+  /** hromádka, kam se shrabané drobky hrnou (`pile`) */
+  private pile: Phaser.GameObjects.Image | null = null;
 
   private get radius(): number {
     return this.def.brushRadius ?? 48;
@@ -45,6 +47,10 @@ export class CoverTask extends Task<CoverTaskDef> {
       this.props.push(this.scene.add.image(p.x, p.y, p.sprite).setDepth(p.depth ?? 1.5).setName(p.sprite));
     }
     this.object = this.scene.add.image(o.x, o.y, o.sprite).setDepth(2).setName(o.sprite);
+    if (this.def.pile) {
+      const p = this.def.pile;
+      this.pile = this.scene.add.image(p.x, p.y, p.sprite).setOrigin(0.5, 1).setDepth((this.def.layer ?? 3) + 0.5).setScale(0).setName(p.sprite);
+    }
     const left = o.x - o.w / 2;
     const top = o.y - o.h / 2;
     this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(this.def.layer ?? 3);
@@ -174,6 +180,7 @@ export class CoverTask extends Task<CoverTaskDef> {
       this.scene.events.emit('cover-clean', this.def.id, s.x, s.y, r * 0.7);
     }
     const ratio = this.grid.ratio();
+    this.growPile(ratio);
 
     const now = this.scene.time.now;
     if (now - this.lastSound > 140) {
@@ -199,6 +206,42 @@ export class CoverTask extends Task<CoverTaskDef> {
     if (ratio >= this.def.threshold && this.crumbs.length === 0) this.finish();
   }
 
+  /** Hromádka roste, jak se hrabe (nejvíc, když je skoro hotovo). */
+  private growPile(ratio: number): void {
+    const pile = this.pile;
+    if (!pile) return;
+    const k = 0.3 + 0.6 * Phaser.Math.Clamp(ratio / this.def.threshold, 0, 1);
+    if (k > pile.scaleX && !this.scene.tweens.isTweening(pile)) pile.setScale(k);
+  }
+
+  /** Shrabaný drobek (lísteček) letí obloukem na hromádku a hromádka poskočí. */
+  private toPile(c: Phaser.GameObjects.Image): void {
+    const { scene } = this;
+    const pile = this.pile!;
+    const tx = pile.x + (this.rng() - 0.5) * pile.width * 0.4;
+    const ty = pile.y - pile.height * 0.45 * Math.max(pile.scaleY, 0.3);
+    const from = { x: c.x, y: c.y };
+    const lift = Math.min(from.y, ty) - 50;
+    c.setDepth(pile.depth + 0.1);
+    scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 520,
+      ease: 'Sine.easeInOut',
+      onUpdate: (tw) => {
+        const t = tw.getValue() ?? 0;
+        c.setPosition(from.x + (tx - from.x) * t, (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * lift + t * t * ty);
+        c.setAngle(c.angle + 9);
+      },
+      onComplete: () => {
+        c.destroy();
+        if (this.done) return;
+        if (pile.scaleX < 0.3) pile.setScale(0.3);
+        scene.tweens.add({ targets: pile, scaleY: pile.scaleY * 1.1, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+      },
+    });
+  }
+
   /** Drobky pod hubicí vysavače vyletí do hubice a zmizí (s malým "ššup"). */
   private suckCrumbs(x: number, y: number): void {
     const reach = this.radius * 0.9;
@@ -206,6 +249,10 @@ export class CoverTask extends Task<CoverTaskDef> {
       if (Math.abs(c.x - x) > reach || Math.abs(c.y - y) > reach * 0.75) continue;
       this.crumbs.splice(this.crumbs.indexOf(c), 1);
       sfx.pick();
+      if (this.pile) {
+        this.toPile(c);
+        continue;
+      }
       if (this.def.style === 'broom') {
         // koště drobky nenasaje, ale smete: odletí ve směru tahu, poskočí a zmizí v prachu
         const dir = Math.sign(x - this.prevX) || 1;
@@ -260,6 +307,12 @@ export class CoverTask extends Task<CoverTaskDef> {
     // co vysavač nenasál (forceComplete), zmizí s vrstvou špíny
     for (const c of this.crumbs) this.scene.tweens.add({ targets: c, alpha: 0, duration: 600, onComplete: () => c.destroy() });
     this.crumbs = [];
+    // hromádka je celá (shrabané listí)
+    if (this.pile) {
+      this.scene.tweens.killTweensOf(this.pile);
+      if (quiet) this.pile.setScale(1);
+      else this.scene.tweens.add({ targets: this.pile, scaleX: 1, scaleY: 1, duration: 500, ease: 'Back.easeOut' });
+    }
     this.scene.tweens.add({ targets: this.dirt, alpha: 0, duration: 600 });
     const clean = `${this.def.object.sprite}_clean`;
     if (this.scene.textures.exists(clean)) this.object.setTexture(clean);
@@ -369,6 +422,7 @@ export class CoverTask extends Task<CoverTaskDef> {
     const { x, y, w, h } = this.def.object;
     const tool = { x: this.def.tool.x, y: this.def.tool.y };
     const crumbs = this.crumbs.map((c) => ({ x: c.x, y: c.y }));
-    return { toolStowed: this.tool.stowed, type: 'cover', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool, crumbs };
+    const pile = this.pile ? { x: this.pile.x, y: this.pile.y, scale: this.pile.scaleX } : null;
+    return { pile, toolStowed: this.tool.stowed, type: 'cover', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool, crumbs };
   }
 }
