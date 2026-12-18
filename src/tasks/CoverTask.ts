@@ -136,6 +136,8 @@ export class CoverTask extends Task<CoverTaskDef> {
     if (!near) return;
     this.suckCrumbs(x, y);
     for (const s of this.stroke.move(x, y, this.scene.time.now)) {
+      // i drobky mezi body rychlého tahu
+      this.suckCrumbs(s.x, s.y);
       const lx = s.x - this.dirt.x;
       const ly = s.y - this.dirt.y;
       this.brush.setAlpha(s.alpha);
