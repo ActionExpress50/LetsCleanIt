@@ -56,6 +56,21 @@ export class CoverageGrid {
     }
   }
 
+  /** Obdélník je "špinavý" – pruh podlahy (buňky, jejichž střed leží v obdélníku). */
+  markRectDirty(x0: number, y0: number, x1: number, y1: number): void {
+    for (let row = 0; row < this.rows; row++) {
+      for (let col = 0; col < this.cols; col++) {
+        const x = (col + 0.5) * this.cellSize;
+        const y = (row + 0.5) * this.cellSize;
+        const i = row * this.cols + col;
+        if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && !this.dirty[i]) {
+          this.dirty[i] = 1;
+          this.dirtyCount++;
+        }
+      }
+    }
+  }
+
   /**
    * Vydrhne buňky v kruhu o `amount` (1 = hned čisté). Menší `amount` = místo se musí
    * přejet víckrát (zaschlý prach). Vrací aktuální podíl vyčištěného (0–1).

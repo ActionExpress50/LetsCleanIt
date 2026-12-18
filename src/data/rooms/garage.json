@@ -4,38 +4,47 @@
   "background": "#e4ecf3",
   "floor": "#cfd4da",
   "intro": { "text": "Autíčko se vrátilo z výletu celé od bláta a v garáži je zmatek. Pustíme se do toho?" },
-  "done": { "text": "Juchů! Auto se leskne, kolo je nafouknuté a nářadí visí na svém místě. Tady máš samolepku!" },
+  "done": { "text": "Juchů! Auto se leskne, podlaha je suchá a zametená, kolo je nafouknuté a nářadí visí na svém místě. Tady máš samolepku!" },
   "decor": [
-    { "sprite": "radio", "x": 150, "y": 152 }
+    { "sprite": "radio", "x": 150, "y": 152 },
+    { "sprite": "garage_door", "x": 460, "y": 270 },
+    { "sprite": "car_light", "x": 420, "y": 560 },
+    { "sprite": "g_bell", "x": 826, "y": 450 },
+    { "sprite": "g_box", "x": 74, "y": 548 },
+    { "sprite": "g_bucket", "x": 96, "y": 742 },
+    { "sprite": "broom_hook", "x": 1246, "y": 452 }
   ],
   "tasks": [
     {
       "id": "rinse",
       "type": "hold",
       "icon": "nozzle",
-      "voice": { "text": "Auto je celé od bláta! Vezmi hadici a podrž ji nad každým flekem, než se bláto opláchne." },
-      "ms": 1800,
+      "voice": { "text": "Auto i kolo jsou celé od bláta! Vezmi hadici a stříkej vodou na každý flek, než se bláto opláchne." },
+      "ms": 1500,
       "spots": [
         { "id": "mud_front", "sprite": "mud_a", "x": 262, "y": 600, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
         { "id": "mud_roof",  "sprite": "mud_b", "x": 420, "y": 518, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
-        { "id": "mud_back",  "sprite": "mud_c", "x": 585, "y": 600, "w": 140, "h": 100, "fill": "clear", "depth": 17 }
+        { "id": "mud_back",  "sprite": "mud_c", "x": 585, "y": 600, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
+        { "id": "mud_wheel_front", "sprite": "mud_b", "x": 800, "y": 568, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75, "rideOn": "pump.front" },
+        { "id": "mud_wheel_back",  "sprite": "mud_a", "x": 980, "y": 568, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75, "rideOn": "pump.back" }
       ],
-      "tool": { "sprite": "nozzle", "x": 70, "y": 432, "origin": [0.02, 0.41] },
-      "hose": { "x": 90, "y": 362, "dx": 102, "dy": -3 }
+      "tool": { "sprite": "nozzle", "x": 176, "y": 432, "origin": [0.02, 0.41], "face": -1, "depth": 1.8 },
+      "hose": { "x": 90, "y": 362, "dx": 102, "dy": -3 },
+      "pour": "spray"
     },
     {
       "id": "car",
       "type": "scrub",
       "icon": "car_icon",
       "after": ["rinse"],
-      "voice": { "text": "Bláto je pryč! Teď auto vydrhni houbičkou, ať se krásně leskne." },
+      "voice": { "text": "Bláto je pryč! Teď auto otři houbičkou, ať se krásně leskne." },
       "object": {
         "sprite": "car", "x": 420, "y": 560, "w": 520, "h": 230,
         "area": { "cx": 0.5, "cy": 0.5, "rx": 0.42, "ry": 0.3 }
       },
       "dirt": "roaddirt",
       "dirtFlat": 0.6,
-      "tool": { "sprite": "sponge", "x": 110, "y": 742, "scale": 0.6 },
+      "tool": { "sprite": "sponge", "x": 128, "y": 704, "scale": 0.6 },
       "threshold": 0.9,
       "brushRadius": 30,
       "dirtSpots": 12,
@@ -45,13 +54,17 @@
       "id": "pump",
       "type": "hold",
       "icon": "tire_full",
-      "voice": { "text": "Kolo má splasklé pneumatiky. Podrž pumpičku a nafoukni je!" },
+      "voice": { "text": "Kolo má splasklé pneumatiky. Podrž pumpičku a nafoukni jedno kolo. Pak přendej hadičku na druhé!" },
       "ms": 4500,
       "spots": [
-        { "id": "front", "sprite": "tire_flat", "x": 810, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full" },
-        { "id": "back",  "sprite": "tire_flat", "x": 990, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full" }
+        { "id": "back",  "sprite": "tire_flat", "x": 990, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full", "rise": 12, "valve": { "dx": 30, "dy": 34 } },
+        { "id": "front", "sprite": "tire_flat", "x": 810, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full", "rise": 12, "valve": { "dx": 30, "dy": 34 } }
       ],
-      "control": { "sprite": "pump", "x": 1150, "y": 566, "w": 90, "h": 190, "part": "pump_handle", "anim": "pump" }
+      "hoseSwitch": { "x": 1112, "y": 646, "sprite": "g_hose_clip" },
+      "control": {
+        "sprite": "pump", "x": 1150, "y": 566, "w": 90, "h": 190, "part": "pump_handle", "anim": "pump",
+        "gauge": { "sprite": "pump_needle", "dx": 0, "dy": 41, "from": -110, "to": 110 }
+      }
     },
     {
       "id": "tools",
@@ -72,16 +85,34 @@
       ]
     },
     {
+      "id": "puddles",
+      "type": "cover",
+      "icon": "puddle_icon",
+      "after": ["rinse", "tools"],
+      "appearAfter": "rinse",
+      "voice": { "text": "Z auta nateklo na zem plno vody! Nejdřív ukliď nářadí, pak vezmi hadr z kbelíku a vytři louže." },
+      "object": { "sprite": "g_puddles", "x": 430, "y": 738, "w": 540, "h": 112 },
+      "tool": { "sprite": "g_rag", "x": 62, "y": 712 },
+      "threshold": 0.85,
+      "brushRadius": 44,
+      "crumbs": 0,
+      "layer": 3.2,
+      "style": "mop"
+    },
+    {
       "id": "sweep",
       "type": "cover",
       "icon": "broom_icon",
-      "after": ["tools"],
-      "voice": { "text": "Na zemi jsou piliny a prach. Vezmi koště a zameť!" },
-      "object": { "sprite": "garage_mess", "x": 950, "y": 728, "w": 440, "h": 116 },
-      "tool": { "sprite": "broom", "x": 1240, "y": 772, "origin": [0.5, 0.97] },
-      "threshold": 0.85,
-      "brushRadius": 46,
-      "crumbs": 8,
+      "after": ["tools", "puddles"],
+      "cleanedBy": "puddles",
+      "voice": { "text": "Podlaha je suchá. Teď vezmi koště a zameť prach a piliny!" },
+      "object": { "sprite": "garage_mess", "x": 720, "y": 738, "w": 1100, "h": 120 },
+      "shape": "rect",
+      "tool": { "sprite": "broom", "x": 1240, "y": 772, "origin": [0.5, 0.972], "sweep": true, "stow": { "x": 1246, "y": 452 } },
+      "threshold": 0.8,
+      "brushRadius": 56,
+      "crumbs": 18,
+      "crumbArea": { "x": 720, "y": 740, "w": 1020, "h": 80 },
       "style": "broom"
     }
   ],

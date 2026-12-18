@@ -14,6 +14,8 @@ export interface ToolEvents {
 const TURN_MS = 220;
 /** Nejvíc o kolik stupňů se nástroj při jízdě nakloní. */
 const MAX_LEAN = 11;
+/** Nejvíc o kolik stupňů se koště při zametání nakloní. */
+const MAX_SWEEP_LEAN = 26;
 
 /**
  * Nástroj (houbička, prachovka, vysavač): sebrat, pracovat s ním, pustit – vrátí se na místo.
@@ -53,7 +55,7 @@ export class ToolView {
     this.facing = this.restFace;
     this.pose = { k: 1, f: this.restFace };
     const [ox, oy] = def.origin ?? [0.5, 0.5];
-    const img = scene.add.image(def.x, def.y, def.sprite).setOrigin(ox, oy).setDepth(30).setAngle(def.angle ?? 0);
+    const img = scene.add.image(def.x, def.y, def.sprite).setOrigin(ox, oy).setDepth(def.depth ?? 30).setAngle(def.angle ?? 0);
     this.img = img;
     this.applyPose();
     // dotyková plocha aspoň MIN_TOUCH (v px obrazovky), ať se nástroj dá chytit i malým prstem
@@ -90,6 +92,12 @@ export class ToolView {
         }
         // nakloní se do jízdy a pomalu se zase narovná
         this.lean = Phaser.Math.Linear(this.lean, Phaser.Math.Clamp(dx * 1.1, -MAX_LEAN, MAX_LEAN), 0.3);
+        img.setPosition(x, y).setAngle(this.lean);
+      } else if (def.sweep) {
+        // koště: štětiny vedou, násada se táhne za nimi (nakloní se proti směru tahu)
+        const dx = x - this.lastX;
+        this.lastX = x;
+        this.lean = Phaser.Math.Linear(this.lean, Phaser.Math.Clamp(-dx * 2.4, -MAX_SWEEP_LEAN, MAX_SWEEP_LEAN), 0.25);
         img.setPosition(x, y).setAngle(this.lean);
       } else {
         img.setPosition(x, y).setAngle(Math.sin(x / 14) * wobble);
@@ -178,7 +186,7 @@ export class ToolView {
       angle: this.def.angle ?? 0,
       duration: 380,
       ease: 'Back.easeOut',
-      onComplete: () => this.img.setDepth(30),
+      onComplete: () => this.img.setDepth(this.def.depth ?? 30),
     });
     this.scene.tweens.add({ targets: this.pose, k: 1, duration: 380, ease: 'Sine.easeOut', onUpdate: () => this.applyPose() });
     if (this.facing !== this.restFace) this.turnTo(this.restFace, 280);

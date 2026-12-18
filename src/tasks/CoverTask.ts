@@ -5,7 +5,7 @@ import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
 import { WipeStroke } from './wipe';
-import { dustPuff, puff, sparkleBurst } from '../ui/effects';
+import { bubbles, dustPuff, puff, sparkleBurst } from '../ui/effects';
 
 /**
  * `cover`: přejeď nástrojem celou plochu (vysát koberec). Přes objekt leží vrstva
@@ -30,6 +30,10 @@ export class CoverTask extends Task<CoverTaskDef> {
   private crumbs: Phaser.GameObjects.Image[] = [];
   /** věci pod objektem (žehlicí prkno), které se po splnění uklidí */
   private props: Phaser.GameObjects.Image[] = [];
+  /** špína ještě není vidět (`appearAfter`: louže až po opláchnutí auta) */
+  private hidden = false;
+  /** kde byl nástroj naposledy (koště: kam letí smetené drobky) */
+  private prevX = 0;
 
   private get radius(): number {
     return this.def.brushRadius ?? 48;
@@ -43,7 +47,7 @@ export class CoverTask extends Task<CoverTaskDef> {
     this.object = this.scene.add.image(o.x, o.y, o.sprite).setDepth(2).setName(o.sprite);
     const left = o.x - o.w / 2;
     const top = o.y - o.h / 2;
-    this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(3);
+    this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(this.def.layer ?? 3);
     const dirtKey = `${o.sprite}_dirt`;
     if (this.scene.textures.exists(dirtKey)) this.dirt.draw(dirtKey, 0, 0);
 
@@ -53,13 +57,21 @@ export class CoverTask extends Task<CoverTaskDef> {
     if (this.scene.textures.exists(crumbKey)) {
       const frames = this.scene.textures.get(crumbKey).getFrameNames().filter((f) => f !== '__BASE');
       for (let i = 0; i < (this.def.crumbs ?? 10); i++) {
-        const a = this.rng() * Math.PI * 2;
-        const d = Math.sqrt(this.rng()) * 0.8;
-        const x = o.x + Math.cos(a) * d * (o.w / 2);
-        const y = o.y + Math.sin(a) * d * (o.h / 2);
+        const area = this.def.crumbArea;
+        let x: number;
+        let y: number;
+        if (area) {
+          x = area.x + (this.rng() - 0.5) * area.w;
+          y = area.y + (this.rng() - 0.5) * area.h;
+        } else {
+          const a = this.rng() * Math.PI * 2;
+          const d = Math.sqrt(this.rng()) * 0.8;
+          x = o.x + Math.cos(a) * d * (o.w / 2);
+          y = o.y + Math.sin(a) * d * (o.h / 2);
+        }
         const crumb = this.scene.add
           .image(x, y, crumbKey, frames[i % frames.length])
-          .setDepth(3)
+          .setDepth(this.def.layer ?? 3)
           .setAngle(this.rng() * 360)
           .setScale(0.8 + this.rng() * 0.4);
         this.crumbs.push(crumb);
@@ -68,7 +80,8 @@ export class CoverTask extends Task<CoverTaskDef> {
 
     // měří se elipsa o něco menší než koberec: okraj s třásněmi dítě trefovat nemusí
     this.grid = new CoverageGrid(o.w, o.h, 10);
-    this.grid.markEllipseDirty(o.w / 2, o.h / 2, o.w * 0.46, o.h * 0.44);
+    if (this.def.shape === 'rect') this.grid.markRectDirty(o.w * 0.04, o.h * 0.08, o.w * 0.96, o.h * 0.92);
+    else this.grid.markEllipseDirty(o.w / 2, o.h / 2, o.w * 0.46, o.h * 0.44);
 
     this.brush = this.scene.make.image({ key: 'brush', add: false });
     // stopa hubice je širší než vyšší (vysavač jezdí po koberci zboku viděném)
@@ -82,29 +95,83 @@ export class CoverTask extends Task<CoverTaskDef> {
       4,
     );
 
+    if (this.def.appearAfter) this.hideUntil(this.def.appearAfter);
+    if (this.def.cleanedBy) this.listenCleaning(this.def.cleanedBy);
+
     // prstem na koberec: nic se nevysaje, vysavač poskočí ("vezmi mě")
     this.dirt.setInteractive();
     this.dirt.on('pointerdown', () => {
-      if (this.done || this.tool.inHand) return;
+      if (this.done || this.hidden || this.tool.inHand) return;
       this.events.onActivity();
       this.tool.nudge();
     });
   }
 
+  /** Špína je neviditelná, dokud není hotový úkol `id` (pak se objeví: voda steče na zem). */
+  private hideUntil(id: string): void {
+    const { scene } = this;
+    this.hidden = true;
+    const layers = [this.dirt, ...this.crumbs];
+    for (const l of layers) l.setAlpha(0);
+    const onDone = (doneId: string, quiet: boolean) => {
+      if (doneId !== id) return;
+      scene.events.off('task-done', onDone);
+      this.hidden = false;
+      if (this.done) return;
+      if (quiet) {
+        for (const l of layers) l.setAlpha(1);
+        return;
+      }
+      sfx.pour();
+      scene.tweens.add({ targets: layers, alpha: 1, duration: 900, ease: 'Sine.easeOut' });
+    };
+    scene.events.on('task-done', onDone);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('task-done', onDone));
+  }
+
+  /** Úkol `id` (hadr) uklízí i tuhle špínu: kudy jede, tam zmizí prach i drobky. */
+  private listenCleaning(id: string): void {
+    const { scene } = this;
+    const onClean = (by: string, x: number, y: number, r: number) => {
+      if (by !== id || this.done) return;
+      const lx = x - this.dirt.x;
+      const ly = y - this.dirt.y;
+      this.brush.setAlpha(1);
+      this.dirt.erase(this.brush, lx, ly);
+      this.grid.paint(lx, ly, r, 1);
+      for (const c of [...this.crumbs]) {
+        if (Math.abs(c.x - x) > r || Math.abs(c.y - y) > r) continue;
+        this.crumbs.splice(this.crumbs.indexOf(c), 1);
+        scene.tweens.add({ targets: c, alpha: 0, scale: c.scale * 0.5, duration: 250, onComplete: () => c.destroy() });
+      }
+    };
+    scene.events.on('cover-clean', onClean);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('cover-clean', onClean));
+  }
+
+  /** Úkol je zablokovaný (louže na zemi): nástroj, kterým se to uklízí, poskočí ("napřed já"). */
+  nudgeLeftovers(): void {
+    if (!this.done) this.tool.nudge();
+  }
+
   private cleanAt(x: number, y: number): void {
-    if (this.done) return;
+    if (this.done || this.hidden) return;
     const { w, h } = this.def.object;
     const r = this.radius;
     const near = x - this.dirt.x >= -r && y - this.dirt.y >= -r && x - this.dirt.x <= w + r && y - this.dirt.y <= h + r;
     if (!near) return;
     this.suckCrumbs(x, y);
     for (const s of this.stroke.move(x, y, this.scene.time.now)) {
+      // i drobky mezi body rychlého tahu
+      this.suckCrumbs(s.x, s.y);
       const lx = s.x - this.dirt.x;
       const ly = s.y - this.dirt.y;
       this.brush.setAlpha(s.alpha);
       this.dirt.erase(this.brush, lx, ly);
       // měří se jen kruh uvnitř stopy (ta je plochá), ať se nepočítá místo, které je pořád vidět špinavé
       this.grid.paint(lx, ly, r * 0.7, s.amount);
+      // jiný úkol může uklízet s námi (hadr smyje i prach pod vodou)
+      this.scene.events.emit('cover-clean', this.def.id, s.x, s.y, r * 0.7);
     }
     const ratio = this.grid.ratio();
 
@@ -115,15 +182,20 @@ export class CoverTask extends Task<CoverTaskDef> {
       if (style === 'iron') {
         sfx.hiss();
         if (this.rng() < 0.6) puff(this.scene, x, y - 30);
+      } else if (style === 'mop') {
+        sfx.scrub();
+        if (this.rng() < 0.6) bubbles(this.scene, x, y - 6, 2, this.radius * 0.5);
       } else if (style === 'vacuum') {
         sfx.vacuum();
         if (this.rng() < 0.5) dustPuff(this.scene, x, y - 10, 1, this.radius * 0.6);
       } else {
         sfx.sweep();
-        if (style === 'broom' && this.rng() < 0.5) dustPuff(this.scene, x, y - 4, 1, this.radius * 0.6);
+        // koště: prach se zvedá za štětinami
+        if (style === 'broom') dustPuff(this.scene, x - Math.sign(x - this.prevX) * 24, y - 4, this.rng() < 0.5 ? 2 : 1, this.radius * 0.5);
       }
       if (this.rng() < 0.2) sparkleBurst(this.scene, x, y, 2, 'white');
     }
+    this.prevX = x;
     if (ratio >= this.def.threshold && this.crumbs.length === 0) this.finish();
   }
 
@@ -134,6 +206,37 @@ export class CoverTask extends Task<CoverTaskDef> {
       if (Math.abs(c.x - x) > reach || Math.abs(c.y - y) > reach * 0.75) continue;
       this.crumbs.splice(this.crumbs.indexOf(c), 1);
       sfx.pick();
+      if (this.def.style === 'broom') {
+        // koště drobky nenasaje, ale smete: odletí ve směru tahu, poskočí a zmizí v prachu
+        const dir = Math.sign(x - this.prevX) || 1;
+        const tx = c.x + dir * (60 + this.rng() * 40);
+        this.scene.tweens.add({
+          targets: c,
+          x: tx,
+          angle: c.angle + dir * 200,
+          duration: 420,
+          ease: 'Quad.easeOut',
+        });
+        this.scene.tweens.add({
+          targets: c,
+          y: c.y - 16,
+          duration: 210,
+          yoyo: true,
+          ease: 'Sine.easeOut',
+        });
+        this.scene.tweens.add({
+          targets: c,
+          alpha: 0,
+          scale: c.scale * 0.6,
+          delay: 260,
+          duration: 200,
+          onComplete: () => {
+            dustPuff(this.scene, tx, c.y, 1, 10);
+            c.destroy();
+          },
+        });
+        continue;
+      }
       this.scene.tweens.add({
         targets: c,
         x,
@@ -150,6 +253,7 @@ export class CoverTask extends Task<CoverTaskDef> {
   private finish(quiet = false): void {
     if (this.done) return;
     this.dirt.disableInteractive();
+    this.scene.tweens.killTweensOf([this.dirt, ...this.crumbs]);
     // nástroj s `stow` (vysavač) dojede na své místo (do nabíječky)
     const toolMs = this.tool.finish();
     if (this.def.tool.stow) this.finishMs = Math.max(this.finishMs, toolMs);

@@ -12,6 +12,7 @@ import { WindowWind } from './WindowWind';
 import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
 import { addBrushHolder, BathCactus, BathWindow, Shampoos, SinkTap } from './BathroomLife';
 import { addHamper, CeilingLamp, LaundryWindow, ShelfBalls, SpillBottle } from './LaundryLife';
+import { addBroomHook, BikeBell, CarHorn, GarageDoor, MouseBox } from './GarageLife';
 import { addBunting, KidsWindow, PotFlowers, ShelfRocket, TablePaper, WardrobeStars } from './KidsRoomLife';
 
 /**
@@ -107,6 +108,24 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   radio: (scene, d) => {
     scene.data.set('radio', new Radio(scene, d.x, d.y));
   },
+  /** garážová vrata: vytáhnou se nahoru a samy sjedou (poloha je dána kresbou) */
+  garage_door: (scene) => {
+    scene.data.set('door', new GarageDoor(scene));
+  },
+  /** umyté auto zatroubí a blikne světly (poloha je dána kresbou) */
+  car_light: (scene) => {
+    scene.data.set('horn', new CarHorn(scene));
+  },
+  /** zvonek na řídítkách kola (poloha je dána kresbou) */
+  g_bell: (scene) => {
+    scene.data.set('bell', new BikeBell(scene));
+  },
+  /** krabice v rohu garáže, vykoukne z ní myška (poloha je dána kresbou) */
+  g_box: (scene) => {
+    scene.data.set('mouse', new MouseBox(scene));
+  },
+  /** háček na koště v garáži (provlečený poutkem); x, y = spodek štětin pověšeného koštěte */
+  broom_hook: (scene, d) => addBroomHook(scene, d.x, d.y),
   /** stojací lampa v obýváku, na ťuknutí se rozsvítí / zhasne (poloha je dána kresbou) */
   floor_lamp: (scene) => {
     scene.data.set('lamp', new FloorLamp(scene));

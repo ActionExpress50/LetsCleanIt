@@ -9,7 +9,7 @@ import { BOX_RIM, LIVINGROOM } from '../../src/art/livingroom';
 import { BATHROOM, MUG_RIM, SHAMPOO_BASE, TOILET_BOWL, TOWEL_HANG } from '../../src/art/bathroom';
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
-import { GARAGE, TOOL_SIZE } from '../../src/art/garage';
+import { BROOM_SIZE, GARAGE, TOOL_SIZE } from '../../src/art/garage';
 import { BASKET_RIM, FLOWER, GARDEN, RABBIT_PAD } from '../../src/art/garden';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
@@ -421,22 +421,64 @@ describe('grafika', () => {
     // auto: drhne se celé, bláto leží na něm a je nad vrstvou špíny
     expect(at(car.object)).toEqual(at(G.car));
     expect([ART.car.w, ART.car.h]).toEqual([G.car.w, G.car.h]);
-    rinse.spots.forEach((s, i) => {
+    // bláto na kolech kola (hadicí, hadrem se neotře), nad pneumatikou a mimo ventilek
+    rinse.spots.slice(G.mud.length).forEach((s, i) => {
+      expect([s.x, s.y]).toEqual([G.wheelMud[i].x, G.wheelMud[i].y]);
+      expect(s.rideOn).toBe(`pump.${i === 0 ? 'front' : 'back'}`);
+      expect(s.depth).toBeGreaterThan(16);
+      const w = G.wheels[i];
+      expect(Math.abs(s.x - w.x)).toBeLessThan(G.wheelR);
+      expect(s.y + (s.h * (s.from ?? 1)) / 2).toBeLessThan(w.y + G.valve.dy - 10);
+    });
+    rinse.spots.slice(0, G.mud.length).forEach((s, i) => {
       expect([s.x, s.y]).toEqual([G.mud[i].x, G.mud[i].y]);
       expect(Math.abs(s.x - G.car.x)).toBeLessThan(G.car.w / 2);
       expect(Math.abs(s.y - G.car.y)).toBeLessThan(G.car.h / 2);
       expect(s.depth).toBeGreaterThan(16);
     });
-    // hadice vede z navijáku k hubici
+    // hadice vede z navijáku k hubici, hubice visí ústím doprava (stříká zleva doprava)
     expect([rinse.tool!.x, rinse.tool!.y]).toEqual([G.nozzle.x, G.nozzle.y]);
+    expect(rinse.tool!.face).toBe(-1);
+    // hubice visí vzadu (za krabicí s myškou)
+    expect(rinse.tool!.depth).toBeLessThan(2);
+    expect(rinse.tool!.x - ART.nozzle.w).toBeGreaterThan(0);
     expect(rinse.hose!.x).toBe(G.reel.x);
     expect(Math.abs(rinse.hose!.y - (G.reel.y + G.reel.r))).toBeLessThanOrEqual(2);
     // pneumatiky na kolech, pumpička i s pístem
-    pump.spots.forEach((s, i) => {
-      expect([s.x, s.y]).toEqual([G.wheels[i].x, G.wheels[i].y]);
+    // první se nafukuje zadní kolo (u pumpičky), pak se hadička přendá na přední
+    expect(pump.spots.map((s) => s.x)).toEqual([G.wheels[1].x, G.wheels[0].x]);
+    pump.spots.forEach((s) => {
+      expect(G.wheels.some((w) => w.x === s.x && w.y === s.y)).toBe(true);
       expect(ART[s.sprite].w).toBe(2 * G.wheelR + 28);
+      expect(s.valve).toEqual(G.valve);
+      expect(Math.hypot(G.valve.dx, G.valve.dy)).toBeLessThan(G.wheelR);
+      // splasklé kolo leží o tireSag níž a nafouknuté se zvedne na místo kola v kresbě
+      expect(s.rise).toBe(G.tireSag);
     });
+    expect([pump.hoseSwitch!.x, pump.hoseSwitch!.y]).toEqual([G.pumpOutlet.x, G.pumpOutlet.y]);
+    expect(ART[pump.hoseSwitch!.sprite]).toBeDefined();
+    // louže před autem se objeví po opláchnutí, vytírá se hadrem z kbelíku
+    const puddles = byId('puddles');
+    if (puddles.type !== 'cover') throw new Error('louže mají být cover');
+    expect(at(puddles.object)).toEqual(at(G.puddles));
+    expect(puddles.appearAfter).toBe('rinse');
+    expect(puddles.after).toEqual(['rinse', 'tools']);
+    // louže leží nad prachem: nejdřív vytřít (hadr smyje i prach pod vodou), pak zamést
+    expect(puddles.layer).toBeGreaterThan(3);
+    expect(sweep.after).toEqual(['tools', 'puddles']);
+    expect(sweep.cleanedBy).toBe('puddles');
+    const hook = room.decor.find((d) => d.sprite === 'broom_hook')!;
+    expect([hook.x, hook.y]).toEqual([G.broomHook.x, G.broomHook.y]);
+    expect(Math.abs(puddles.tool.x - G.bucket.x)).toBeLessThan(60);
+    // prach po celém předním pruhu podlahy, ne pod kolem a pumpičkou
+    expect(G.mess.w * G.mess.h).toBeGreaterThan(2 * 440 * 116);
+    expect(sweep.shape).toBe('rect');
+    const messTop = G.mess.y - G.mess.h / 2;
+    for (const w of G.wheels) expect(w.y + G.wheelR + 14).toBeLessThan(messTop + 10);
+    expect(G.pump.y + G.pump.h / 2).toBeLessThan(messTop + 10);
+    expect(sweep.tool.sweep).toBe(true);
     expect(at(pump.control!)).toEqual(at(G.pump));
+    expect(pump.control!.gauge).toEqual({ sprite: 'pump_needle', ...G.gauge });
     expect([ART.pump_handle.w, ART.pump_handle.h]).toEqual([G.pump.w, G.pump.h]);
     // obrysy na desce, nářadí se do nich vejde přesně
     for (const t of tools.targets) {
@@ -455,6 +497,22 @@ describe('grafika', () => {
     expect([radio.x, radio.y]).toEqual([G.radio.x, G.radio.y]);
     expect(Math.abs(G.radio.y + ART.radio.h / 2 - G.shelf.y)).toBeLessThanOrEqual(6);
     expect(ART.music_note).toBeDefined();
+    // po zametení koště visí na háčku s obrysem, houbička leží na kbelíku
+    expect(sweep.tool.stow).toEqual({ x: G.broomHook.x, y: G.broomHook.y });
+    expect([ART.broom.w, ART.broom.h]).toEqual([BROOM_SIZE.w, BROOM_SIZE.h]);
+    expect(sweep.tool.origin).toEqual([0.5, BROOM_SIZE.originY]);
+    expect(G.broomHook.y).toBeLessThan(G.floorSeam);
+    const deco = (k: string) => room.decor.find((d) => d.sprite === k)!;
+    expect([deco('g_bucket').x, deco('g_bucket').y]).toEqual([G.bucket.x, G.bucket.y]);
+    expect(Math.abs(car.tool!.x - G.bucket.x)).toBeLessThan(60);
+    expect(car.tool!.y).toBeLessThan(G.bucket.y);
+    // živé věci: vrata, světla auta, zvonek, krabice s myškou
+    expect([deco('g_box').x, deco('g_box').y]).toEqual([G.box.x, G.box.y]);
+    expect([deco('g_bell').x, deco('g_bell').y]).toEqual([G.bell.x, G.bell.y]);
+    expect([deco('car_light').x, deco('car_light').y]).toEqual([G.car.x, G.car.y]);
+    expect([ART.garage_door.w, ART.garage_door.h]).toEqual([G.door.w, G.door.h]);
+    expect(deco('garage_door')).toBeDefined();
+    expect(['g_box_front', 'g_mouse', 'g_mouse_blink', 'g_shelf', 'honk'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('zahrada v datech sedí s kresbou (kytky v záhonu, ovoce, košík, králíček, listí)', () => {
