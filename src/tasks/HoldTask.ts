@@ -15,7 +15,12 @@ interface SpotState {
   /** 0 = prázdné, 1 = plné */
   progress: number;
   done: boolean;
+  /** o kolik je místo teď níž, než má v datech (`rise`: splasklé kolo; `rideOn`: záporné = zvedlo se) */
+  dy: number;
 }
+
+/** Scéna dostane `spot-rise` (id úkolu, id místa, o kolik px se už zvedlo), když se místo s `rise` zvedá. */
+export const SPOT_RISE_EVENT = 'spot-rise';
 
 /** O kolik stupňů hubice hadice v ruce míří dolů. */
 const SPRAY_TILT = 24;
@@ -66,9 +71,16 @@ export class HoldTask extends Task<HoldTaskDef> {
       const over = s.fill !== 'level' && s.done
         ? scene.add.image(s.x, s.y, s.done).setDepth(depth + 0.1).setAlpha(0).setScale(s.from ?? 1).setName(`${s.id}_done`)
         : null;
-      const st: SpotState = { def: s, img, over, progress: 0, done: false };
+      const st: SpotState = { def: s, img, over, progress: 0, done: false, dy: s.rise ?? 0 };
       this.spots.push(st);
       this.render(st);
+    }
+    if (def.spots.some((s) => s.rideOn)) {
+      const ride = (task: string, spot: string, lift: number) => {
+        for (const st of this.spots) if (st.def.rideOn === `${task}.${spot}`) this.moveSpot(st, -lift);
+      };
+      scene.events.on(SPOT_RISE_EVENT, ride);
+      scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(SPOT_RISE_EVENT, ride));
     }
 
     if (def.stream) {
@@ -331,7 +343,7 @@ export class HoldTask extends Task<HoldTaskDef> {
 
   private valveAt(s: SpotState): { x: number; y: number } {
     const v = s.def.valve ?? { dx: 0, dy: 0 };
-    return { x: s.def.x + v.dx, y: s.def.y + v.dy };
+    return { x: s.def.x + v.dx, y: s.def.y + s.dy + v.dy };
   }
 
   private createClip(): void {
@@ -415,7 +427,8 @@ export class HoldTask extends Task<HoldTaskDef> {
 
   /** Je bod nástroje nad místem (kytkou)? Kousek kolem se počítá taky. */
   private under(s: SpotState, x: number, y: number): boolean {
-    const { x: sx, y: sy, w, h } = s.def;
+    const { x: sx, w, h } = s.def;
+    const sy = s.def.y + s.dy;
     return Math.abs(x - sx) <= w / 2 + 20 && y >= sy - h / 2 - 110 && y <= sy + h / 2;
   }
 
@@ -452,8 +465,22 @@ export class HoldTask extends Task<HoldTaskDef> {
     return s.def.y + h / 2 - h * s.progress;
   }
 
+  /** Posune místo (kolo se při nafukování zvedá, bláto na kole jede s ním). */
+  private moveSpot(s: SpotState, dy: number): void {
+    if (dy === s.dy) return;
+    s.dy = dy;
+    s.img.setY(s.def.y + dy);
+    s.over?.setY(s.def.y + dy);
+    if (s.def.rise) this.scene.events.emit(SPOT_RISE_EVENT, this.def.id, s.def.id, s.def.rise - dy);
+    const clip = this.clip;
+    if (clip && this.connected === s && !this.clipDragging && !this.scene.tweens.isTweening(clip)) {
+      clip.setY(this.valveAt(s).y);
+    }
+  }
+
   private render(s: SpotState): void {
     const p = s.progress;
+    if (s.def.rise) this.moveSpot(s, s.def.rise * (1 - p));
     if (s.def.fill === 'level') {
       // hladina stoupá zdola: vidět je jen spodní část obrázku vody
       const h = s.img.height;
@@ -577,7 +604,7 @@ export class HoldTask extends Task<HoldTaskDef> {
       ms: this.def.ms,
       control: c ? { x: c.x, y: c.y } : null,
       tool: t ? { x: t.x, y: t.y } : null,
-      spots: this.spots.map((s) => ({ id: s.def.id, x: s.def.x, y: s.def.y, w: s.def.w, h: s.def.h, progress: s.progress, done: s.done, valve: this.valveAt(s) })),
+      spots: this.spots.map((s) => ({ id: s.def.id, x: s.def.x, y: s.def.y + s.dy, w: s.def.w, h: s.def.h, progress: s.progress, done: s.done, valve: this.valveAt(s) })),
       clip: this.clip ? { x: this.clip.x, y: this.clip.y, on: this.connected?.def.id ?? null } : null,
       gauge: this.needle ? this.needle.angle : null,
       jet: this.jet ? this.heldJetOffset() : null,

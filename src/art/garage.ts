@@ -44,16 +44,18 @@ export const GARAGE = {
     { x: 585, y: 600 },
   ],
   bike: { x: 900, y: 560 },
-  /** bláto na kolech (taky hadicí, hadrem se kolo neotře) */
+  /** bláto na kolech (taky hadicí, hadrem se kolo neotře); na splasklém kole, zvedá se s ním */
   wheelMud: [
-    { x: 800, y: 556 },
-    { x: 980, y: 556 },
+    { x: 800, y: 568 },
+    { x: 980, y: 568 },
   ],
   wheels: [
     { x: 810, y: 586 },
     { x: 990, y: 586 },
   ],
   wheelR: 62,
+  /** o kolik je splasklé kolo (ráfek, náboj i rám kola) níž než nafouknuté */
+  tireSag: 12,
   pump: { x: 1150, y: 566, w: 90, h: 190 },
   board: { x: 1010, y: 262, w: 420, h: 220 },
   /** obrysy nářadí na desce (střed obrysu) */
@@ -330,33 +332,45 @@ function tire(ctx: Ctx, flat: boolean): void {
   const R = GARAGE.wheelR;
   const c = R + 14;
   if (flat) {
-    ctx.save();
-    ctx.translate(c, c);
-    ctx.beginPath();
-    for (let i = 0; i <= 40; i++) {
-      const a = (i / 40) * Math.PI * 2;
-      let x = Math.cos(a) * R;
-      let y = Math.sin(a) * R;
-      if (y > R * 0.72) {
-        y = R * 0.72 + (y - R * 0.72) * 0.25;
-        x *= 1.08;
+    // splasklá pneumatika: stejně tlustá jako nafouknutá, ale ráfek klesl k zemi (obrázek leží
+    // o `tireSag` níž), takže se guma dole rozplácla do šířky a nahoře je kolem ráfku tenčí
+    const sag = GARAGE.tireSag;
+    const bottom = R + 6 - sag; // dole se dotýká země tam, kde nafouknutá
+    const outer = () => {
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        const sy = Math.sin(a);
+        let x = Math.cos(a) * (R + 6);
+        let y = sy * (R + 6);
+        // spodek se rozplácne: přitlačí se k zemi a vyboulí do stran
+        if (y > 0) {
+          const k = sy * sy;
+          y = Math.min(y, bottom + (y - bottom) * 0.1);
+          x *= 1 + 0.16 * k;
+        }
+        if (i === 0) ctx.moveTo(c + x, c + y);
+        else ctx.lineTo(c + x, c + y);
       }
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.restore();
-    ctx.lineWidth = 15;
+      ctx.closePath();
+    };
+    outer();
+    ctx.lineWidth = 6;
     ctx.strokeStyle = '#5b3a29';
     ctx.stroke();
-    ctx.lineWidth = 9;
-    ctx.strokeStyle = '#59606c';
-    ctx.stroke();
-    // vrásky
-    for (const x of [-22, -8, 8, 22]) {
+    // guma mezi obrysem a ráfkem
+    outer();
+    ctx.moveTo(c + R - 7, c);
+    ctx.arc(c, c, R - 7, 0, Math.PI * 2, true);
+    ctx.fillStyle = '#59606c';
+    ctx.fill('evenodd');
+    circle(ctx, c, c, R - 7);
+    outline(ctx, 3);
+    // vrásky na rozpláclém spodku
+    for (const x of [-30, -14, 14, 30]) {
       ctx.beginPath();
-      ctx.moveTo(c + x, c + R * 0.66);
-      ctx.lineTo(c + x + 4, c + R * 0.78);
+      ctx.moveTo(c + x * 1.1, c + bottom - 9);
+      ctx.quadraticCurveTo(c + x * 1.18, c + bottom - 4, c + x * 1.1, c + bottom - 1);
       outline(ctx, 2.5);
     }
   } else {
@@ -378,7 +392,7 @@ function tire(ctx: Ctx, flat: boolean): void {
     const a = (i / 12) * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(c, c);
-    ctx.lineTo(c + Math.cos(a) * (R - 10), c + Math.sin(a) * (R - 10) * (flat && Math.sin(a) > 0.7 ? 0.9 : 1));
+    ctx.lineTo(c + Math.cos(a) * (R - 10), c + Math.sin(a) * (R - 10));
     outline(ctx, 1.6, '#8a96a3');
   }
   circle(ctx, c, c, 9);

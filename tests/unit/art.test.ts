@@ -424,6 +424,7 @@ describe('grafika', () => {
     // bláto na kolech kola (hadicí, hadrem se neotře), nad pneumatikou a mimo ventilek
     rinse.spots.slice(G.mud.length).forEach((s, i) => {
       expect([s.x, s.y]).toEqual([G.wheelMud[i].x, G.wheelMud[i].y]);
+      expect(s.rideOn).toBe(`pump.${i === 0 ? 'front' : 'back'}`);
       expect(s.depth).toBeGreaterThan(16);
       const w = G.wheels[i];
       expect(Math.abs(s.x - w.x)).toBeLessThan(G.wheelR);
@@ -451,6 +452,8 @@ describe('grafika', () => {
       expect(ART[s.sprite].w).toBe(2 * G.wheelR + 28);
       expect(s.valve).toEqual(G.valve);
       expect(Math.hypot(G.valve.dx, G.valve.dy)).toBeLessThan(G.wheelR);
+      // splasklé kolo leží o tireSag níž a nafouknuté se zvedne na místo kola v kresbě
+      expect(s.rise).toBe(G.tireSag);
     });
     expect([pump.hoseSwitch!.x, pump.hoseSwitch!.y]).toEqual([G.pumpOutlet.x, G.pumpOutlet.y]);
     expect(ART[pump.hoseSwitch!.sprite]).toBeDefined();

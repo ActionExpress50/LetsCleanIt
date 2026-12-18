@@ -3,6 +3,7 @@ import { GARAGE, HOOK_AT, SHELF_TOP, THRESHOLD } from '../art/garage';
 import { OUTDOOR_FRONT_Y, OUTDOOR_TREE } from '../art/backdrops';
 import { sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
+import { SPOT_RISE_EVENT } from '../tasks/HoldTask';
 
 /**
  * Živé věci v garáži, na ťuknutí:
@@ -164,25 +165,75 @@ export class CarHorn {
   }
 }
 
-/** Zvonek na kole: zazvoní a zahoupe se. */
+/**
+ * Kolo u zdi: rám a zvonek (zazvoní a zahoupe se). Pneumatiky jsou splasklé, takže rám stojí
+ * o `tireSag` níž; jak pumpička kola nafukuje (úkol pošle `spot-rise`), rám se zvedá a naklání
+ * podle toho, které kolo je už nafouknuté.
+ */
 export class BikeBell {
   busy = false;
   /** Kolikrát zazvonil (testy). */
   rang = 0;
   private readonly bell: Phaser.GameObjects.Image;
+  private readonly frame: Phaser.GameObjects.Image;
+  private readonly zone: Phaser.GameObjects.Zone;
+  /** o kolik px se už zvedlo přední a zadní kolo */
+  private readonly lift = { front: 0, back: 0 };
+  private readonly pivot: { x: number; y: number };
 
   constructor(private readonly scene: Phaser.Scene) {
     const B = GARAGE.bell;
     // rám kola je nad prachem na podlaze (zametá se i pod kolem), zvonek na řídítkách
     const T = GARAGE.bikeTex;
-    scene.add.image(T.x, T.y, 'g_bike').setOrigin(0, 0).setDepth(3.5);
+    const [front, back] = GARAGE.wheels;
+    this.pivot = { x: (front.x + back.x) / 2, y: (front.y + back.y) / 2 };
+    this.frame = scene.add
+      .image(this.pivot.x, this.pivot.y, 'g_bike')
+      .setOrigin((this.pivot.x - T.x) / T.w, (this.pivot.y - T.y) / T.h)
+      .setDepth(3.5);
     this.bell = scene.add.image(B.x, B.y + 16, 'g_bell').setOrigin(0.5, 0.85).setDepth(3.6);
-    scene.add
+    this.zone = scene.add
       .zone(B.x, B.y, 76, 70)
       .setDepth(3.7)
       .setInteractive({ useHandCursor: true })
       .setName('bike_bell')
       .on('pointerdown', () => this.ring());
+    const onRise = (task: string, spot: string, lift: number) => {
+      if (task !== 'pump' || !(spot in this.lift)) return;
+      this.lift[spot as 'front' | 'back'] = lift;
+      this.place();
+    };
+    scene.events.on(SPOT_RISE_EVENT, onRise);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(SPOT_RISE_EVENT, onRise));
+    this.place();
+  }
+
+  /** Rám jede s koly: střed mezi koly klesne o průměr splasknutí, náklon podle rozdílu. */
+  private place(): void {
+    const [front, back] = GARAGE.wheels;
+    const sag = GARAGE.tireSag;
+    const yF = sag - this.lift.front;
+    const yB = sag - this.lift.back;
+    const rot = Math.atan2(yB - yF, back.x - front.x);
+    const { x: px, y: py } = this.pivot;
+    const cy = py + (yF + yB) / 2;
+    this.frame.setPosition(px, cy).setRotation(rot);
+    const B = GARAGE.bell;
+    const at = (x: number, y: number) => {
+      const dx = x - px;
+      const dy = y - py;
+      return { x: px + dx * Math.cos(rot) - dy * Math.sin(rot), y: cy + dx * Math.sin(rot) + dy * Math.cos(rot) };
+    };
+    const b = at(B.x, B.y + 16);
+    this.bell.setPosition(b.x, b.y);
+    if (!this.busy) this.bell.setAngle(Phaser.Math.RadToDeg(rot));
+    const z = at(B.x, B.y);
+    this.zone.setPosition(z.x, z.y);
+  }
+
+  /** Jak vysoko je teď rám proti nafouknutému kolu (testy). */
+  get sagNow(): number {
+    return this.frame.y - this.pivot.y;
   }
 
   ring(): void {
@@ -191,7 +242,7 @@ export class BikeBell {
     this.rang++;
     const { scene, bell } = this;
     sfx.bell();
-    scene.tweens.add({ targets: bell, angle: { from: -18, to: 18 }, duration: 70, yoyo: true, repeat: 4, onComplete: () => bell.setAngle(0) });
+    scene.tweens.add({ targets: bell, angle: { from: -18, to: 18 }, duration: 70, yoyo: true, repeat: 4, onComplete: () => bell.setRotation(this.frame.rotation) });
     sparkleBurst(scene, bell.x, bell.y - 30, 6);
     scene.time.delayedCall(GARAGE_LIFE_MS.bell, () => (this.busy = false));
   }

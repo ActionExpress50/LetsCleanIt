@@ -179,6 +179,13 @@ export function validateRoom(room: RoomDef): string[] {
         inside(task.hoseSwitch.x, task.hoseSwitch.y, 'hadička pumpičky');
       }
       if (task.pour === 'spray' && !task.tool) errors.push(`${where(task)}: stříkání (pour spray) potřebuje nástroj (tool)`);
+      for (const s of task.spots) {
+        if (!s.rideOn) continue;
+        const [tid, sid] = s.rideOn.split('.');
+        const src = room.tasks.find((t) => t.id === tid);
+        const ok = src?.type === 'hold' && src.spots.some((q) => q.id === sid && q.rise);
+        if (!ok) errors.push(`${where(task)}: místo ${s.id} jede s ${s.rideOn}, ale takové místo s rise v místnosti není`);
+      }
     }
     if (task.type === 'cover' && task.appearAfter) {
       const a = task.appearAfter;

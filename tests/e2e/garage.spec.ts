@@ -146,7 +146,20 @@ test('pumpička nafukuje jen kolo, na kterém je hadička', async ({ page }) => 
   expect(now.spots[1].progress).toBe(0);
   // budík: tlak stoupá s nafukováním
   expect(now.gauge).toBeGreaterThan(pump.gauge + 40);
+  // splasklé kolo leží níž a při nafukování se zvedá, rám kola i bláto na kole jedou s ním
+  const sag = () => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('bell').sagNow as number);
+  const mudY = async () => (await roomInfo(page)).tasks.rinse.spots.map((s: { y: number }) => s.y).slice(-2);
+  expect(pump.spots[0].y).toBeGreaterThan(now.spots[0].y);
+  expect(now.spots[1].y).toBe(pump.spots[1].y);
+  expect(await sag()).toBeGreaterThan(0);
+  const mudBefore = await mudY();
   await pumpBike(page);
+  const after = (await roomInfo(page)).tasks.pump;
+  expect(after.spots.map((s: { y: number }) => s.y)).toEqual([586, 586]);
+  expect(await sag()).toBeCloseTo(0, 5);
+  const mudAfter = await mudY();
+  expect(mudAfter[0]).toBeLessThan(mudBefore[0]);
+  expect(mudAfter[1]).toBeLessThan(mudBefore[1]);
 });
 
 test('kladivo patří jen do obrysu kladiva', async ({ page }) => {

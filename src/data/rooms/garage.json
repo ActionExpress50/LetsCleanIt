@@ -25,8 +25,8 @@
         { "id": "mud_front", "sprite": "mud_a", "x": 262, "y": 600, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
         { "id": "mud_roof",  "sprite": "mud_b", "x": 420, "y": 518, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
         { "id": "mud_back",  "sprite": "mud_c", "x": 585, "y": 600, "w": 140, "h": 100, "fill": "clear", "depth": 17 },
-        { "id": "mud_wheel_front", "sprite": "mud_b", "x": 800, "y": 556, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75 },
-        { "id": "mud_wheel_back",  "sprite": "mud_a", "x": 980, "y": 556, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75 }
+        { "id": "mud_wheel_front", "sprite": "mud_b", "x": 800, "y": 568, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75, "rideOn": "pump.front" },
+        { "id": "mud_wheel_back",  "sprite": "mud_a", "x": 980, "y": 568, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75, "rideOn": "pump.back" }
       ],
       "tool": { "sprite": "nozzle", "x": 176, "y": 432, "origin": [0.02, 0.41], "face": -1, "depth": 1.8 },
       "hose": { "x": 90, "y": 362, "dx": 102, "dy": -3 },
@@ -57,8 +57,8 @@
       "voice": { "text": "Kolo má splasklé pneumatiky. Podrž pumpičku a nafoukni jedno kolo. Pak přendej hadičku na druhé!" },
       "ms": 4500,
       "spots": [
-        { "id": "back",  "sprite": "tire_flat", "x": 990, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full", "valve": { "dx": 30, "dy": 34 } },
-        { "id": "front", "sprite": "tire_flat", "x": 810, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full", "valve": { "dx": 30, "dy": 34 } }
+        { "id": "back",  "sprite": "tire_flat", "x": 990, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full", "rise": 12, "valve": { "dx": 30, "dy": 34 } },
+        { "id": "front", "sprite": "tire_flat", "x": 810, "y": 586, "w": 136, "h": 136, "fill": "fade", "done": "tire_full", "rise": 12, "valve": { "dx": 30, "dy": 34 } }
       ],
       "hoseSwitch": { "x": 1112, "y": 646, "sprite": "g_hose_clip" },
       "control": {

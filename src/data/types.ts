@@ -381,6 +381,13 @@ export interface HoldSpot extends Placed {
   close?: boolean;
   /** ventilek (kam se nasadí hadička pumpičky, viz `HoldTaskDef.hoseSwitch`), posun od středu */
   valve?: { dx: number; dy: number };
+  /**
+   * Při plnění se místo zvedne o tolik px (splasklé kolo leží níž, nafouknuté se zvedne);
+   * scéna dostane událost `spot-rise`, ať se s ním zvedne i rám kola.
+   */
+  rise?: number;
+  /** Místo jede s jiným místem s `rise` („úkol.místo“): bláto na kole se zvedá s kolem. */
+  rideOn?: string;
 }
 
 /**
