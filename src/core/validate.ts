@@ -158,8 +158,9 @@ export function validateRoom(room: RoomDef): string[] {
       if (Boolean(task.control) === Boolean(task.tool)) errors.push(`${where(task)}: hold má mít buď control, nebo tool`);
       for (const s of task.spots ?? []) {
         inside(s.x, s.y, `místo ${s.id}`);
-        if (s.fill !== 'level' && s.fill !== 'fade' && s.fill !== 'clear') errors.push(`${where(task)}: místo ${s.id} má neznámé plnění ${s.fill}`);
+        if (s.fill !== 'level' && s.fill !== 'fade' && s.fill !== 'clear' && s.fill !== 'grow') errors.push(`${where(task)}: místo ${s.id} má neznámé plnění ${s.fill}`);
         if (s.fill === 'fade' && !s.done) errors.push(`${where(task)}: místo ${s.id} (fade) potřebuje done`);
+        if (s.fill === 'grow' && (!s.done || !s.grow)) errors.push(`${where(task)}: místo ${s.id} (grow) potřebuje done a grow`);
         if (task.tool && (s.w < MIN_TOUCH || s.h < MIN_TOUCH)) errors.push(`${where(task)}: místo ${s.id} je menší než ${MIN_TOUCH} px`);
         if (s.from !== undefined && !(s.from > 0 && s.from <= 1)) errors.push(`${where(task)}: from místa ${s.id} musí být v (0, 1]`);
       }

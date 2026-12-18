@@ -72,7 +72,7 @@ export class HoldTask extends Task<HoldTaskDef> {
     for (const s of def.spots) {
       const depth = s.depth ?? 14;
       const img = scene.add.image(s.x, s.y, s.sprite).setDepth(depth).setScale(s.from ?? 1).setName(s.id);
-      const over = s.fill !== 'level' && s.done
+      const over = s.fill !== 'level' && s.fill !== 'grow' && s.done
         ? scene.add.image(s.x, s.y, s.done).setDepth(depth + 0.1).setAlpha(0).setScale(s.from ?? 1).setName(`${s.id}_done`)
         : null;
       const soak = s.soak
@@ -527,6 +527,15 @@ export class HoldTask extends Task<HoldTaskDef> {
       s.over?.setAlpha(p);
       return;
     }
+    if (s.def.fill === 'grow') {
+      // kytka roste: mezikroky od svadlé po rozkvetlou
+      const n = s.def.grow ?? 0;
+      const k = Math.min(n + 1, Math.floor(p * (n + 1)));
+      const key = k === 0 ? s.def.sprite : k > n ? s.def.done! : `${s.def.done}_grow${k}`;
+      if (s.img.texture.key !== key) s.img.setTexture(key);
+      s.img.setScale((s.def.from ?? 1) + (1 - (s.def.from ?? 1)) * p);
+      return;
+    }
     const scale = (s.def.from ?? 1) + (1 - (s.def.from ?? 1)) * p;
     s.img.setScale(scale);
     s.over?.setScale(scale).setAlpha(p);
@@ -539,6 +548,7 @@ export class HoldTask extends Task<HoldTaskDef> {
     this.render(s);
     if (s.def.fill === 'level' && s.def.done) s.img.setTexture(s.def.done).setCrop();
     if (s.def.fill === 'clear') s.img.setVisible(false);
+    if (s.def.fill === 'grow') s.img.setTexture(s.def.done!);
     if (s.over) {
       s.img.setVisible(false);
       s.over.setAlpha(1);

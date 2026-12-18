@@ -7,7 +7,7 @@ import { NightLamp } from './NightLamp';
 import { CatBasket } from './CatBasket';
 import { Radio } from './Radio';
 import { BirdHouse } from './BirdHouse';
-import { FlowerButterfly, LeafHedgehog, SunShower } from './GardenLife';
+import { addRakePlace, CarrotMouse, FencePony, FlowerButterfly, LeafHedgehog, SunShower } from './GardenLife';
 import { SillFlower } from './SillFlower';
 import { WindowWind } from './WindowWind';
 import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
@@ -163,4 +163,14 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   butterfly: (scene) => {
     scene.data.set('butterfly', new FlowerButterfly(scene));
   },
+  /** za plotem proběhne koník; plot a jabloň jsou vrstva před ním (poloha je dána kresbou) */
+  pony: (scene) => {
+    scene.data.set('pony', new FencePony(scene));
+  },
+  /** myška, která sní mrkvičky, co králíček nechtěl (běží k bedýnce, `GARDEN.crate`) */
+  garden_mouse: (scene) => {
+    scene.data.set('mouse', new CarrotMouse(scene));
+  },
+  /** čárkovaný obrys hrábí u jabloně (`GARDEN.rake`) */
+  rake_place: (scene) => addRakePlace(scene),
 };

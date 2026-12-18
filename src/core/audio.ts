@@ -228,6 +228,12 @@ export const sfx = {
   sniff: () => {
     for (let i = 0; i < 3; i++) noise(i * 0.13, 0.07, 1400, 0.08);
   },
+  /** kopyto koníka: "klap" */
+  hoof: () => tone(520 + Math.random() * 80, 0, 0.05, 'triangle', 0.06),
+  /** koník zařehtá: "íhaha" */
+  neigh: () => {
+    for (let i = 0; i < 4; i++) sweep(900 - i * 60, 600 - i * 40, i * 0.09, 0.09, 'sawtooth', 0.04);
+  },
   /** déšť: šumí a zase utichne (`seconds` = jak dlouho prší) */
   rain: (seconds: number) => {
     noise(0, seconds, 4200, 0.04, seconds * 2);

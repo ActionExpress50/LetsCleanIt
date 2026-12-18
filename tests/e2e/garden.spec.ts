@@ -72,9 +72,10 @@ test('celou zahradu jde dohrát jen dotykem a na mapě čeká velká oslava', as
 
   info = await roomInfo(page);
   for (const id of ['water', 'harvest', 'leaves', 'rabbit']) expect(info.tasks[id].done).toBe(true);
-  // dvě mrkvičky zbyly v bedýnce
+  // dvě mrkvičky zbyly v bedýnce, sní je myška a oslava počká, až uteče
   expect((info.tasks.rabbit.items as Item[]).filter((i) => !i.placed).length).toBe(2);
-  await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
+  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 15_000 }).toBe(true);
+  expect(await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('mouse').ate)).toBe(2);
 
   // domeček → mapa s velkou oslavou
   await tap(page, { x: 70, y: 66 });
@@ -102,6 +103,14 @@ test('králíček sní jen tři mrkvičky, čtvrtou už nechce', async ({ page }
   expect(after.filter((i) => i.placed).length).toBe(3);
   const same = after.find((i) => i.id === left[0].id)!;
   expect(Math.hypot(same.x - left[0].x, same.y - left[0].y)).toBeLessThan(2);
+  // zbylé dvě mrkvičky si přiběhne sníst myška
+  const ate = () => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('mouse').ate);
+  await expect.poll(ate, { timeout: 15_000 }).toBe(2);
+  const gone = ((await roomInfo(page)).tasks.rabbit.items as (Item & { gone: boolean })[]).filter((i) => i.gone);
+  expect(gone.map((i) => i.visible)).toEqual([false, false]);
+  await expect
+    .poll(() => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('mouse').busy), { timeout: 10_000 })
+    .toBe(false);
 });
 
 test('jahoda do košíku na jablka nepatří', async ({ page }) => {
@@ -148,10 +157,27 @@ test('na mapě uklizeného domu pustí pohár oslavu znovu', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('konev kape vodu do hlíny a pod zalitou kytkou zůstane mokrá hlína', async ({ page }) => {
+test('konev kape vodu do hlíny, kytka vyroste a pod ní zůstane mokrá hlína', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(GARDEN);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  // kytka při zalévání roste přes mezikroky (stonek se narovnává), neprolíná se
+  const water = (await roomInfo(page)).tasks.water;
+  const a = await toPage(page, water.tool);
+  const pink = (water.spots as HoldSpot[])[0];
+  const b = await toPage(page, { x: pink.x - 10, y: pink.y - pink.h / 2 - 20 });
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 5, a.y + 5, { steps: 2 });
+  await page.mouse.move(b.x, b.y, { steps: 8 });
+  const textures = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    textures.add(await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).children.getByName('pink').texture.key));
+    await page.waitForTimeout(water.ms / 10);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(600); // konev se vrátí na místo
+  expect([...textures].filter((t) => t.startsWith('flower_pink_grow')).length).toBeGreaterThan(3);
   await waterFlowers(page);
   const soaked = await page.evaluate(() => {
     const scene = window.__pomocnicek!.game.scene.getScene('Room') as any;
@@ -215,5 +241,9 @@ test('na zahradě ožije slunce, motýlek v zalitých kytkách a králíček pos
     });
   await tap(page, { x: 1150, y: 640 });
   await expect.poll(hops).toBe(1);
+  // za plotem proběhne koník
+  await tap(page, { x: 480, y: 370 });
+  await expect.poll(() => life('pony', 'ran')).toBe(1);
+  await expect.poll(() => life('pony', 'busy'), { timeout: 10_000 }).toBe(false);
   expect(errors).toEqual([]);
 });

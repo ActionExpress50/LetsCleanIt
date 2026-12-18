@@ -10,7 +10,7 @@ import { BATHROOM, MUG_RIM, SHAMPOO_BASE, TOILET_BOWL, TOWEL_HANG } from '../../
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
 import { BROOM_SIZE, GARAGE, TOOL_SIZE } from '../../src/art/garage';
-import { BASKET_RIM, FLOWER, GARDEN, RABBIT_PAD, WET_SOIL } from '../../src/art/garden';
+import { BASKET_RIM, FLOWER, FLOWER_STEPS, GARDEN, RABBIT_PAD, WET_SOIL } from '../../src/art/garden';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
 
@@ -557,6 +557,16 @@ describe('grafika', () => {
     for (const t of [basket, bowl]) expect(t.y + t.h / 2).toBeLessThan(G.lawn.y - G.lawn.h / 2);
     // pod každou kytkou se při zalévání objeví mokrá hlína
     for (const s of water.spots) expect(s.soak).toEqual({ sprite: 'wet_soil', dy: WET_SOIL.dy });
+    // kytka při zalévání roste přes mezikroky
+    for (const s of water.spots) {
+      expect([s.fill, s.grow]).toEqual(['grow', FLOWER_STEPS]);
+      for (let i = 1; i <= FLOWER_STEPS; i++) expect(ART[`${s.done}_grow${i}`]).toBeDefined();
+    }
+    // ovoce je schované v košíku a misce (koukají jen vršky)
+    for (const t of [basket, bowl]) expect(t.peek).toBeLessThan(0.5);
+    expect(leaves.tool.sweep).toBe(true);
+    expect(['pony', 'pony_run', 'garden_front', 'garden_mouse', 'garden_mouse_munch', 'rake_place'].filter((k) => !ART[k])).toEqual([]);
+    expect([ART.rake_place.w, ART.rake_place.h]).toEqual([ART.rake.w, ART.rake.h]);
     const sun = room.decor.find((d) => d.sprite === 'garden_sun')!;
     expect([sun.x, sun.y]).toEqual([G.sun.x, G.sun.y]);
     expect(['hedgehog', 'hedgehog_blink', 'butterfly', 'butterfly_shut', 'garden_sun_blink', 'cloud_rain', 'raindrop'].filter((k) => !ART[k])).toEqual([]);

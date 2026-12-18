@@ -21,6 +21,8 @@ interface ItemState {
   texture: string;
   placed: boolean;
   dragging: boolean;
+  /** zbylý předmět si někdo odnesl (myška snědla mrkvičky, co králíček nechtěl) */
+  gone?: boolean;
 }
 
 
@@ -123,7 +125,7 @@ export class DragTask extends Task<DragTaskDef> {
     for (const s of this.items) {
       const { img, shadow } = s;
       // uložené nebo ležící v myčce (druhá fáze): stín jen při tažení
-      if (s.placed || (this.phase === 1 && !s.dragging)) {
+      if (s.placed || s.gone || (this.phase === 1 && !s.dragging)) {
         shadow.setVisible(false);
         continue;
       }
@@ -352,6 +354,23 @@ export class DragTask extends Task<DragTaskDef> {
     }
   }
 
+  /**
+   * Hotový úkol `count`: zbylé předměty (mrkvičky, které králíček už nesnědl) si někdo odnese.
+   * Vrátí jejich obrázky; předměty už nejdou vzít a nemají stín, co s nimi dál, je na volajícím.
+   */
+  takeLeftovers(): Phaser.GameObjects.Image[] {
+    if (!this.done) return [];
+    const out: Phaser.GameObjects.Image[] = [];
+    for (const s of this.items) {
+      if (s.placed || s.gone) continue;
+      s.gone = true;
+      this.scene.tweens.killTweensOf(s.img);
+      s.img.disableInteractive();
+      out.push(s.img);
+    }
+    return out;
+  }
+
   describe(): Record<string, unknown> {
     const spots = (list: TargetView[]) =>
       list.flatMap((t) => [
@@ -373,6 +392,7 @@ export class DragTask extends Task<DragTaskDef> {
         target: s.def.target,
         then: s.def.then,
         placed: s.placed,
+        gone: !!s.gone,
         visible: s.img.visible,
         texture: s.img.texture.key,
       })),

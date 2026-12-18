@@ -725,8 +725,8 @@ export class BoxTarget extends TargetView {
     const base = (img.getData('scale') as number) ?? 1;
     const fit = Math.min(base * 0.85, ((w * 0.8) / n / img.width) * 1.25);
     const x = this.def.x - w * 0.4 + (w * 0.8 * (i + 0.5)) / n;
-    // nad okraj kouká asi dvě třetiny hračky
-    const y = rim - img.height * fit * 0.18;
+    // nad okraj kouká asi dvě třetiny hračky (ovoce v košíku jen vršky, viz `peek`)
+    const y = rim - img.height * fit * ((this.def.peek ?? 0.68) - 0.5);
     const angle = (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
     img.setDepth(5);
     this.inside.push(img);
