@@ -450,8 +450,8 @@ function pump(ctx: Ctx): void {
   paint(ctx, hshade(ctx, BLUE, w / 2 - 17, w / 2 + 17, 0.3), { line: 4 });
   circle(ctx, w / 2, h - 54, 16);
   paint(ctx, '#ffffff', { line: 3.5 });
-  // stupnice: zelená (málo) až červená (plno); ručička je samostatná (pump_needle)
-  for (const [a0, a1, c] of [[-200, -130, GREEN], [-130, -50, YELLOW], [-50, 20, RED]] as const) {
+  // stupnice: červená (prázdné kolo) až zelená (nafouknuté); ručička je samostatná (pump_needle)
+  for (const [a0, a1, c] of [[-200, -130, RED], [-130, -50, YELLOW], [-50, 20, GREEN]] as const) {
     ctx.beginPath();
     ctx.arc(w / 2, h - 54, 11, (a0 * Math.PI) / 180, (a1 * Math.PI) / 180);
     outline(ctx, 3.5, c);
@@ -628,17 +628,18 @@ function broomHook(ctx: Ctx): void {
   outline(ctx, 4, STEEL);
 }
 
-/** Práh garážových vrat: kus lišty mezi zdí a podlahou přes spodek vrat (bez konců, navazuje). */
+/**
+ * Práh garážových vrat: výřez lišty mezi zdí a podlahou přes spodek vrat, nakreslený přesně
+ * jako v pozadí (stejná lišta i kousek podlahy pod ní), ať na sebe navazuje bez švu.
+ */
 function threshold(ctx: Ctx): void {
-  const { w } = THRESHOLD;
-  ctx.fillStyle = vshade(ctx, '#9aa7b4', 3, 17, 0.15);
-  ctx.fillRect(0, 3, w, 14);
-  for (const y of [3, 17]) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    outline(ctx, 4);
-  }
+  const G = GARAGE;
+  ctx.translate(-THRESHOLD.x, -THRESHOLD.y);
+  rrect(ctx, -10, G.floorSeam - 10, W + 20, 14, 4);
+  paint(ctx, vshade(ctx, '#9aa7b4', G.floorSeam - 10, G.floorSeam + 4, 0.15), { line: 4 });
+  ctx.fillStyle = vshade(ctx, '#cfd4da', G.floorSeam, H, 0.15);
+  ctx.fillRect(0, G.floorSeam + 4, W, H - G.floorSeam);
+  vignette(ctx);
 }
 
 /** Nepořádek na podlaze: prach, piliny a stopy od bot po celém předním pruhu (koštětem zamést). */
@@ -1102,6 +1103,11 @@ function garage(ctx: Ctx): void {
     ctx.fill();
   }
 
+  vignette(ctx);
+}
+
+/** Ztmavení do krajů přes celou garáž (i přes práh, ať navazuje). */
+function vignette(ctx: Ctx): void {
   const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.45, W / 2, H * 0.45, W * 0.75);
   v.addColorStop(0, 'rgba(40,50,70,0)');
   v.addColorStop(1, 'rgba(40,50,70,0.18)');

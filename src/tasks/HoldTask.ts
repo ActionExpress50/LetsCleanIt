@@ -137,7 +137,8 @@ export class HoldTask extends Task<HoldTaskDef> {
       useHandCursor: true,
     });
     this.control = img;
-    if (c.part) this.part = scene.add.image(c.x, c.y, c.part).setDepth(23);
+    // píst pumpičky zajíždí do válce: je pod tělem pumpičky (vidět je jen rukojeť nad válcem)
+    if (c.part) this.part = scene.add.image(c.x, c.y, c.part).setDepth(c.anim === 'pump' ? 21.9 : 23);
     for (const p of c.parts ?? []) {
       this.parts.push({ img: scene.add.image(c.x + p.dx, c.y + p.dy, p.sprite).setDepth(23).setName(p.sprite), dir: p.dir ?? 1 });
     }
