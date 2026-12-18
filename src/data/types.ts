@@ -264,6 +264,11 @@ export interface CoverTaskDef extends TaskBase {
    * Do té doby je vrstva neviditelná; obvykle se dává i do `after`.
    */
   appearAfter?: string;
+  /**
+   * Jaký tvar se měří: `ellipse` (výchozí, koberec) nebo `rect` (pruh podlahy: obdélník
+   * s malým okrajem, který se trefovat nemusí).
+   */
+  shape?: 'ellipse' | 'rect';
   /** Textura drobků (`crumbs` = drobky a prach, `leaves` = listí); výchozí `crumbs`. */
   crumbSprite?: string;
   /**
@@ -383,6 +388,11 @@ export interface HoldControl extends Placed {
    */
   parts?: { sprite: string; dx: number; dy: number; dir?: number }[];
   anim?: 'turn' | 'pump';
+  /**
+   * Budík s ručičkou (pumpička): ručička `sprite` (otáčí se kolem spodku) leží `dx`, `dy` od
+   * středu ovládání a ukazuje, jak je místo naplněné: od úhlu `from` (prázdné) po `to` (plné).
+   */
+  gauge?: { sprite: string; dx: number; dy: number; from: number; to: number };
 }
 
 /**

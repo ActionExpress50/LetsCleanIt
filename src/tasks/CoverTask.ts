@@ -80,7 +80,8 @@ export class CoverTask extends Task<CoverTaskDef> {
 
     // měří se elipsa o něco menší než koberec: okraj s třásněmi dítě trefovat nemusí
     this.grid = new CoverageGrid(o.w, o.h, 10);
-    this.grid.markEllipseDirty(o.w / 2, o.h / 2, o.w * 0.46, o.h * 0.44);
+    if (this.def.shape === 'rect') this.grid.markRectDirty(o.w * 0.04, o.h * 0.08, o.w * 0.96, o.h * 0.92);
+    else this.grid.markEllipseDirty(o.w / 2, o.h / 2, o.w * 0.46, o.h * 0.44);
 
     this.brush = this.scene.make.image({ key: 'brush', add: false });
     // stopa hubice je širší než vyšší (vysavač jezdí po koberci zboku viděném)

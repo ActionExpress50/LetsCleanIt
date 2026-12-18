@@ -34,8 +34,8 @@ export const GARAGE = {
   radio: { x: 150, y: 152 },
   /** naviják hadice na zdi a kde k němu hadice vede */
   reel: { x: 90, y: 318, r: 46 },
-  /** hubice hadice (bod, ze kterého stříká) */
-  nozzle: { x: 70, y: 432 },
+  /** hubice hadice (bod, ze kterého stříká); visí ústím doprava, stříká zleva doprava */
+  nozzle: { x: 176, y: 432 },
   car: { x: 420, y: 560, w: 520, h: 230 },
   /** bláto na autě (hadicí opláchnout) */
   mud: [
@@ -44,6 +44,11 @@ export const GARAGE = {
     { x: 585, y: 600 },
   ],
   bike: { x: 900, y: 560 },
+  /** bláto na kolech (taky hadicí, hadrem se kolo neotře) */
+  wheelMud: [
+    { x: 800, y: 556 },
+    { x: 980, y: 556 },
+  ],
   wheels: [
     { x: 810, y: 586 },
     { x: 990, y: 586 },
@@ -54,10 +59,12 @@ export const GARAGE = {
   /** obrysy nářadí na desce (střed obrysu) */
   outlines: { hammer: 870, screwdriver: 960, wrench: 1050, pliers: 1145 } as Record<string, number>,
   outlineY: 262,
-  /** prach a piliny po půlce podlahy (vpravo, i pod kolem): koštětem zamést */
-  mess: { x: 985, y: 640, w: 570, h: 316 },
+  /** prach a piliny po celém předním pruhu podlahy (ne pod kolem a pumpičkou): koštětem zamést */
+  mess: { x: 720, y: 738, w: 1100, h: 120 },
   /** louže vody před autem (po opláchnutí hadicí): vytřít hadrem */
   puddles: { x: 430, y: 738, w: 540, h: 112 },
+  /** budík na pumpičce: střed vůči středu pumpičky, ručička od `from` (prázdné) po `to` (plné) */
+  gauge: { dx: 0, dy: 41, from: -110, to: 110 },
   /** kde hadička vychází z pumpičky (vlevo dole na podstavci) */
   pumpOutlet: { x: 1112, y: 646 },
   /** ventilek na ráfku kola (posun od středu kola) */
@@ -78,8 +85,10 @@ export const GARAGE = {
 /** Horní okraj textury poličky (plechovky mají víčka nad poličkou). */
 export const SHELF_TOP = 150;
 
+/** O kolik je koště v textuře posunuté dolů (nahoře je poutko na pověšení). */
+const LOOP = 30;
 /** Rozměr textury koštěte (origin dole uprostřed = spodek štětin). */
-export const BROOM_SIZE = { w: 74, h: 256, originY: 0.97 } as const;
+export const BROOM_SIZE = { w: 74, h: 256 + LOOP, originY: 0.972 } as const;
 
 /** Rozměr textury nářadí (visí svisle, hlavou nahoru). */
 export const TOOL_SIZE = { w: 84, h: 170 } as const;
@@ -436,10 +445,12 @@ function pump(ctx: Ctx): void {
   paint(ctx, hshade(ctx, BLUE, w / 2 - 17, w / 2 + 17, 0.3), { line: 4 });
   circle(ctx, w / 2, h - 54, 16);
   paint(ctx, '#ffffff', { line: 3.5 });
-  ctx.beginPath();
-  ctx.moveTo(w / 2, h - 54);
-  ctx.lineTo(w / 2 + 9, h - 62);
-  outline(ctx, 3, RED);
+  // stupnice: zelená (málo) až červená (plno); ručička je samostatná (pump_needle)
+  for (const [a0, a1, c] of [[-200, -130, GREEN], [-130, -50, YELLOW], [-50, 20, RED]] as const) {
+    ctx.beginPath();
+    ctx.arc(w / 2, h - 54, 11, (a0 * Math.PI) / 180, (a1 * Math.PI) / 180);
+    outline(ctx, 3.5, c);
+  }
   rrect(ctx, w / 2 - 12, 58, 24, 12, 4);
   paint(ctx, STEEL, { line: 3 });
 }
@@ -540,7 +551,12 @@ function toolOutline(ctx: Ctx, kind: ToolKind): void {
 }
 
 /** Části koštěte (v textuře BROOM_SIZE): násada, objímka, štětiny. */
-function broomParts(ctx: Ctx, each: (part: 'stick' | 'ball' | 'band' | 'bristles') => void): void {
+function broomParts(ctx: Ctx, each: (part: 'loop' | 'stick' | 'ball' | 'band' | 'bristles') => void): void {
+  // poutko na pověšení (provázek nad kuličkou)
+  ctx.beginPath();
+  ctx.ellipse(37, 19, 9, 14, 0, 0, Math.PI * 2);
+  each('loop');
+  ctx.translate(0, LOOP);
   rrect(ctx, 31, 4, 12, 196, 6);
   each('stick');
   circle(ctx, 37, 10, 6);
@@ -549,20 +565,24 @@ function broomParts(ctx: Ctx, each: (part: 'stick' | 'ball' | 'band' | 'bristles
   each('band');
   poly(ctx, [[12, 210], [62, 210], [70, 252], [4, 252]], 4);
   each('bristles');
+  ctx.translate(0, -LOOP);
 }
 
 /** Koště: dlouhá násada, kartáč dole (origin = spodek štětin). */
 function broom(ctx: Ctx): void {
   broomParts(ctx, (part) => {
-    if (part === 'stick') paint(ctx, hshade(ctx, WOOD, 31, 43, 0.3), { line: 3.5 });
+    if (part === 'loop') {
+      outline(ctx, 7);
+      outline(ctx, 3.5, RED);
+    } else if (part === 'stick') paint(ctx, hshade(ctx, WOOD, 31, 43, 0.3), { line: 3.5 });
     else if (part === 'ball') paint(ctx, RED, { line: 2.5 });
     else if (part === 'band') paint(ctx, vshade(ctx, BLUE, 194, 212, 0.2), { line: 3.5 });
     else paint(ctx, vshade(ctx, YELLOW, 210, 252, 0.2), { line: 3.5 });
   });
   for (let x = 14; x < 64; x += 8) {
     ctx.beginPath();
-    ctx.moveTo(x, 214);
-    ctx.lineTo(x + (x - 37) * 0.25, 250);
+    ctx.moveTo(x, LOOP + 214);
+    ctx.lineTo(x + (x - 37) * 0.25, LOOP + 250);
     outline(ctx, 1.5, darken(YELLOW, 0.3));
   }
 }
@@ -573,63 +593,71 @@ function broomPlace(ctx: Ctx, x: number, y: number): void {
   const top = y - BROOM_SIZE.h * BROOM_SIZE.originY;
   ctx.save();
   ctx.translate(left, top);
-  broomParts(ctx, () => {
-    ctx.fillStyle = 'rgba(70,90,110,0.18)';
-    ctx.fill();
+  broomParts(ctx, (part) => {
+    if (part !== 'loop') {
+      ctx.fillStyle = 'rgba(70,90,110,0.18)';
+      ctx.fill();
+    }
     ctx.setLineDash([7, 6]);
     outline(ctx, 3, 'rgba(255,255,255,0.95)');
     ctx.setLineDash([]);
   });
   ctx.restore();
-  // háček (koště na něm visí za kuličku na konci násady)
-  ctx.beginPath();
-  ctx.moveTo(x - 10, top + 22);
-  ctx.lineTo(x - 10, top + 30);
-  ctx.quadraticCurveTo(x - 10, top + 38, x, top + 38);
-  ctx.quadraticCurveTo(x + 10, top + 38, x + 10, top + 28);
-  outline(ctx, 8);
-  ctx.beginPath();
-  ctx.moveTo(x - 10, top + 22);
-  ctx.lineTo(x - 10, top + 30);
-  ctx.quadraticCurveTo(x - 10, top + 38, x, top + 38);
-  ctx.quadraticCurveTo(x + 10, top + 38, x + 10, top + 28);
-  outline(ctx, 4, STEEL);
-  rrect(ctx, x - 17, top + 14, 14, 12, 3);
+  // háček ve zdi: poutko koštěte na něm visí (vrchol poutka = ohyb háčku)
+  const hy = top - 1;
+  rrect(ctx, x - 8, hy - 12, 16, 10, 3);
   paint(ctx, STEEL, { line: 3 });
+  const hook = () => {
+    ctx.beginPath();
+    ctx.moveTo(x, hy - 4);
+    ctx.lineTo(x, hy + 2);
+    ctx.quadraticCurveTo(x, hy + 10, x + 8, hy + 8);
+    ctx.lineTo(x + 10, hy + 2);
+  };
+  hook();
+  outline(ctx, 8);
+  hook();
+  outline(ctx, 4, STEEL);
 }
 
-/** Nepořádek na podlaze: prach, piliny a stopy od bot přes půlku garáže (koštětem zamést). */
+/** Nepořádek na podlaze: prach, piliny a stopy od bot po celém předním pruhu (koštětem zamést). */
 function messDirt(ctx: Ctx): void {
   const { w, h } = GARAGE.mess;
+  const r = rand(321);
+  // pruh s nepravidelným, zvlněným okrajem
   const shape = () => {
-    ctx.save();
-    ctx.translate(w / 2, h / 2);
-    ctx.scale((w / 2 - 6) / 100, (h / 2 - 6) / 100);
-    blob(ctx, 0, 0, 100, rand(99), 16, 0.12);
-    ctx.restore();
+    ctx.beginPath();
+    const n = 26;
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= n; i++) pts.push([10 + (i / n) * (w - 20), 10 + r() * 10]);
+    for (let i = 0; i <= 3; i++) pts.push([w - 8 - r() * 8, 20 + (i / 3) * (h - 40)]);
+    for (let i = n; i >= 0; i--) pts.push([10 + (i / n) * (w - 20), h - 10 - r() * 10]);
+    for (let i = 3; i >= 0; i--) pts.push([8 + r() * 8, 20 + (i / 3) * (h - 40)]);
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+    }
+    ctx.closePath();
   };
   clipped(ctx, shape, () => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(150,120,90,0.4)');
-    g.addColorStop(0.75, 'rgba(150,120,90,0.28)');
-    g.addColorStop(1, 'rgba(150,120,90,0.08)');
-    ctx.fillStyle = g;
+    ctx.fillStyle = 'rgba(150,120,90,0.32)';
     ctx.fillRect(0, 0, w, h);
-    const r = rand(321);
     // prachové šmouhy
-    for (let i = 0; i < 18; i++) {
-      ellipse(ctx, r() * w, r() * h, 30 + r() * 40, 10 + r() * 12);
+    for (let i = 0; i < 30; i++) {
+      ellipse(ctx, r() * w, r() * h, 30 + r() * 50, 8 + r() * 10);
       ctx.fillStyle = 'rgba(120,95,70,0.14)';
       ctx.fill();
     }
     // piliny a kamínky
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 320; i++) {
       ellipse(ctx, r() * w, r() * h, 3 + r() * 5, 1.5 + r() * 2);
       ctx.fillStyle = r() < 0.5 ? 'rgba(232,183,125,0.95)' : 'rgba(120,90,60,0.7)';
       ctx.fill();
     }
     // stopy od bot
-    for (const [x, y] of [[110, 230], [160, 260], [230, 220], [280, 250], [380, 120], [420, 150], [470, 110]] as const) {
+    for (const [x, y] of [[300, 50], [350, 80], [420, 46], [470, 76], [760, 40], [810, 70], [860, 44]] as const) {
       ellipse(ctx, x, y, 13, 7);
       ctx.fillStyle = 'rgba(90,65,45,0.45)';
       ctx.fill();
@@ -1089,9 +1117,9 @@ export const GARAGE_ART: Record<string, ArtDef> = {
   ),
   broom: { w: BROOM_SIZE.w, h: BROOM_SIZE.h, draw: broom },
   broom_icon: { w: 110, h: 110, draw: (ctx) => {
-    ctx.translate(78, 4);
+    ctx.translate(80, 2);
     ctx.rotate(0.6);
-    ctx.scale(0.42, 0.42);
+    ctx.scale(0.38, 0.38);
     broom(ctx);
   } },
   garage_mess: { w: GARAGE.mess.w, h: GARAGE.mess.h, draw: () => {} },
@@ -1105,6 +1133,12 @@ export const GARAGE_ART: Record<string, ArtDef> = {
   puddle_icon: { w: 110, h: 110, draw: puddleIcon },
   g_hose_clip: { w: 40, h: 32, draw: hoseClip },
   water_jet: { w: 200, h: 48, draw: waterJet },
+  pump_needle: { w: 10, h: 18, draw: (ctx) => {
+    poly(ctx, [[5, 2], [7.5, 15], [2.5, 15]]);
+    paint(ctx, '#3a2a20', { line: false });
+    circle(ctx, 5, 15, 2.6);
+    paint(ctx, '#3a2a20', { line: false });
+  } },
   g_shelf: { w: GARAGE.shelf.x + GARAGE.shelf.w + 10, h: 100, draw: shelf },
   garage_door: { w: GARAGE.door.w, h: GARAGE.door.h, draw: door },
   g_bucket: { w: 120, h: 112, draw: bucket },

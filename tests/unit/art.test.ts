@@ -421,14 +421,24 @@ describe('grafika', () => {
     // auto: drhne se celé, bláto leží na něm a je nad vrstvou špíny
     expect(at(car.object)).toEqual(at(G.car));
     expect([ART.car.w, ART.car.h]).toEqual([G.car.w, G.car.h]);
-    rinse.spots.forEach((s, i) => {
+    // bláto na kolech kola (hadicí, hadrem se neotře), nad pneumatikou a mimo ventilek
+    rinse.spots.slice(G.mud.length).forEach((s, i) => {
+      expect([s.x, s.y]).toEqual([G.wheelMud[i].x, G.wheelMud[i].y]);
+      expect(s.depth).toBeGreaterThan(16);
+      const w = G.wheels[i];
+      expect(Math.abs(s.x - w.x)).toBeLessThan(G.wheelR);
+      expect(s.y + (s.h * (s.from ?? 1)) / 2).toBeLessThan(w.y + G.valve.dy - 10);
+    });
+    rinse.spots.slice(0, G.mud.length).forEach((s, i) => {
       expect([s.x, s.y]).toEqual([G.mud[i].x, G.mud[i].y]);
       expect(Math.abs(s.x - G.car.x)).toBeLessThan(G.car.w / 2);
       expect(Math.abs(s.y - G.car.y)).toBeLessThan(G.car.h / 2);
       expect(s.depth).toBeGreaterThan(16);
     });
-    // hadice vede z navijáku k hubici
+    // hadice vede z navijáku k hubici, hubice visí ústím doprava (stříká zleva doprava)
     expect([rinse.tool!.x, rinse.tool!.y]).toEqual([G.nozzle.x, G.nozzle.y]);
+    expect(rinse.tool!.face).toBe(-1);
+    expect(rinse.tool!.x - ART.nozzle.w).toBeGreaterThan(0);
     expect(rinse.hose!.x).toBe(G.reel.x);
     expect(Math.abs(rinse.hose!.y - (G.reel.y + G.reel.r))).toBeLessThanOrEqual(2);
     // pneumatiky na kolech, pumpička i s pístem
@@ -447,12 +457,17 @@ describe('grafika', () => {
     if (puddles.type !== 'cover') throw new Error('louže mají být cover');
     expect(at(puddles.object)).toEqual(at(G.puddles));
     expect(puddles.appearAfter).toBe('rinse');
-    expect(puddles.after).toContain('rinse');
+    expect(puddles.after).toEqual(['rinse', 'tools']);
     expect(Math.abs(puddles.tool.x - G.bucket.x)).toBeLessThan(60);
-    // prach přes půlku podlahy: rám kola je nad ním
-    expect(G.mess.w * G.mess.h).toBeGreaterThan(3 * 440 * 116);
+    // prach po celém předním pruhu podlahy, ne pod kolem a pumpičkou
+    expect(G.mess.w * G.mess.h).toBeGreaterThan(2 * 440 * 116);
+    expect(sweep.shape).toBe('rect');
+    const messTop = G.mess.y - G.mess.h / 2;
+    for (const w of G.wheels) expect(w.y + G.wheelR + 14).toBeLessThan(messTop + 10);
+    expect(G.pump.y + G.pump.h / 2).toBeLessThan(messTop + 10);
     expect(sweep.tool.sweep).toBe(true);
     expect(at(pump.control!)).toEqual(at(G.pump));
+    expect(pump.control!.gauge).toEqual({ sprite: 'pump_needle', ...G.gauge });
     expect([ART.pump_handle.w, ART.pump_handle.h]).toEqual([G.pump.w, G.pump.h]);
     // obrysy na desce, nářadí se do nich vejde přesně
     for (const t of tools.targets) {

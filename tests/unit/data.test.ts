@@ -133,7 +133,7 @@ describe('herní data', () => {
 
   it('garáž: hadice (hold s nástrojem a hadicí), auto až po opláchnutí, louže, pumpička, nářadí, zametání', () => {
     const types = ROOMS.garage.tasks.map((t) => t.type);
-    expect(types).toEqual(['hold', 'scrub', 'cover', 'hold', 'sort', 'cover']);
+    expect(types).toEqual(['hold', 'scrub', 'hold', 'sort', 'cover', 'cover']);
     const car = ROOMS.garage.tasks.find((t) => t.id === 'car')!;
     expect(car.after).toEqual(['rinse']);
     const rinse = ROOMS.garage.tasks.find((t) => t.id === 'rinse')!;

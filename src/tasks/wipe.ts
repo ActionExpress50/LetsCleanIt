@@ -3,7 +3,7 @@
  * špína jen zesvětlá a je potřeba přejet ho `passes`-krát. Počítá se ujetá dráha nástroje,
  * takže držet nástroj na místě nepomůže, je potřeba s ním jezdit sem a tam.
  *
- * Bez `passes` (nebo 1) se chová jako dřív: co nástroj přejede, je hned čisté.
+ * Bez `passes` (nebo 1): co nástroj přejede, je hned čisté (i mezi body rychlého tahu).
  */
 export interface WipeStamp {
   x: number;
@@ -38,9 +38,19 @@ export class WipeStroke {
 
   /** Nástroj se posunul na (x, y) v čase `t` (ms). Vrátí body, kde se má drhnout. */
   move(x: number, y: number, t: number): WipeStamp[] {
-    if (this.passes <= 1) return [{ x, y, amount: 1, alpha: 1 }];
     const prev = this.last;
     this.last = { x, y, t };
+    if (this.passes <= 1) {
+      // na jeden tah: čisté je hned, co nástroj přejede, i mezi body rychlého tahu (dlouhé koště)
+      const here = { x, y, amount: 1, alpha: 1 };
+      if (!prev || t - prev.t > NEW_STROKE_MS) return [here];
+      const d = Math.hypot(x - prev.x, y - prev.y);
+      if (d < this.measureRadius / 2 || d > this.eraseRadius * 8) return [here];
+      const n = Math.ceil(d / (this.measureRadius / 2));
+      const out: WipeStamp[] = [];
+      for (let i = 1; i <= n; i++) out.push({ x: prev.x + ((x - prev.x) * i) / n, y: prev.y + ((y - prev.y) * i) / n, amount: 1, alpha: 1 });
+      return out;
+    }
     if (!prev || t - prev.t > NEW_STROKE_MS) return [];
     const d = Math.hypot(x - prev.x, y - prev.y);
     // skok přes půl obrazovky = nový tah, ne čára přes všechno

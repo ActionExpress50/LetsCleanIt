@@ -53,6 +53,8 @@ export class HoldTask extends Task<HoldTaskDef> {
   private clipHose: Phaser.GameObjects.Graphics | null = null;
   private connected: SpotState | null = null;
   private clipDragging = false;
+  /** ručička budíku na pumpičce (tlak stoupá, jak se kolo nafukuje) */
+  private needle: Phaser.GameObjects.Image | null = null;
 
   create(): void {
     const { def, scene } = this;
@@ -137,6 +139,10 @@ export class HoldTask extends Task<HoldTaskDef> {
     for (const p of c.parts ?? []) {
       this.parts.push({ img: scene.add.image(c.x + p.dx, c.y + p.dy, p.sprite).setDepth(23).setName(p.sprite), dir: p.dir ?? 1 });
     }
+    if (c.gauge) {
+      const g = c.gauge;
+      this.needle = scene.add.image(c.x + g.dx, c.y + g.dy, g.sprite).setOrigin(0.5, 0.85).setDepth(23.5).setAngle(g.from);
+    }
     img.on('pointerdown', () => this.press());
     scene.input.on('pointerup', () => this.release());
     scene.input.on('gameout', () => this.release());
@@ -204,9 +210,11 @@ export class HoldTask extends Task<HoldTaskDef> {
     const h = this.def.hose!;
     const img = this.tool!.img;
     const a = Phaser.Math.DegToRad(img.angle);
-    const k = img.scaleX;
-    const ex = img.x + (h.dx * Math.cos(a) - h.dy * Math.sin(a)) * k;
-    const ey = img.y + (h.dx * Math.sin(a) + h.dy * Math.cos(a)) * k;
+    const k = Math.abs(img.scaleX);
+    // zrcadlená hubice (face -1): přípojka je na druhé straně
+    const lx = h.dx * Math.sign(img.scaleX);
+    const ex = img.x + (lx * Math.cos(a) - h.dy * Math.sin(a)) * k;
+    const ey = img.y + (lx * Math.sin(a) + h.dy * Math.cos(a)) * k;
     const sag = Math.max(ey, h.y) + 60 + Math.abs(ex - h.x) * 0.15;
     const curve = new Phaser.Curves.QuadraticBezier(
       new Phaser.Math.Vector2(h.x, h.y),
@@ -223,6 +231,7 @@ export class HoldTask extends Task<HoldTaskDef> {
   private tick(_time: number, delta: number): void {
     if (this.hose) this.drawHose();
     if (this.clipHose) this.drawClipHose();
+    if (this.needle) this.updateGauge();
     if (this.jet) {
       if (this.tool?.inHand && !this.done) this.sprayWater();
       else this.jet.setVisible(false);
@@ -241,9 +250,22 @@ export class HoldTask extends Task<HoldTaskDef> {
       const { x, y } = this.toolAt;
       const s = this.spots.find((q) => !q.done && this.under(q, x, y));
       // konev se nad kytkou nakloní, jinde se vrátí rovně
-      this.tool.img.setAngle(s ? -28 : 0);
+      // (zrcadlená hubice míří doprava: nakloní se na druhou stranu)
+      this.tool.img.setAngle(s ? -28 * Math.sign(this.tool.img.scaleX) : 0);
       if (s) this.fill(s, step, x, y);
     }
+  }
+
+  /**
+   * Budík pumpičky ukazuje tlak v kole, na kterém je hadička (bez hadičky v tom, co se zrovna
+   * nafukuje): splasklé kolo = nula, nafouknuté = plno. Při pumpování ručička trochu poskakuje.
+   */
+  private updateGauge(): void {
+    const g = this.def.control!.gauge!;
+    const s = this.connected ?? this.spots.find((q) => !q.done) ?? this.spots[this.spots.length - 1];
+    const jitter = this.holding ? Math.sin(this.scene.time.now / 60) * 4 : 0;
+    const want = g.from + (g.to - g.from) * s.progress + jitter;
+    this.needle!.setAngle(Phaser.Math.Linear(this.needle!.angle, want, 0.2));
   }
 
   /** Z hubice stříká voda ve směru, kam hubice míří (ústí = bod nástroje). */
@@ -253,16 +275,18 @@ export class HoldTask extends Task<HoldTaskDef> {
     const now = this.scene.time.now;
     // proud se mihotá (délka a tloušťka), ať vypadá jako tekoucí voda
     const flick = Math.sin(now / 40) * 0.05;
+    // proud je nakreslený doleva; u zrcadlené hubice (míří doprava) se zrcadlí taky
+    const side = Math.sign(img.scaleX) || 1;
     jet
       .setVisible(true)
       .setPosition(img.x, img.y)
       .setAngle(img.angle)
-      .setScale(1 + flick, 1 - flick * 2);
+      .setScale((1 + flick) * side, 1 - flick * 2);
     if (now - this.lastSpray < 70) return;
     this.lastSpray = now;
     // kde proud končí: tam cáká voda
     const a = Phaser.Math.DegToRad(img.angle);
-    const len = jet.width * jet.scaleX * 0.92;
+    const len = jet.width * Math.abs(jet.scaleX) * 0.92 * side;
     this.spray!.emitParticleAt(img.x - Math.cos(a) * len, img.y - Math.sin(a) * len, 3);
     if (now - this.lastFx > FX_EVERY * 2) {
       this.lastFx = now;
@@ -517,6 +541,7 @@ export class HoldTask extends Task<HoldTaskDef> {
       tool: t ? { x: t.x, y: t.y } : null,
       spots: this.spots.map((s) => ({ id: s.def.id, x: s.def.x, y: s.def.y, w: s.def.w, h: s.def.h, progress: s.progress, done: s.done, valve: this.valveAt(s) })),
       clip: this.clip ? { x: this.clip.x, y: this.clip.y, on: this.connected?.def.id ?? null } : null,
+      gauge: this.needle ? this.needle.angle : null,
     };
   }
 }
