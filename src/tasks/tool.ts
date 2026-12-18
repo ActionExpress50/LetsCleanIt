@@ -55,7 +55,7 @@ export class ToolView {
     this.facing = this.restFace;
     this.pose = { k: 1, f: this.restFace };
     const [ox, oy] = def.origin ?? [0.5, 0.5];
-    const img = scene.add.image(def.x, def.y, def.sprite).setOrigin(ox, oy).setDepth(30).setAngle(def.angle ?? 0);
+    const img = scene.add.image(def.x, def.y, def.sprite).setOrigin(ox, oy).setDepth(def.depth ?? 30).setAngle(def.angle ?? 0);
     this.img = img;
     this.applyPose();
     // dotyková plocha aspoň MIN_TOUCH (v px obrazovky), ať se nástroj dá chytit i malým prstem
@@ -186,7 +186,7 @@ export class ToolView {
       angle: this.def.angle ?? 0,
       duration: 380,
       ease: 'Back.easeOut',
-      onComplete: () => this.img.setDepth(30),
+      onComplete: () => this.img.setDepth(this.def.depth ?? 30),
     });
     this.scene.tweens.add({ targets: this.pose, k: 1, duration: 380, ease: 'Sine.easeOut', onUpdate: () => this.applyPose() });
     if (this.facing !== this.restFace) this.turnTo(this.restFace, 280);

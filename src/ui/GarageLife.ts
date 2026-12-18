@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GARAGE, SHELF_TOP } from '../art/garage';
+import { GARAGE, HOOK_AT, SHELF_TOP, THRESHOLD } from '../art/garage';
 import { OUTDOOR_FRONT_Y, OUTDOOR_TREE } from '../art/backdrops';
 import { sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
@@ -47,6 +47,8 @@ export class GarageDoor {
     this.door = scene.add.image(D.x, D.y, 'garage_door').setOrigin(0, 0).setDepth(0.5).setMask(this.mask);
     // polička s plechovkami zasahuje přes rám vrat
     scene.add.image(0, SHELF_TOP, 'g_shelf').setOrigin(0, 0).setDepth(0.7);
+    // práh: lišta mezi zdí a podlahou vede přes spodek vrat
+    scene.add.image(THRESHOLD.x, THRESHOLD.y, 'g_threshold').setOrigin(0, 0).setDepth(0.8);
     scene.add
       .zone(D.x + D.w / 2, D.y + D.h / 2, D.w, D.h)
       .setDepth(0.6)
@@ -242,4 +244,9 @@ export class MouseBox {
       onComplete: () => (this.busy = false),
     });
   }
+}
+
+/** Háček na koště (nad pověšeným koštětem, ať je provlečený poutkem); `x`, `y` = spodek štětin. */
+export function addBroomHook(scene: Phaser.Scene, x: number, y: number): void {
+  scene.add.image(x + HOOK_AT.dx, y + HOOK_AT.dy, 'broom_hook').setOrigin(0, 0).setDepth(31);
 }

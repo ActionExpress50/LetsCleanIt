@@ -438,6 +438,8 @@ describe('grafika', () => {
     // hadice vede z navijáku k hubici, hubice visí ústím doprava (stříká zleva doprava)
     expect([rinse.tool!.x, rinse.tool!.y]).toEqual([G.nozzle.x, G.nozzle.y]);
     expect(rinse.tool!.face).toBe(-1);
+    // hubice visí vzadu (za krabicí s myškou)
+    expect(rinse.tool!.depth).toBeLessThan(2);
     expect(rinse.tool!.x - ART.nozzle.w).toBeGreaterThan(0);
     expect(rinse.hose!.x).toBe(G.reel.x);
     expect(Math.abs(rinse.hose!.y - (G.reel.y + G.reel.r))).toBeLessThanOrEqual(2);
@@ -458,6 +460,12 @@ describe('grafika', () => {
     expect(at(puddles.object)).toEqual(at(G.puddles));
     expect(puddles.appearAfter).toBe('rinse');
     expect(puddles.after).toEqual(['rinse', 'tools']);
+    // louže leží nad prachem: nejdřív vytřít (hadr smyje i prach pod vodou), pak zamést
+    expect(puddles.layer).toBeGreaterThan(3);
+    expect(sweep.after).toEqual(['tools', 'puddles']);
+    expect(sweep.cleanedBy).toBe('puddles');
+    const hook = room.decor.find((d) => d.sprite === 'broom_hook')!;
+    expect([hook.x, hook.y]).toEqual([G.broomHook.x, G.broomHook.y]);
     expect(Math.abs(puddles.tool.x - G.bucket.x)).toBeLessThan(60);
     // prach po celém předním pruhu podlahy, ne pod kolem a pumpičkou
     expect(G.mess.w * G.mess.h).toBeGreaterThan(2 * 440 * 116);

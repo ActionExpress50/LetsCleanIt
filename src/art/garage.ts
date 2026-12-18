@@ -85,6 +85,11 @@ export const GARAGE = {
 /** Horní okraj textury poličky (plechovky mají víčka nad poličkou). */
 export const SHELF_TOP = 150;
 
+/** Práh přes spodek vrat: levý horní roh a šířka (výška 20, lišta jako spára zdi a podlahy). */
+export const THRESHOLD = { x: GARAGE.door.x - 24, y: GARAGE.floorSeam - 13, w: GARAGE.door.w + 48 } as const;
+/** Háček na koště: levý horní roh textury vůči spodku štětin pověšeného koštěte. */
+export const HOOK_AT = { dx: -20, dy: -278 - 12 } as const;
+
 /** O kolik je koště v textuře posunuté dolů (nahoře je poutko na pověšení). */
 const LOOP = 30;
 /** Rozměr textury koštěte (origin dole uprostřed = spodek štětin). */
@@ -603,21 +608,37 @@ function broomPlace(ctx: Ctx, x: number, y: number): void {
     ctx.setLineDash([]);
   });
   ctx.restore();
-  // háček ve zdi: poutko koštěte na něm visí (vrchol poutka = ohyb háčku)
-  const hy = top - 1;
-  rrect(ctx, x - 8, hy - 12, 16, 10, 3);
+  // háček je samostatný obrázek nad koštětem (broom_hook): provlečený poutkem
+}
+
+/** Háček na koště: destička ve zdi a háček, který prochází poutkem (nad koštětem). */
+function broomHook(ctx: Ctx): void {
+  rrect(ctx, 12, 3, 16, 9, 3);
   paint(ctx, STEEL, { line: 3 });
   const hook = () => {
     ctx.beginPath();
-    ctx.moveTo(x, hy - 4);
-    ctx.lineTo(x, hy + 2);
-    ctx.quadraticCurveTo(x, hy + 10, x + 8, hy + 8);
-    ctx.lineTo(x + 10, hy + 2);
+    ctx.moveTo(20, 8);
+    ctx.lineTo(20, 19);
+    ctx.quadraticCurveTo(20, 26, 26, 26);
+    ctx.quadraticCurveTo(31, 26, 31, 18);
   };
   hook();
   outline(ctx, 8);
   hook();
   outline(ctx, 4, STEEL);
+}
+
+/** Práh garážových vrat: kus lišty mezi zdí a podlahou přes spodek vrat (bez konců, navazuje). */
+function threshold(ctx: Ctx): void {
+  const { w } = THRESHOLD;
+  ctx.fillStyle = vshade(ctx, '#9aa7b4', 3, 17, 0.15);
+  ctx.fillRect(0, 3, w, 14);
+  for (const y of [3, 17]) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    outline(ctx, 4);
+  }
 }
 
 /** Nepořádek na podlaze: prach, piliny a stopy od bot po celém předním pruhu (koštětem zamést). */
@@ -1133,6 +1154,8 @@ export const GARAGE_ART: Record<string, ArtDef> = {
   puddle_icon: { w: 110, h: 110, draw: puddleIcon },
   g_hose_clip: { w: 40, h: 32, draw: hoseClip },
   water_jet: { w: 200, h: 48, draw: waterJet },
+  broom_hook: { w: 40, h: 32, draw: broomHook },
+  g_threshold: { w: THRESHOLD.w, h: 20, draw: threshold },
   pump_needle: { w: 10, h: 18, draw: (ctx) => {
     poly(ctx, [[5, 2], [7.5, 15], [2.5, 15]]);
     paint(ctx, '#3a2a20', { line: false });

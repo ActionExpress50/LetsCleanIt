@@ -17,6 +17,8 @@ interface SpotState {
   done: boolean;
 }
 
+/** O kolik stupňů hubice hadice v ruce míří dolů. */
+const SPRAY_TILT = 24;
 /** Jak často se při držení přehraje zvuk vody / pumpy a vyletí kapky (ms). */
 const FX_EVERY = 180;
 
@@ -233,8 +235,11 @@ export class HoldTask extends Task<HoldTaskDef> {
     if (this.clipHose) this.drawClipHose();
     if (this.needle) this.updateGauge();
     if (this.jet) {
-      if (this.tool?.inHand && !this.done) this.sprayWater();
-      else this.jet.setVisible(false);
+      if (this.tool?.inHand && !this.done) {
+        // hubice v ruce míří šikmo dolů, proud dopadá kousek před ní
+        this.tool.img.setAngle(-SPRAY_TILT * Math.sign(this.tool.img.scaleX));
+        this.sprayWater();
+      } else this.jet.setVisible(false);
     }
     if (this.done) return;
     // pojistka při zrychleném čase a sekání: jeden snímek naplní nejvýš 1/10
@@ -244,6 +249,14 @@ export class HoldTask extends Task<HoldTaskDef> {
         // s hadičkou se nafukuje jen kolo, na kterém hadička je
         if (!s.done && (!this.clip || s === this.connected)) this.fill(s, step, s.def.x, s.def.y - s.def.h / 2);
       }
+      return;
+    }
+    if (this.jet) {
+      // hadice: bláto smývá konec proudu vody, ne hubice
+      if (!this.tool?.inHand) return;
+      const end = this.jetEnd();
+      const s = this.spots.find((q) => !q.done && Math.abs(end.x - q.def.x) <= q.def.w / 2 + 10 && Math.abs(end.y - q.def.y) <= q.def.h / 2 + 10);
+      if (s) this.fill(s, step, end.x, end.y);
       return;
     }
     if (this.tool?.inHand && this.toolAt) {
@@ -285,13 +298,32 @@ export class HoldTask extends Task<HoldTaskDef> {
     if (now - this.lastSpray < 70) return;
     this.lastSpray = now;
     // kde proud končí: tam cáká voda
-    const a = Phaser.Math.DegToRad(img.angle);
-    const len = jet.width * Math.abs(jet.scaleX) * 0.92 * side;
-    this.spray!.emitParticleAt(img.x - Math.cos(a) * len, img.y - Math.sin(a) * len, 3);
+    const end = this.jetEnd();
+    this.spray!.emitParticleAt(end.x, end.y, 3);
     if (now - this.lastFx > FX_EVERY * 2) {
       this.lastFx = now;
       sfx.pour();
     }
+  }
+
+  /** Posun konce proudu od ústí hubice (nakloněné hubice v ruce). */
+  private jetOffset(side: number, angle: number): { dx: number; dy: number } {
+    const a = Phaser.Math.DegToRad(angle);
+    const len = this.jet!.width * 0.92 * side;
+    return { dx: -Math.cos(a) * len, dy: -Math.sin(a) * len };
+  }
+
+  /** Kam dopadá proud vody (konec proudu). */
+  private jetEnd(): { x: number; y: number } {
+    const img = this.tool!.img;
+    const { dx, dy } = this.jetOffset(Math.sign(img.scaleX) || 1, img.angle);
+    return { x: img.x + dx, y: img.y + dy };
+  }
+
+  /** Posun konce proudu, když dítě hubici drží (pro nápovědu a testy). */
+  private heldJetOffset(): { dx: number; dy: number } {
+    const side = (this.def.tool!.face ?? 1) < 0 ? -1 : 1;
+    return this.jetOffset(side, -SPRAY_TILT * side);
   }
 
   // ---------- hadička pumpičky (přendává se z kola na kolo) ----------
@@ -520,6 +552,11 @@ export class HoldTask extends Task<HoldTaskDef> {
     if (this.control) return { from: { x: this.def.control!.x, y: this.def.control!.y }, target: this.control };
     const next = this.spots.find((s) => !s.done);
     if (!next || !this.tool) return null;
+    if (this.jet) {
+      // hubici je potřeba držet tak, aby proud dopadal na bláto
+      const o = this.heldJetOffset();
+      return { from: { x: this.tool.img.x, y: this.tool.img.y }, to: { x: next.def.x - o.dx, y: next.def.y - o.dy }, target: this.tool.img };
+    }
     return { from: { x: this.tool.img.x, y: this.tool.img.y }, to: { x: next.def.x, y: next.def.y - next.def.h / 2 - 30 }, target: this.tool.img };
   }
 
@@ -542,6 +579,7 @@ export class HoldTask extends Task<HoldTaskDef> {
       spots: this.spots.map((s) => ({ id: s.def.id, x: s.def.x, y: s.def.y, w: s.def.w, h: s.def.h, progress: s.progress, done: s.done, valve: this.valveAt(s) })),
       clip: this.clip ? { x: this.clip.x, y: this.clip.y, on: this.connected?.def.id ?? null } : null,
       gauge: this.needle ? this.needle.angle : null,
+      jet: this.jet ? this.heldJetOffset() : null,
     };
   }
 }

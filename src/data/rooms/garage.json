@@ -11,7 +11,8 @@
     { "sprite": "car_light", "x": 420, "y": 560 },
     { "sprite": "g_bell", "x": 826, "y": 450 },
     { "sprite": "g_box", "x": 74, "y": 548 },
-    { "sprite": "g_bucket", "x": 96, "y": 742 }
+    { "sprite": "g_bucket", "x": 96, "y": 742 },
+    { "sprite": "broom_hook", "x": 1246, "y": 452 }
   ],
   "tasks": [
     {
@@ -27,7 +28,7 @@
         { "id": "mud_wheel_front", "sprite": "mud_b", "x": 800, "y": 556, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75 },
         { "id": "mud_wheel_back",  "sprite": "mud_a", "x": 980, "y": 556, "w": 120, "h": 90, "fill": "clear", "depth": 17, "from": 0.75 }
       ],
-      "tool": { "sprite": "nozzle", "x": 176, "y": 432, "origin": [0.02, 0.41], "face": -1 },
+      "tool": { "sprite": "nozzle", "x": 176, "y": 432, "origin": [0.02, 0.41], "face": -1, "depth": 1.8 },
       "hose": { "x": 90, "y": 362, "dx": 102, "dy": -3 },
       "pour": "spray"
     },
@@ -84,11 +85,27 @@
       ]
     },
     {
+      "id": "puddles",
+      "type": "cover",
+      "icon": "puddle_icon",
+      "after": ["rinse", "tools"],
+      "appearAfter": "rinse",
+      "voice": { "text": "Z auta nateklo na zem plno vody! Nejdřív ukliď nářadí, pak vezmi hadr z kbelíku a vytři louže." },
+      "object": { "sprite": "g_puddles", "x": 430, "y": 738, "w": 540, "h": 112 },
+      "tool": { "sprite": "g_rag", "x": 62, "y": 712 },
+      "threshold": 0.85,
+      "brushRadius": 44,
+      "crumbs": 0,
+      "layer": 3.2,
+      "style": "mop"
+    },
+    {
       "id": "sweep",
       "type": "cover",
       "icon": "broom_icon",
-      "after": ["tools"],
-      "voice": { "text": "Na zemi je plno prachu a pilin. Vezmi koště a zameť podlahu!" },
+      "after": ["tools", "puddles"],
+      "cleanedBy": "puddles",
+      "voice": { "text": "Podlaha je suchá. Teď vezmi koště a zameť prach a piliny!" },
       "object": { "sprite": "garage_mess", "x": 720, "y": 738, "w": 1100, "h": 120 },
       "shape": "rect",
       "tool": { "sprite": "broom", "x": 1240, "y": 772, "origin": [0.5, 0.972], "sweep": true, "stow": { "x": 1246, "y": 452 } },
@@ -97,20 +114,6 @@
       "crumbs": 18,
       "crumbArea": { "x": 720, "y": 740, "w": 1020, "h": 80 },
       "style": "broom"
-    },
-    {
-      "id": "puddles",
-      "type": "cover",
-      "icon": "puddle_icon",
-      "after": ["rinse", "tools"],
-      "appearAfter": "rinse",
-      "voice": { "text": "Z auta nateklo na zem plno vody! Vezmi hadr z kbelíku a vytři louže. Nářadí ale musí být uklizené." },
-      "object": { "sprite": "g_puddles", "x": 430, "y": 738, "w": 540, "h": 112 },
-      "tool": { "sprite": "g_rag", "x": 62, "y": 712 },
-      "threshold": 0.85,
-      "brushRadius": 44,
-      "crumbs": 0,
-      "style": "mop"
     }
   ],
   "reward": "sticker_garage"

@@ -12,7 +12,7 @@ import { WindowWind } from './WindowWind';
 import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
 import { addBrushHolder, BathCactus, BathWindow, Shampoos, SinkTap } from './BathroomLife';
 import { addHamper, CeilingLamp, LaundryWindow, ShelfBalls, SpillBottle } from './LaundryLife';
-import { BikeBell, CarHorn, GarageDoor, MouseBox } from './GarageLife';
+import { addBroomHook, BikeBell, CarHorn, GarageDoor, MouseBox } from './GarageLife';
 import { addBunting, KidsWindow, PotFlowers, ShelfRocket, TablePaper, WardrobeStars } from './KidsRoomLife';
 
 /**
@@ -124,6 +124,8 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   g_box: (scene) => {
     scene.data.set('mouse', new MouseBox(scene));
   },
+  /** háček na koště v garáži (provlečený poutkem); x, y = spodek štětin pověšeného koštěte */
+  broom_hook: (scene, d) => addBroomHook(scene, d.x, d.y),
   /** stojací lampa v obýváku, na ťuknutí se rozsvítí / zhasne (poloha je dána kresbou) */
   floor_lamp: (scene) => {
     scene.data.set('lamp', new FloorLamp(scene));

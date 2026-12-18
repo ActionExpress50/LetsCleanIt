@@ -179,6 +179,8 @@ export interface ToolDef extends Placed {
    * a násada se táhne za nimi. Origin má být dole (štětiny).
    */
   sweep?: boolean;
+  /** Vrstva, ve které nástroj leží na svém místě (výchozí 30, nad vším): hubice visí vzadu. */
+  depth?: number;
   /**
    * Kam se nástroj po splnění úkolu uklidí (místo, kam patří). Bez toho se vrátí, odkud vzal.
    * Když ho dítě zrovna drží, vyklouzne z ruky a jde tam sám.
@@ -264,6 +266,13 @@ export interface CoverTaskDef extends TaskBase {
    * Do té doby je vrstva neviditelná; obvykle se dává i do `after`.
    */
   appearAfter?: string;
+  /**
+   * Jiný úkol `cover` (vytírání louží), který při práci uklidí i tuhle špínu pod sebou:
+   * kde hadr vytře vodu, zmizí i prach a drobky.
+   */
+  cleanedBy?: string;
+  /** Vrstva špíny (výchozí 3): louže leží nad prachem. */
+  layer?: number;
   /**
    * Jaký tvar se měří: `ellipse` (výchozí, koberec) nebo `rect` (pruh podlahy: obdélník
    * s malým okrajem, který se trefovat nemusí).

@@ -47,7 +47,7 @@ export class CoverTask extends Task<CoverTaskDef> {
     this.object = this.scene.add.image(o.x, o.y, o.sprite).setDepth(2).setName(o.sprite);
     const left = o.x - o.w / 2;
     const top = o.y - o.h / 2;
-    this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(3);
+    this.dirt = this.scene.add.renderTexture(left, top, o.w, o.h).setOrigin(0, 0).setDepth(this.def.layer ?? 3);
     const dirtKey = `${o.sprite}_dirt`;
     if (this.scene.textures.exists(dirtKey)) this.dirt.draw(dirtKey, 0, 0);
 
@@ -71,7 +71,7 @@ export class CoverTask extends Task<CoverTaskDef> {
         }
         const crumb = this.scene.add
           .image(x, y, crumbKey, frames[i % frames.length])
-          .setDepth(3)
+          .setDepth(this.def.layer ?? 3)
           .setAngle(this.rng() * 360)
           .setScale(0.8 + this.rng() * 0.4);
         this.crumbs.push(crumb);
@@ -96,6 +96,7 @@ export class CoverTask extends Task<CoverTaskDef> {
     );
 
     if (this.def.appearAfter) this.hideUntil(this.def.appearAfter);
+    if (this.def.cleanedBy) this.listenCleaning(this.def.cleanedBy);
 
     // prstem na koberec: nic se nevysaje, vysavač poskočí ("vezmi mě")
     this.dirt.setInteractive();
@@ -128,6 +129,31 @@ export class CoverTask extends Task<CoverTaskDef> {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('task-done', onDone));
   }
 
+  /** Úkol `id` (hadr) uklízí i tuhle špínu: kudy jede, tam zmizí prach i drobky. */
+  private listenCleaning(id: string): void {
+    const { scene } = this;
+    const onClean = (by: string, x: number, y: number, r: number) => {
+      if (by !== id || this.done) return;
+      const lx = x - this.dirt.x;
+      const ly = y - this.dirt.y;
+      this.brush.setAlpha(1);
+      this.dirt.erase(this.brush, lx, ly);
+      this.grid.paint(lx, ly, r, 1);
+      for (const c of [...this.crumbs]) {
+        if (Math.abs(c.x - x) > r || Math.abs(c.y - y) > r) continue;
+        this.crumbs.splice(this.crumbs.indexOf(c), 1);
+        scene.tweens.add({ targets: c, alpha: 0, scale: c.scale * 0.5, duration: 250, onComplete: () => c.destroy() });
+      }
+    };
+    scene.events.on('cover-clean', onClean);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('cover-clean', onClean));
+  }
+
+  /** Úkol je zablokovaný (louže na zemi): nástroj, kterým se to uklízí, poskočí ("napřed já"). */
+  nudgeLeftovers(): void {
+    if (!this.done) this.tool.nudge();
+  }
+
   private cleanAt(x: number, y: number): void {
     if (this.done || this.hidden) return;
     const { w, h } = this.def.object;
@@ -144,6 +170,8 @@ export class CoverTask extends Task<CoverTaskDef> {
       this.dirt.erase(this.brush, lx, ly);
       // měří se jen kruh uvnitř stopy (ta je plochá), ať se nepočítá místo, které je pořád vidět špinavé
       this.grid.paint(lx, ly, r * 0.7, s.amount);
+      // jiný úkol může uklízet s námi (hadr smyje i prach pod vodou)
+      this.scene.events.emit('cover-clean', this.def.id, s.x, s.y, r * 0.7);
     }
     const ratio = this.grid.ratio();
 

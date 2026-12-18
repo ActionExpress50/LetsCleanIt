@@ -9,7 +9,7 @@ type Item = { id: string; x: number; y: number; target: string; placed: boolean 
 type HoldSpot = Spot & { w: number; h: number; done: boolean };
 const targetOf = (task: { targets: Spot[] }, id: string): Spot => task.targets.find((t) => t.id === id)!;
 
-/** Vezme hadici a drží ji postupně nad každým flekem bláta. */
+/** Vezme hadici a míří s ní tak, aby proud vody dopadal postupně na každý flek bláta. */
 async function rinseCar(page: Page): Promise<void> {
   const rinse = (await roomInfo(page)).tasks.rinse;
   const a = await toPage(page, rinse.tool);
@@ -17,7 +17,8 @@ async function rinseCar(page: Page): Promise<void> {
   await page.mouse.down();
   await page.mouse.move(a.x + 5, a.y + 5, { steps: 2 });
   for (const s of rinse.spots as HoldSpot[]) {
-    const b = await toPage(page, { x: s.x, y: s.y - 30 });
+    // bláto smývá konec proudu, ne hubice: hubice je o délku proudu vedle
+    const b = await toPage(page, { x: s.x - rinse.jet.dx, y: s.y - rinse.jet.dy });
     await page.mouse.move(b.x, b.y, { steps: 8 });
     await page.waitForTimeout(rinse.ms + 500);
   }
@@ -55,7 +56,7 @@ test('celou garáž jde dohrát jen dotykem a odemkne zahradu', async ({ page })
   await page.goto(GARAGE);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   let info = await roomInfo(page);
-  expect(Object.keys(info.tasks)).toEqual(['rinse', 'car', 'pump', 'tools', 'sweep', 'puddles']);
+  expect(Object.keys(info.tasks)).toEqual(['rinse', 'car', 'pump', 'tools', 'puddles', 'sweep']);
 
   // 1) hadicí opláchnout bláto
   await rinseCar(page);
@@ -73,20 +74,20 @@ test('celou garáž jde dohrát jen dotykem a odemkne zahradu', async ({ page })
   const tools = info.tasks.tools;
   for (const item of tools.items as Item[]) await drag(page, item, targetOf(tools, item.target));
 
-  // 5) koštětem zamést
-  const sweep = info.tasks.sweep;
-  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.sweep.done; i++) {
-    await scrubWith(page, sweep.tool, { x: sweep.x, y: sweep.y }, sweep.w * 0.94, sweep.h * 0.84, 22);
-  }
-
-  // 6) hadrem vytřít louže, které po opláchnutí natekly na zem (nářadí už je uklizené)
+  // 5) hadrem vytřít louže, které po opláchnutí natekly na zem (nářadí už je uklizené)
   const puddles = info.tasks.puddles;
   for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.puddles.done; i++) {
     await scrubWith(page, puddles.tool, { x: puddles.x, y: puddles.y }, puddles.w * 0.9, puddles.h * 0.85, 18);
   }
 
+  // 6) koštětem zamést (prach pod vodou už hadr smyl)
+  const sweep = info.tasks.sweep;
+  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.sweep.done; i++) {
+    await scrubWith(page, sweep.tool, { x: sweep.x, y: sweep.y }, sweep.w * 0.94, sweep.h * 0.84, 22);
+  }
+
   info = await roomInfo(page);
-  const ids = ['rinse', 'car', 'pump', 'tools', 'sweep', 'puddles'];
+  const ids = ['rinse', 'car', 'pump', 'tools', 'puddles', 'sweep'];
   expect(ids.filter((id) => !info.tasks[id].done)).toEqual([]);
   await expect.poll(async () => (await roomInfo(page)).celebrated).toBe(true);
 
@@ -123,6 +124,15 @@ test('zablácené auto se houbičkou drhnout nedá, nejdřív hadice', async ({ 
   const tools = (await roomInfo(page)).tasks.tools;
   for (const item of tools.items as Item[]) await drag(page, item, targetOf(tools, item.target));
   await expect.poll(async () => (await roomInfo(page)).tasks.puddles.blocked).toBe(false);
+  // zametat jde až po vytření vody; hadr smyje i prach pod loužemi
+  expect((await roomInfo(page)).tasks.sweep.blocked).toBe(true);
+  const puddles = (await roomInfo(page)).tasks.puddles;
+  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.puddles.done; i++) {
+    await scrubWith(page, puddles.tool, { x: puddles.x, y: puddles.y }, puddles.w * 0.9, puddles.h * 0.85, 18);
+  }
+  const sweep = (await roomInfo(page)).tasks.sweep;
+  expect(sweep.blocked).toBe(false);
+  expect(sweep.ratio).toBeGreaterThan(0.2);
 });
 
 test('pumpička nafukuje jen kolo, na kterém je hadička', async ({ page }) => {
