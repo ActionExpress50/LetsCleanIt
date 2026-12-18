@@ -292,6 +292,11 @@ export interface CoverTaskDef extends TaskBase {
   props?: (Placed & { depth?: number; putAway?: PutAway })[];
   /** Kam se po splnění uklidí sám objekt (vyžehlená košile se složí na poličku). */
   putAway?: PutAway;
+  /**
+   * Hromádka, kam se shrabané drobky hrnou (listí hráběmi na hromádku). Roste, jak se hrabe,
+   * a po splnění zůstane. `x` = střed, `y` = spodek hromádky.
+   */
+  pile?: Placed;
 }
 
 /** Místo, kam se věc po úkolu uklidí; `sprite` = jak tam vypadá (složená košile, sklapnuté prkno). */
@@ -388,6 +393,11 @@ export interface HoldSpot extends Placed {
   rise?: number;
   /** Místo jede s jiným místem s `rise` („úkol.místo“): bláto na kole se zvedá s kolem. */
   rideOn?: string;
+  /**
+   * Co se pod místem při plnění objevuje (mokrá hlína pod zalitou kytkou): textura `sprite`
+   * se středem `dy` px pod středem místa. Zůstane i po naplnění.
+   */
+  soak?: { sprite: string; dy: number };
 }
 
 /**

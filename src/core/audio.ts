@@ -219,6 +219,20 @@ export const sfx = {
   munch: () => {
     for (let i = 0; i < 3; i++) noise(i * 0.11, 0.06, 2000, 0.1);
   },
+  /** poskočení: "hop" */
+  boing: () => {
+    sweep(260, 620, 0, 0.12, 'sine', 0.12);
+    sweep(620, 380, 0.12, 0.1, 'sine', 0.08);
+  },
+  /** ježek čenichá: "fuf-fuf" */
+  sniff: () => {
+    for (let i = 0; i < 3; i++) noise(i * 0.13, 0.07, 1400, 0.08);
+  },
+  /** déšť: šumí a zase utichne (`seconds` = jak dlouho prší) */
+  rain: (seconds: number) => {
+    noise(0, seconds, 4200, 0.04, seconds * 2);
+    noise(0, seconds, 1800, 0.03, seconds);
+  },
 };
 
 let czechVoice: SpeechSynthesisVoice | null = null;

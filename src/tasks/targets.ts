@@ -939,6 +939,40 @@ export class EatTarget extends TargetView {
       const x = def.x - ((n - 1) * gap) / 2 + i * gap;
       this.dots.push(scene.add.image(x, def.y - def.h / 2 - 26, 'count_dot').setDepth(6));
     }
+    // na ťuknutí zvířátko poskočí a zahýbe se (samo se vrátí)
+    this.img.setName(def.id).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.poke());
+  }
+
+  /** Kolikrát zvířátko na ťuknutí poskočilo (testy). */
+  hops = 0;
+  private hopping = false;
+
+  /** Ťuknutí: radostně poskočí (s předmětem v ruce ne, to se krmí). */
+  poke(): void {
+    if (this.hopping || this.hovered) return;
+    this.hopping = true;
+    this.hops++;
+    const { scene } = this;
+    const y = this.def.y;
+    sfx.boing();
+    this.img.setTexture(`${this.def.sprite}_munch`);
+    scene.tweens.add({ targets: this.img, scaleX: 1.08, scaleY: 0.9, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+    scene.tweens.add({
+      targets: this.img,
+      y: y - 44,
+      delay: 120,
+      duration: 240,
+      yoyo: true,
+      ease: 'Sine.easeOut',
+      onComplete: () => {
+        this.img.setY(y);
+        sparkleBurst(scene, this.def.x, y + this.def.h / 2 - 10, 5, 'white');
+        scene.time.delayedCall(250, () => {
+          if (!this.hovered) this.img.setTexture(this.def.sprite);
+          this.hopping = false;
+        });
+      },
+    });
   }
 
   /** Zvířátko chytá předmět i kousek kolem (dítě nemusí trefit pusu). */

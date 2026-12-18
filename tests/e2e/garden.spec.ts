@@ -147,3 +147,73 @@ test('na mapě uklizeného domu pustí pohár oslavu znovu', async ({ page }) =>
     .toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('konev kape vodu do hlíny a pod zalitou kytkou zůstane mokrá hlína', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(GARDEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await waterFlowers(page);
+  const soaked = await page.evaluate(() => {
+    const scene = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    return ['pink', 'yellow', 'purple'].map((id) => scene.children.getByName(`${id}_soak`)?.alpha ?? -1);
+  });
+  expect(soaked).toEqual([1, 1, 1]);
+  expect(errors).toEqual([]);
+});
+
+test('listí se hrne na hromádku, hrábě se opřou zpátky o strom a z hromádky vykoukne ježek', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(GARDEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const leaves = (await roomInfo(page)).tasks.leaves;
+  expect(leaves.pile.scale).toBe(0);
+  // na hromádku se ťukat nedá, dokud tam není
+  await tap(page, { x: 76, y: 745 });
+  const hog = () =>
+    page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('hedgehog').peeked);
+  expect(await hog()).toBe(0);
+  for (let i = 0; i < 5 && !(await roomInfo(page)).tasks.leaves.done; i++) {
+    await scrubWith(page, leaves.tool, { x: leaves.x, y: leaves.y }, leaves.w * 0.88, leaves.h * 0.75, 22);
+  }
+  await expect.poll(async () => (await roomInfo(page)).tasks.leaves.pile.scale).toBe(1);
+  // hrábě zase stojí opřené o strom
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const r = (window.__pomocnicek!.game.scene.getScene('Room') as any).children.getByName('rake');
+        return [Math.round(r.x), Math.round(r.y), Math.round(r.angle)];
+      }),
+    )
+    .toEqual([262, 566, -12]);
+  await tap(page, { x: 76, y: 745 });
+  await expect.poll(hog).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('na zahradě ožije slunce, motýlek v zalitých kytkách a králíček poskočí', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(GARDEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const life = (key: string, field: string) =>
+    page.evaluate(([k, f]) => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get(k)[f], [key, field]);
+  // slunce: mráček s deštěm a duha
+  await tap(page, { x: 1035, y: 130 });
+  await expect.poll(() => life('sun', 'rained')).toBe(1);
+  await expect.poll(() => life('sun', 'busy'), { timeout: 10_000 }).toBe(false);
+  // svadlé kytky: ťuknutí volá konev, motýlek ještě ne
+  await tap(page, { x: 860, y: 440 });
+  expect(await life('butterfly', 'flown')).toBe(0);
+  await waterFlowers(page);
+  await tap(page, { x: 860, y: 440 });
+  await expect.poll(() => life('butterfly', 'flown')).toBe(1);
+  await expect.poll(() => life('butterfly', 'busy'), { timeout: 10_000 }).toBe(false);
+  // králíček
+  const hops = () =>
+    page.evaluate(() => {
+      const scene = window.__pomocnicek!.game.scene.getScene('Room') as any;
+      return scene.tasks.find((t: any) => t.def.id === 'rabbit').targets.find((t: any) => t.def.id === 'rabbit').hops;
+    });
+  await tap(page, { x: 1150, y: 640 });
+  await expect.poll(hops).toBe(1);
+  expect(errors).toEqual([]);
+});

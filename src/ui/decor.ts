@@ -7,6 +7,7 @@ import { NightLamp } from './NightLamp';
 import { CatBasket } from './CatBasket';
 import { Radio } from './Radio';
 import { BirdHouse } from './BirdHouse';
+import { FlowerButterfly, LeafHedgehog, SunShower } from './GardenLife';
 import { SillFlower } from './SillFlower';
 import { WindowWind } from './WindowWind';
 import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRoomLife';
@@ -149,5 +150,17 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   /** ptačí budka v zahradě, na ťuknutí vylétne ptáček; x, y = střed budky */
   birdhouse: (scene, d) => {
     scene.data.set('birdhouse', new BirdHouse(scene, d.x, d.y));
+  },
+  /** slunce na zahradě: přijede mráček, zaprší a ukáže se duha; x, y = střed slunce (v kresbě) */
+  garden_sun: (scene, d) => {
+    scene.data.set('sun', new SunShower(scene, d.x, d.y));
+  },
+  /** hromádka shrabaného listí, vykoukne z ní ježek (poloha je dána kresbou, `GARDEN.pile`) */
+  hedgehog: (scene) => {
+    scene.data.set('hedgehog', new LeafHedgehog(scene));
+  },
+  /** motýlek v rozkvetlých kytkách (poloha je dána kresbou, `GARDEN.flowers`) */
+  butterfly: (scene) => {
+    scene.data.set('butterfly', new FlowerButterfly(scene));
   },
 };
