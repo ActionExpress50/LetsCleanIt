@@ -11,7 +11,7 @@ import { sparkleBurst } from './effects';
  *  - rozkvetlá kytka (až po zalití): zahoupe se a vyletí z ní motýlek, sedne si na jinou kytku
  *    a odletí pryč,
  *  - plot: za plotem proběhne koník (plot, okraj trávy a jabloň jsou vrstva `garden_front` před ním).
- * Po nakrmení králíčka si zbylé mrkvičky z bedýnky odnese myška (`CarrotMouse`).
+ * Po nakrmení králíčka zbylé mrkvičky zajedou pod zem, sní je zespodu myška (`CarrotMouse`).
  * U jabloně je čárkovaný obrys hrábí (`addRakePlace`), ať je vidět, kam hrábě patří.
  * Ptačí budka je zvlášť (`BirdHouse`), králíček poskočí sám (`EatTarget.poke`).
  * Každý efekt se sám vrátí, ať jde pustit znovu.
@@ -106,6 +106,9 @@ export class SunShower {
   }
 }
 
+/** Ježek je menší než jeho kresba (Mira: „o něco menší“). */
+const HEDGEHOG_SCALE = 0.72;
+
 /**
  * Hromádka shrabaného listí: na ťuknutí se zašustí a vykoukne z ní ježek, zafuní, mrkne
  * a zase zaleze. Hromádka je až po hrabání (úkol `leaves`).
@@ -122,14 +125,15 @@ export class LeafHedgehog {
 
   constructor(private readonly scene: Phaser.Scene) {
     const P = GARDEN.pile;
-    const y = P.y - 30;
+    const y = P.y - 24;
     this.hidden = { x: P.x - 4, y };
-    this.out = { x: P.x + P.w / 2 + 6, y };
+    this.out = { x: P.x + P.w / 2 - 4, y };
     // ježek je za hromádkou (hromádka má vrstvu 3.5); vlevo od středu hromádky ho nic neukáže
     const shape = scene.make.graphics({}, false);
     shape.fillStyle(0xffffff).fillRect(P.x - 10, P.y - 200, 300, 200 - 6);
     this.hog = scene.add
       .image(this.hidden.x, this.hidden.y, 'hedgehog')
+      .setScale(HEDGEHOG_SCALE)
       .setDepth(3.45)
       .setVisible(false)
       .setMask(shape.createGeometryMask())
@@ -338,21 +342,33 @@ export class FencePony {
   }
 }
 
-/** Jak dlouho myška běží k bedýnce, jí jednu mrkvičku a utíká zpátky (ms). */
-const CARROT_MOUSE_MS = { wait: 1300, run: 1200, eat: 1300, back: 1100 } as const;
+/** Jak dlouho se mrkvička zavrtí, zajede pod zem a myška vykoukne z díry (ms). */
+const CARROT_MOUSE_MS = { wait: 1300, wiggle: 450, sink: 700, gap: 200, peek: 1700 } as const;
 
 /**
- * Myška a zbylé mrkvičky: když je králíček nakrmený, přiběhne zleva myška, mrkvičky, které
- * králíček nechtěl, jí jedna po druhé skočí z bedýnky do pusy, myška je schroupe a uteče.
+ * Myška a zbylé mrkvičky: když je králíček nakrmený, mrkvičky, které nechtěl, se jedna po
+ * druhé zavrtí a zajedou pod zem (myška je zespodu tahá a jí). Nakonec se vedle bedýnky
+ * otevře myší díra, myška z ní vykoukne, olízne se, mrkne a zase zaleze.
  */
 export class CarrotMouse {
   /** Kolik mrkviček myška snědla (testy). */
   ate = 0;
   busy = false;
   private readonly mouse: Phaser.GameObjects.Image;
+  private readonly hole: Phaser.GameObjects.Image;
 
   constructor(private readonly scene: Phaser.Scene) {
-    this.mouse = scene.add.image(-60, 0, 'garden_mouse').setDepth(21).setScale(1.2).setVisible(false).setName('garden_mouse');
+    const H = CarrotMouse.HOLE;
+    this.hole = scene.add.image(H.x, H.y, 'mouse_hole').setDepth(20.4).setAlpha(0).setName('mouse_hole');
+    // myška je vidět jen nad okrajem díry
+    const shape = scene.make.graphics({}, false);
+    shape.fillStyle(0xffffff).fillRect(H.x - 60, H.y - 120, 120, 120 + 2);
+    this.mouse = scene.add
+      .image(H.x, H.y + 40, 'g_mouse')
+      .setDepth(20.5)
+      .setVisible(false)
+      .setMask(shape.createGeometryMask())
+      .setName('garden_mouse');
     scene.events.on('task-done', (id: string, quiet: boolean) => {
       if (id !== 'rabbit') return;
       const task = (scene as unknown as { tasks: { def: { id: string } }[] }).tasks.find((t) => t.def.id === 'rabbit') as
@@ -365,87 +381,80 @@ export class CarrotMouse {
         this.ate += carrots.length;
         return;
       }
-      // počká, až králíček poskočí radostí; oslava místnosti počká, až myška uteče
+      // počká, až králíček poskočí radostí; oslava místnosti počká, až myška zaleze
       const M = CARROT_MOUSE_MS;
-      task!.finishMs = Math.max(task!.finishMs, M.wait + M.run + carrots.length * M.eat + M.back + 200);
-      scene.time.delayedCall(M.wait, () => this.come(carrots));
+      task!.finishMs = Math.max(task!.finishMs, M.wait + carrots.length * (M.wiggle + M.sink + M.gap) + M.peek + 300);
+      this.busy = true;
+      scene.time.delayedCall(M.wait, () => this.sink(carrots, 0));
     });
   }
 
-  private come(carrots: Phaser.GameObjects.Image[]): void {
-    const { scene, mouse } = this;
-    this.busy = true;
-    const C = GARDEN.crate;
-    const y = C.y + C.h / 2 - 6;
-    const stop = { x: C.x - C.w / 2 - 34, y };
-    mouse.setVisible(true).setPosition(-60, y).setFlipX(false).setTexture('garden_mouse');
-    sfx.squeak();
-    const run = (to: number, ms: number, done: () => void) => {
-      const hop = scene.tweens.add({ targets: mouse, y: y - 6, duration: 90, yoyo: true, repeat: -1 });
-      scene.tweens.add({
-        targets: mouse,
-        x: to,
-        duration: ms,
-        ease: 'Sine.easeInOut',
-        onComplete: () => {
-          hop.stop();
-          mouse.setY(y);
-          done();
-        },
-      });
-    };
-    run(stop.x, CARROT_MOUSE_MS.run, () => this.eat(carrots, 0, () => {
-      // nasycená myška uteče zpátky
-      sfx.squeak();
-      mouse.setFlipX(true);
-      run(-60, CARROT_MOUSE_MS.back, () => {
-        mouse.setVisible(false);
-        this.busy = false;
-      });
-    }));
-  }
+  /** Myší díra vedle bedýnky s mrkví (střed). */
+  static readonly HOLE = { x: GARDEN.crate.x - GARDEN.crate.w / 2 - 38, y: GARDEN.crate.y + GARDEN.crate.h / 2 + 4 } as const;
 
-  /** Mrkvička skočí z bedýnky myšce do pusy a myška ji schroupe. */
-  private eat(carrots: Phaser.GameObjects.Image[], i: number, done: () => void): void {
-    const { scene, mouse } = this;
+  /** Mrkvička se zavrtí a zajede pod zem (pod svou patou zmizí). */
+  private sink(carrots: Phaser.GameObjects.Image[], i: number): void {
+    const { scene } = this;
     const c = carrots[i];
     if (!c) {
-      done();
+      this.peek();
       return;
     }
-    const mouth = { x: mouse.x + 44, y: mouse.y + 4 };
-    const from = { x: c.x, y: c.y };
-    const lift = Math.min(from.y, mouth.y) - 70;
-    c.setDepth(22);
-    scene.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 450,
-      ease: 'Sine.easeInOut',
-      onUpdate: (tw) => {
-        const t = tw.getValue() ?? 0;
-        c.setPosition(from.x + (mouth.x - from.x) * t, (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * lift + t * t * mouth.y);
-        c.setAngle(c.angle - 12);
-      },
-      onComplete: () => {
-        // schroupe ji: mrkvička se zmenšuje do pusy
-        mouse.setTexture('garden_mouse_munch');
-        sfx.munch();
-        scene.tweens.add({ targets: mouse, scaleY: 1.1, scaleX: 1.26, duration: 90, yoyo: true, repeat: 3 });
-        scene.tweens.add({
-          targets: c,
-          scale: 0.05,
-          alpha: 0.3,
-          duration: 650,
-          onComplete: () => {
-            c.setVisible(false);
-            this.ate++;
-            mouse.setTexture('garden_mouse');
-            sparkleBurst(scene, mouth.x, mouth.y - 10, 4);
-            scene.time.delayedCall(150, () => this.eat(carrots, i + 1, done));
-          },
-        });
-      },
+    const M = CARROT_MOUSE_MS;
+    const foot = c.y + c.displayHeight / 2 - 6;
+    const shape = scene.make.graphics({}, false);
+    shape.fillStyle(0xffffff).fillRect(c.x - 80, foot - 300, 160, 300);
+    c.setMask(shape.createGeometryMask());
+    const angle = c.angle;
+    sfx.squeak();
+    scene.tweens.add({ targets: c, angle: { from: angle - 8, to: angle + 8 }, duration: 75, yoyo: true, repeat: 2, onComplete: () => c.setAngle(angle) });
+    scene.time.delayedCall(M.wiggle, () => {
+      sfx.munch();
+      scene.tweens.add({ targets: c, x: c.x + 2, duration: 50, yoyo: true, repeat: Math.floor(M.sink / 100) });
+      scene.tweens.add({
+        targets: c,
+        y: c.y + c.displayHeight + 10,
+        duration: M.sink,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          c.setVisible(false).clearMask(true);
+          this.ate++;
+          sparkleBurst(scene, c.x, foot - 6, 4, 'white');
+          scene.time.delayedCall(M.gap, () => this.sink(carrots, i + 1));
+        },
+      });
+    });
+  }
+
+  /** Nasycená myška vykoukne z díry, olízne se, mrkne a zase zaleze; díra se zahrne. */
+  private peek(): void {
+    const { scene, mouse, hole } = this;
+    const H = CarrotMouse.HOLE;
+    const up = H.y - 20;
+    sfx.pop();
+    scene.tweens.add({ targets: hole, alpha: 1, duration: 200 });
+    mouse.setVisible(true).setY(H.y + 40).setTexture('g_mouse');
+    scene.tweens.add({ targets: mouse, y: up, duration: 320, delay: 150, ease: 'Back.easeOut' });
+    scene.time.delayedCall(600, () => {
+      sfx.munch();
+      scene.tweens.add({ targets: mouse, scaleX: 1.06, scaleY: 0.94, duration: 90, yoyo: true, repeat: 2 });
+    });
+    scene.time.delayedCall(1050, () => mouse.setTexture('g_mouse_blink'));
+    scene.time.delayedCall(1200, () => {
+      mouse.setTexture('g_mouse');
+      sparkleBurst(scene, H.x, up - 30, 6);
+    });
+    scene.time.delayedCall(CARROT_MOUSE_MS.peek - 400, () => {
+      scene.tweens.add({
+        targets: mouse,
+        y: H.y + 40,
+        duration: 260,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          mouse.setVisible(false);
+          scene.tweens.add({ targets: hole, alpha: 0, duration: 300, delay: 150, onComplete: () => (this.busy = false) });
+        },
+      });
     });
   }
 }

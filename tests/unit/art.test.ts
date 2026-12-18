@@ -565,7 +565,7 @@ describe('grafika', () => {
     // ovoce je schované v košíku a misce (koukají jen vršky)
     for (const t of [basket, bowl]) expect(t.peek).toBeLessThan(0.5);
     expect(leaves.tool.sweep).toBe(true);
-    expect(['pony', 'pony_run', 'garden_front', 'garden_mouse', 'garden_mouse_munch', 'rake_place'].filter((k) => !ART[k])).toEqual([]);
+    expect(['pony', 'pony_run', 'garden_front', 'mouse_hole', 'g_mouse', 'g_mouse_blink', 'rake_place'].filter((k) => !ART[k])).toEqual([]);
     expect([ART.rake_place.w, ART.rake_place.h]).toEqual([ART.rake.w, ART.rake.h]);
     const sun = room.decor.find((d) => d.sprite === 'garden_sun')!;
     expect([sun.x, sun.y]).toEqual([G.sun.x, G.sun.y]);

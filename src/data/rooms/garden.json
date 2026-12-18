@@ -11,7 +11,7 @@
     { "sprite": "hedgehog", "x": 76, "y": 744 },
     { "sprite": "butterfly", "x": 860, "y": 416 },
     { "sprite": "pony", "x": 640, "y": 378 },
-    { "sprite": "garden_mouse", "x": 840, "y": 734 },
+    { "sprite": "mouse_hole", "x": 837, "y": 744 },
     { "sprite": "rake_place", "x": 262, "y": 566 }
   ],
   "tasks": [

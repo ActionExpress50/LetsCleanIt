@@ -35,6 +35,14 @@ export abstract class TargetView {
   /** Předmět je (není) nad cílem; `zone` = nad kterou zónou. */
   abstract hover(on: boolean, zone?: string): void;
 
+  /**
+   * Vrstva, ve které má být předmět v ruce, když je nad cílem v bodě `x`, `y` (null = nad vším).
+   * Ovoce strčené do košíku pod okraj je za přední stěnou, jako by už bylo uvnitř.
+   */
+  holdDepth(_x: number, _y: number): number | null {
+    return null;
+  }
+
   /** Předmět sem patří: přesuň ho na místo (do zóny `zone`). Dotyk už je vypnutý. */
   abstract accept(img: Img, zone: string): void;
 
@@ -689,6 +697,16 @@ export class BoxTarget extends TargetView {
     });
   }
 
+  /** Horní okraj přední stěny (kam předměty zapadají). */
+  private rimY(): number {
+    return this.def.y - this.front.height / 2 + this.front.height * BOX_RIM;
+  }
+
+  /** Košík s `peek`: ovoce strčené pod okraj je za přední stěnou (už je uvnitř). */
+  holdDepth(_x: number, y: number): number | null {
+    return this.def.peek !== undefined && y > this.rimY() ? 5.5 : null;
+  }
+
   /** Krabice chytá i kousek nad sebou: hračka se do ní pouští shora. */
   contains(x: number, y: number): boolean {
     const { x: tx, y: ty, w, h } = this.def;
@@ -730,12 +748,16 @@ export class BoxTarget extends TargetView {
     const angle = (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
     img.setDepth(5);
     this.inside.push(img);
+    // ovoce puštěné už uvnitř košíku (pod okrajem) jen dosedne, nevyskakuje nad okraj
+    const inside = this.def.peek !== undefined && img.y > rim;
     scene.tweens.chain({
       targets: img,
-      tweens: [
-        { x, y: rim - img.height * fit * 0.6, scale: fit, angle, duration: 180, ease: 'Sine.easeOut' },
-        { y, duration: 200, ease: 'Quad.easeIn', onStart: () => sfx.drop() },
-      ],
+      tweens: inside
+        ? [{ x, y, scale: fit, angle, duration: 260, ease: 'Sine.easeOut', onStart: () => sfx.drop() }]
+        : [
+            { x, y: rim - img.height * fit * 0.6, scale: fit, angle, duration: 180, ease: 'Sine.easeOut' },
+            { y, duration: 200, ease: 'Quad.easeIn', onStart: () => sfx.drop() },
+          ],
       onComplete: () => {
         sparkleBurst(scene, x, rim, 10);
         this.hop();

@@ -554,55 +554,15 @@ function hedgehog(ctx: Ctx, blink: boolean): void {
   paint(ctx, '#ffffff', { line: false });
 }
 
-/** Myška z boku (běží doprava), `munch` = chroupe (nafouklá tvářička, zavřené očko). */
-function mouseSide(ctx: Ctx, munch: boolean): void {
-  const GREY = '#b9b3c4';
-  softShadow(ctx, 46, 54, 30, 4, 0.25);
-  // ocásek
-  ctx.beginPath();
-  ctx.moveTo(22, 40);
-  ctx.bezierCurveTo(8, 44, 2, 30, 10, 18);
-  outline(ctx, 3.5, '#e9a9b8');
-  // tělo a tlapky
-  for (const x of [32, 56]) {
-    ellipse(ctx, x, 52, 6, 3.5);
-    paint(ctx, '#f7c9d6', { line: 2.5 });
-  }
-  ellipse(ctx, 42, 38, 24, 15);
-  paint(ctx, rshade(ctx, GREY, 40, 32, 24, 0.2), { line: 3.5 });
-  // hlavička s čumáčkem
-  ctx.beginPath();
-  ctx.moveTo(56, 22);
-  ctx.quadraticCurveTo(76, 22, 86, 36);
-  ctx.quadraticCurveTo(74, 46, 56, 44);
-  ctx.quadraticCurveTo(48, 32, 56, 22);
-  ctx.closePath();
-  paint(ctx, rshade(ctx, GREY, 64, 30, 20, 0.15), { line: 3.5 });
-  if (munch) {
-    circle(ctx, 70, 40, 7);
-    paint(ctx, '#d6d0de', { line: 2.5 });
-  }
-  circle(ctx, 60, 18, 10);
-  paint(ctx, GREY, { line: 3 });
-  circle(ctx, 60, 18, 5.5);
-  paint(ctx, '#f7b6c8', { line: false });
-  if (munch) {
-    ctx.beginPath();
-    ctx.arc(70, 29, 3.5, Math.PI * 0.15, Math.PI * 0.85);
-    outline(ctx, 2.2);
-  } else {
-    circle(ctx, 70, 29, 3.4);
-    paint(ctx, '#3a2a20', { line: false });
-    circle(ctx, 69, 28, 1.2);
-    paint(ctx, '#ffffff', { line: false });
-  }
-  circle(ctx, 86, 36, 3.5);
-  paint(ctx, '#ff8fab', { line: 2 });
-  for (const dy of [-2, 3]) {
-    ctx.beginPath();
-    ctx.moveTo(80, 37);
-    ctx.lineTo(92, 37 + dy * 2);
-    outline(ctx, 1.3, 'rgba(91,58,41,0.7)');
+/** Myší díra v zemi (tmavý otvor s hlínou kolem). */
+function mouseHole(ctx: Ctx): void {
+  ellipse(ctx, 45, 20, 40, 13);
+  paint(ctx, vshade(ctx, '#a0683a', 7, 33, 0.25), { line: 3 });
+  ellipse(ctx, 45, 19, 28, 8);
+  paint(ctx, '#3a2414', { line: false });
+  for (const [x, y, r] of [[10, 22, 5], [80, 21, 5], [24, 31, 4], [66, 31, 4]] as const) {
+    circle(ctx, x, y, r);
+    paint(ctx, SOIL, { line: 2 });
   }
 }
 
@@ -1065,8 +1025,7 @@ export const GARDEN_ART: Record<string, ArtDef> = {
   leaf_pile: { w: GARDEN.pile.w, h: GARDEN.pile.h, draw: leafPile },
   hedgehog: { w: 100, h: 86, draw: (ctx) => hedgehog(ctx, false) },
   hedgehog_blink: { w: 100, h: 86, draw: (ctx) => hedgehog(ctx, true) },
-  garden_mouse: { w: 96, h: 60, draw: (ctx) => mouseSide(ctx, false) },
-  garden_mouse_munch: { w: 96, h: 60, draw: (ctx) => mouseSide(ctx, true) },
+  mouse_hole: { w: 90, h: 40, draw: mouseHole },
   pony: { w: 184, h: 152, draw: (ctx) => pony(ctx, false) },
   pony_run: { w: 184, h: 152, draw: (ctx) => pony(ctx, true) },
   garden_front: { w: W, h: FRONT_H, draw: front },

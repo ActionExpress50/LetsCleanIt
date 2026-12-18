@@ -167,8 +167,8 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   pony: (scene) => {
     scene.data.set('pony', new FencePony(scene));
   },
-  /** myška, která sní mrkvičky, co králíček nechtěl (běží k bedýnce, `GARDEN.crate`) */
-  garden_mouse: (scene) => {
+  /** myší díra u bedýnky: mrkvičky, co králíček nechtěl, zajedou pod zem a myška vykoukne (`GARDEN.crate`) */
+  mouse_hole: (scene) => {
     scene.data.set('mouse', new CarrotMouse(scene));
   },
   /** čárkovaný obrys hrábí u jabloně (`GARDEN.rake`) */

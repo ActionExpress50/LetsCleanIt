@@ -162,6 +162,8 @@ export class DragTask extends Task<DragTaskDef> {
       this.events.onActivity();
       const under = this.targetUnder(img.x, img.y);
       for (const t of this.active) t.hover(under === t, under === t ? t.zoneAt(img.x, img.y) : undefined);
+      // nad košíkem pod okrajem je ovoce za přední stěnou (je strčené dovnitř)
+      img.setDepth(under?.holdDepth(img.x, img.y) ?? 100);
     });
     img.on('dragend', () => {
       s.dragging = false;
