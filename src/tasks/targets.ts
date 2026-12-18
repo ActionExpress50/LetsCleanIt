@@ -4,6 +4,7 @@ import { sfx } from '../core/audio';
 import { BIN_HINGE, BIN_SCALE } from '../art/objects';
 import { CUPBOARD_FRAME, DW_DOOR } from '../art/kitchen';
 import { BOX_RIM } from '../art/livingroom';
+import { CHEST_HINGE } from '../art/attic';
 import { WASHER_DRUM } from '../art/laundry';
 import { RABBIT_MOUTH } from '../art/garden';
 import { CRAYON_ZIP, HANGER_HOOK } from '../art/kidsroom';
@@ -617,6 +618,9 @@ export class BoxTarget extends TargetView {
   /** penál na zip: zapnutý pás přes otvor (`<sprite>_lid`) a jezdec zipu (`<sprite>_zip`) */
   private lid: Img | null = null;
   private zip: Img | null = null;
+  /** truhla: otevřené víko stojí za ní (`<sprite>_lidopen`), zavřené (`<sprite>_lid`) sklapne nakonec */
+  private lidOpen: Img | null = null;
+  private chestLid: Img | null = null;
   private readonly inside: Img[] = [];
   /** kolik pastelek už dosedlo (víko sklapne až po poslední) */
   private landed = 0;
@@ -636,6 +640,15 @@ export class BoxTarget extends TargetView {
       this.lid = scene.add.image(left, rim + CRAYON_ZIP.bandTop, `${def.sprite}_lid`).setOrigin(0, 0).setDepth(7);
       this.lid.setCrop(0, 0, 0, this.lid.height);
       this.zip = scene.add.image(this.zipX(0), rim - 4, `${def.sprite}_zip`).setOrigin(0.5, 0.25).setDepth(7.1);
+    } else if (scene.textures.exists(`${def.sprite}_lid`) && scene.textures.exists(`${def.sprite}_lidopen`)) {
+      const top = def.y - this.front.height / 2;
+      this.lidOpen = scene.add.image(def.x, top + CHEST_HINGE, `${def.sprite}_lidopen`).setOrigin(0.5, 1).setDepth(3.9);
+      // zavřené víko sklapne k hraně přední stěny (origin na hraně, ať se "překlopí" k ní)
+      this.chestLid = scene.add
+        .image(def.x, top + this.front.height * BOX_RIM, `${def.sprite}_lid`)
+        .setOrigin(0.5, BOX_RIM)
+        .setDepth(7)
+        .setVisible(false);
     }
   }
 
@@ -653,10 +666,59 @@ export class BoxTarget extends TargetView {
 
   /** Penál na zip: pastelky zapadnou dovnitř a zip se zapne. */
   finish(): number {
+    if (this.lidOpen && this.chestLid) {
+      this.closing = true;
+      this.tryClose();
+      return 250 + 260 + 220 + 360 + 300;
+    }
     if (!this.lid || !this.zip) return 0;
     this.closing = true;
     this.tryClose();
     return 380 + 250 + 700 + 300;
+  }
+
+  /** Truhla: věci zapadnou dovnitř, otevřené víko se překlopí a sklapne. */
+  private closeChest(): void {
+    const { scene } = this;
+    const lidOpen = this.lidOpen!;
+    const lid = this.chestLid!;
+    this.closing = false;
+    const rim = this.rimY();
+    scene.time.delayedCall(250, () => {
+      for (const img of this.inside) {
+        scene.tweens.add({
+          targets: img,
+          y: rim + 20,
+          scale: img.scale * 0.7,
+          alpha: 0,
+          duration: 260,
+          ease: 'Sine.easeIn',
+          onComplete: () => img.setVisible(false),
+        });
+      }
+      scene.tweens.add({
+        targets: lidOpen,
+        scaleY: 0,
+        delay: 260,
+        duration: 220,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          lidOpen.setVisible(false);
+          lid.setVisible(true).setScale(1, 0.3);
+          scene.tweens.add({
+            targets: lid,
+            scaleY: 1,
+            duration: 360,
+            ease: 'Bounce.easeOut',
+            onComplete: () => {
+              sfx.lidClose();
+              sparkleBurst(scene, this.def.x, rim, 14);
+              this.hop();
+            },
+          });
+        },
+      });
+    });
   }
 
   /**
@@ -664,6 +726,10 @@ export class BoxTarget extends TargetView {
    * ve zrychleném čase uklizené místnosti by jinak pastelky vyskočily zpátky nad zip.)
    */
   private tryClose(): void {
+    if (this.closing && this.lidOpen && this.landed >= this.inside.length) {
+      this.closeChest();
+      return;
+    }
     const { scene, lid, zip } = this;
     if (!this.closing || !lid || !zip || this.landed < this.inside.length) return;
     this.closing = false;
@@ -727,7 +793,13 @@ export class BoxTarget extends TargetView {
     this.scene.tweens.add({ targets: [this.front, this.back], y: { from: y, to: y - 8 }, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
     // zip poskočí s penálem
     const { rim } = this.edges();
-    for (const [l, base] of [[this.lid, rim + CRAYON_ZIP.bandTop], [this.zip, rim - 4]] as const) {
+    const top = y - this.front.height / 2;
+    for (const [l, base] of [
+      [this.lid, rim + CRAYON_ZIP.bandTop],
+      [this.zip, rim - 4],
+      [this.lidOpen, top + CHEST_HINGE],
+      [this.chestLid, rim],
+    ] as const) {
       if (l) this.scene.tweens.add({ targets: l, y: { from: base, to: base - 8 }, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
     }
   }

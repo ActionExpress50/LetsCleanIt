@@ -114,6 +114,11 @@ export interface DragItem extends Placed {
   /** Jak předmět vypadá po uložení ve druhé fázi (čisté tričko na šňůře visí na kolíčcích). */
   thenSprite?: string;
   /**
+   * Jak předmět vypadá v ruce (prostěradlo přehozené přes křeslo se při zvednutí zmuchlá do
+   * náruče). Po vrácení na místo zase vypadá jako předtím.
+   */
+  carrySprite?: string;
+  /**
    * `sequence`: krok, ve kterém předmět přijde na řadu (výchozí = pořadí v `items`).
    * Předměty se stejným krokem jdou v libovolném pořadí (polštář a peřina).
    */
@@ -202,6 +207,8 @@ export interface ToolStow {
   face?: number;
   /** na místě vymění obrázek (vysavač usne) */
   sprite?: string;
+  /** vrstva na místě (výchozí 30): smeták opřený v koutě je za stolem a křeslem */
+  depth?: number;
   /**
    * Nástroj se schová dovnitř (do skříňky): na místě se ukáže obrázek otevřených
    * dvířek `sprite` se středem v `x`, `y`, nástroj zajede dovnitř a dvířka se zavřou.
@@ -461,6 +468,11 @@ export interface HoldTaskDef extends TaskBase {
    * `dx`, `dy` px od bodu nástroje (`origin`, ústí hubice) v nenatočeném obrázku.
    */
   hose?: { x: number; y: number; dx: number; dy: number };
+  /**
+   * Ometá se (prachovka na pavučiny): místo pod nástrojem se plní jen, když s ním dítě hýbe
+   * (ometá sem a tam), ne když ho nad místem jen drží. Nástroj musí být přímo na místě.
+   */
+  rub?: boolean;
 }
 
 /** Úkoly, které řeší DragTask (přetahování předmětů na cíle). */

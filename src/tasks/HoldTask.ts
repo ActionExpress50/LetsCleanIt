@@ -4,7 +4,7 @@ import { sfx } from '../core/audio';
 import { MIN_TOUCH } from '../core/validate';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
-import { bubbles, gelDrops, sparkleBurst } from '../ui/effects';
+import { bubbles, dustPuff, gelDrops, sparkleBurst } from '../ui/effects';
 
 interface SpotState {
   def: HoldSpot;
@@ -66,6 +66,10 @@ export class HoldTask extends Task<HoldTaskDef> {
   private clipDragging = false;
   /** ručička budíku na pumpičce (tlak stoupá, jak se kolo nafukuje) */
   private needle: Phaser.GameObjects.Image | null = null;
+  /** ometání (`rub`): kdy se nástroj naposledy pohnul */
+  private lastRub = -Infinity;
+  /** kdy naposledy zaznělo „ještě ne“ (úkol čeká na jiný) */
+  private lastRefuse = -Infinity;
 
   create(): void {
     const { def, scene } = this;
@@ -99,6 +103,8 @@ export class HoldTask extends Task<HoldTaskDef> {
       this.tool = new ToolView(scene, def.tool, {
         onActivity: () => this.events.onActivity(),
         onMove: (x, y) => {
+          const prev = this.toolAt;
+          if (prev && Math.hypot(x - prev.x, y - prev.y) > 1.5) this.lastRub = this.scene.time.now;
           this.toolAt = { x, y };
         },
       }, 6);
@@ -282,6 +288,16 @@ export class HoldTask extends Task<HoldTaskDef> {
     if (this.tool?.inHand && this.toolAt) {
       const { x, y } = this.toolAt;
       const s = this.spots.find((q) => !q.done && this.under(q, x, y));
+      if (s && this.blocked) {
+        // ještě to nejde (pavučiny, dokud v nich jsou pavoučci): ukáže se, co je dřív
+        this.refuse();
+        return;
+      }
+      if (this.def.rub) {
+        // ometá se jen pohybem: držet prachovku nad pavučinou nestačí
+        if (s && this.scene.time.now - this.lastRub < 160) this.fill(s, step, x, y);
+        return;
+      }
       // konev se nad kytkou nakloní, jinde se vrátí rovně
       // (zrcadlená hubice míří doprava: nakloní se na druhou stranu)
       this.tool.img.setAngle(s ? -28 * Math.sign(this.tool.img.scaleX) : 0);
@@ -458,10 +474,21 @@ export class HoldTask extends Task<HoldTaskDef> {
     return !!this.clip && !!this.connected?.done && this.spots.some((s) => !s.done);
   }
 
+  /** Úkol čeká na jiný: „hm“ a poskočí to, co je na řadě dřív (nejvýš jednou za chvíli). */
+  private refuse(): void {
+    const now = this.scene.time.now;
+    if (now - this.lastRefuse < 1200) return;
+    this.lastRefuse = now;
+    sfx.neutral();
+    for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
+  }
+
   /** Je bod nástroje nad místem (kytkou)? Kousek kolem se počítá taky. */
   private under(s: SpotState, x: number, y: number): boolean {
     const { x: sx, w, h } = s.def;
     const sy = s.def.y + s.dy;
+    // prachovka musí být přímo na pavučině (konev lije shora, ta může být i nad kytkou)
+    if (this.def.rub) return Math.abs(x - sx) <= w / 2 + 10 && Math.abs(y - sy) <= h / 2 + 10;
     return Math.abs(x - sx) <= w / 2 + 20 && y >= sy - h / 2 - 110 && y <= sy + h / 2;
   }
 
@@ -474,6 +501,10 @@ export class HoldTask extends Task<HoldTaskDef> {
       this.lastFx = now;
       if (this.def.control?.anim === 'pump') {
         sfx.pump();
+      } else if (this.def.rub) {
+        sfx.sweep();
+        dustPuff(this.scene, fx, fy, 2, 16);
+        this.fluff(fx, fy);
       } else {
         sfx.pour();
         if (this.def.pour === 'powder') {
@@ -490,6 +521,22 @@ export class HoldTask extends Task<HoldTaskDef> {
       }
     }
     if (s.progress >= 1) this.spotDone(s);
+  }
+
+  /** Z ometané pavučiny se snese chuchvalec prachu až na zem. */
+  private fluff(x: number, y: number): void {
+    const { scene } = this;
+    const f = scene.add.image(x + (Math.random() - 0.5) * 30, y, 'dustpuff').setDepth(94).setScale(0.35).setAlpha(0.8);
+    const floor = Math.max(y + 60, 640 + Math.random() * 110);
+    scene.tweens.add({
+      targets: f,
+      y: floor,
+      x: f.x + (Math.random() - 0.5) * 80,
+      angle: (Math.random() - 0.5) * 180,
+      duration: 900 + (floor - y) * 2,
+      ease: 'Sine.easeIn',
+      onComplete: () => scene.tweens.add({ targets: f, alpha: 0, duration: 300, onComplete: () => f.destroy() }),
+    });
   }
 
   /** Výška hladiny (vana). */
@@ -629,7 +676,9 @@ export class HoldTask extends Task<HoldTaskDef> {
       const o = this.heldJetOffset();
       return { from: { x: this.tool.img.x, y: this.tool.img.y }, to: { x: next.def.x - o.dx, y: next.def.y - o.dy }, target: this.tool.img };
     }
-    return { from: { x: this.tool.img.x, y: this.tool.img.y }, to: { x: next.def.x, y: next.def.y - next.def.h / 2 - 30 }, target: this.tool.img };
+    // prachovka přímo na pavučinu, konev kousek nad kytku
+    const to = this.def.rub ? { x: next.def.x, y: next.def.y } : { x: next.def.x, y: next.def.y - next.def.h / 2 - 30 };
+    return { from: { x: this.tool.img.x, y: this.tool.img.y }, to, target: this.tool.img };
   }
 
   forceComplete(): void {

@@ -77,12 +77,12 @@ test('celou zahradu jde dohrát jen dotykem a na mapě čeká velká oslava', as
   await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 15_000 }).toBe(true);
   expect(await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('mouse').ate)).toBe(2);
 
-  // domeček → mapa s velkou oslavou
+  // domeček → mapa: zahrada dostane známku a odemkne se podkroví (velká oslava až po něm)
   await tap(page, { x: 70, y: 66 });
   await expect.poll(() => activeScenes(page)).toEqual(['Map']);
-  await expect
-    .poll(() => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).finales))
-    .toBe(1);
+  await expect.poll(() => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).stamped)).toBe('garden');
+  expect(await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).finales)).toBe(0);
+  expect(await page.evaluate(() => window.__pomocnicek!.state.isUnlocked('attic'))).toBe(true);
   const progress = await page.evaluate(() => window.__pomocnicek!.state.progress);
   expect(progress.stickers).toContain('sticker_garden');
   expect(errors).toEqual([]);
@@ -149,7 +149,7 @@ test('na mapě uklizeného domu pustí pohár oslavu znovu', async ({ page }) =>
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
   await page.evaluate(() => {
     const st = window.__pomocnicek!.state;
-    for (const r of ['kitchen', 'livingroom', 'bathroom', 'kidsroom', 'laundry', 'garage', 'garden']) st.completeRoom(r, `sticker_${r}`);
+    for (const r of ['kitchen', 'livingroom', 'bathroom', 'kidsroom', 'laundry', 'garage', 'garden', 'attic']) st.completeRoom(r, `sticker_${r}`);
   });
   await tap(page, { x: 640, y: 540 }); // ▶
   await expect.poll(() => activeScenes(page)).toEqual(['Map']);

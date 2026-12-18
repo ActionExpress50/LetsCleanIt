@@ -243,7 +243,7 @@ export class ToolView {
   private settle(): void {
     const s = this.def.stow!;
     const { img } = this;
-    img.setDepth(30);
+    img.setDepth(s.depth ?? 30);
     const face = s.face ?? this.restFace;
     const rest = () => {
       if (s.sprite) img.setTexture(s.sprite);

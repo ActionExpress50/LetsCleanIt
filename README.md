@@ -42,7 +42,7 @@ Přidej k adrese, např. `http://localhost:5173/?debug&hint=3`:
 |---|---|
 | `?debug` | ladicí panel: reset postupu, odemknout vše, splnit místnost, nápověda hned, poslední věta a stav hlasu |
 | `?hint=3` | nápověda po 3 s nečinnosti (výchozí 10 s) |
-| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`livingroom` = obývák, `bathroom` = koupelna, `kidsroom` = dětský pokoj, `laundry` = prádelna, `garage` = garáž, `garden` = zahrada) |
+| `?room=kitchen` | rovnou do místnosti, bez úvodu a mapy (`livingroom` = obývák, `bathroom` = koupelna, `kidsroom` = dětský pokoj, `laundry` = prádelna, `garage` = garáž, `garden` = zahrada, `attic` = podkroví) |
 | `?mute` | bez zvuku a hlasu |
 | `?voice` | zapne mluvené komentáře – zatím jsou ve výchozím stavu utlumené, hrají jen zvukové efekty |
 | `?seed=42` | nepořádek pokaždé na stejném místě |
@@ -68,7 +68,7 @@ Unit testy (Vitest): postup a ukládání, měření umytí a vysátí, validace
 npm run test:e2e
 ```
 
-E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák, koupelnu, dětský pokoj, prádelnu, garáž i zahradu jen „prstem“
+E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák, koupelnu, dětský pokoj, prádelnu, garáž, zahradu i podkroví jen „prstem“
 (tažení, drhnutí, vysávání), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
 uložení postupu po znovuotevření, offline režim a manifest.
 

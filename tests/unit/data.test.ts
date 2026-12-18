@@ -175,6 +175,25 @@ describe('herní data', () => {
     expect(rabbit.targets[0].behavior).toBe('eat');
   });
 
+  it('podkroví: pavoučci ven dřív, než se ometou pavučiny; shora dolů, nic se nečistí pod věcmi', () => {
+    const types = ROOMS.attic.tasks.map((t) => t.type);
+    expect(types).toEqual(['drag', 'hold', 'sort', 'scrub', 'cover']);
+    const byId = (id: string) => ROOMS.attic.tasks.find((t) => t.id === id)!;
+    expect(byId('webs').after).toEqual(['spiders']);
+    expect(byId('rug').after).toEqual(['webs', 'stuff']);
+    expect(byId('table').after).toEqual(['stuff']);
+    // podkroví je poslední místnost: odemkne se po zahradě
+    expect(HOUSE.rooms.at(-1)!.id).toBe('attic');
+    expect(HOUSE.rooms.find((r) => r.id === 'attic')!.unlockAfter).toBe('garden');
+  });
+
+  it('validátor odhalí ometání bez nástroje', () => {
+    const broken = structuredClone(ROOMS.garage) as RoomDef;
+    const pump = broken.tasks.find((t) => t.id === 'pump')!;
+    if (pump.type === 'hold') pump.rub = true;
+    expect(validateRoom(broken).some((e) => e.includes('rub'))).toBe(true);
+  });
+
   it('validátor odhalí count bez čeho počítat', () => {
     const broken = structuredClone(ROOMS.garden) as RoomDef;
     const rabbit = broken.tasks.find((t) => t.type === 'count')!;

@@ -446,8 +446,8 @@ function house(ctx: Ctx): void {
 }
 
 /**
- * Karta podkroví na mapě: tvar domečku (štít), aby seděla do střechy. Zatím jen
- * „připravujeme“ – zamčená, šedá (místnost přijde později, issue #32).
+ * Karta podkroví na mapě: tvar domečku (štít), aby seděla do střechy. Tohle je zamčená,
+ * šedá podoba (odemkne se po zahradě); odemčená je `attic_card_open` v `src/art/attic.ts`.
  * Textura 240×150, střed se klade na (490, 112) – pod hřeben střechy.
  */
 function atticCard(ctx: Ctx): void {

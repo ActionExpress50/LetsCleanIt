@@ -103,7 +103,7 @@ test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', 
   expect(errors).toEqual([]);
 });
 
-test('mapa: podkroví je zatím zamčené, hotová místnost má známku', async ({ page }) => {
+test('mapa: podkroví je zamčené až do uklizení zahrady, hotová místnost má známku', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?mute');
   await page.evaluate(() =>
@@ -119,16 +119,16 @@ test('mapa: podkroví je zatím zamčené, hotová místnost má známku', async
     page.evaluate(() => {
       const map = window.__pomocnicek!.game.scene.getScene('Map') as any;
       const stamp = (id: string) => Boolean(map.children.getByName(`room-${id}`).getByName('stamp'));
-      return { attic: Boolean(map.children.getByName('attic')), kitchen: stamp('kitchen'), livingroom: stamp('livingroom'), stamped: map.stamped };
+      return { attic: Boolean(map.children.getByName('room-attic')), kitchen: stamp('kitchen'), livingroom: stamp('livingroom'), stamped: map.stamped };
     });
   // známka jen u uklizené kuchyně; při obyčejném návratu na mapu znovu nepřilétá
   expect(await cards()).toEqual({ attic: true, kitchen: true, livingroom: false, stamped: null });
 
-  // ťuknutí na podkroví nikam nevede, jen řekne, že se tu ještě staví
+  // zamčené podkroví (karta ve střeše) se jen zatřese, dovnitř se nejde
+  expect(await page.evaluate(() => window.__pomocnicek!.state.isUnlocked('attic'))).toBe(false);
   await tap(page, { x: 490, y: 100 });
   await page.waitForTimeout(400);
   expect(await activeScenes(page)).toEqual(['Map']);
-  expect(await page.evaluate(() => window.__pomocnicek!.voiceLog.at(-1))).toContain('staví');
   expect(errors).toEqual([]);
 });
 
@@ -476,7 +476,7 @@ test('kresby nejsou useknuté o okraj textury', async ({ page }) => {
   // (garážová vrata vyplňují celý otvor, práh navazuje na lištu u zdi, podlaha pod shrnutým koncem koberce je useknutá v přehybu, venkovní vrstvy úvodu jsou výřezy
   // z celé obrazovky, rozsvícené okno končí pod truhlíkem, křídla okna v koupelně jsou půlky skla
   // useknuté uprostřed okna, vlaječky v dětském pokoji visí přes celou šířku zdi, plot na zahradě vede přes celou šířku).
-  const fullBleed = ['room_kitchen', 'room_livingroom', 'room_bathroom', 'room_kidsroom', 'room_laundry', 'room_garage', 'room_garden', 'bg_outdoor', 'outdoor_tree', 'outdoor_front', 'window_light', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush', 'rug_under', 'sash_left', 'sash_right', 'kr_bunting', 'garage_door', 'g_threshold', 'garden_front'];
+  const fullBleed = ['room_kitchen', 'room_livingroom', 'room_bathroom', 'room_kidsroom', 'room_laundry', 'room_garage', 'room_garden', 'room_attic', 'bg_outdoor', 'outdoor_tree', 'outdoor_front', 'window_light', 'dishwasher', 'dishwasher_flap', 'dishwasher_door', 'brush', 'rug_under', 'sash_left', 'sash_right', 'kr_bunting', 'garage_door', 'g_threshold', 'garden_front'];
   await page.goto('/?mute');
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
   const clipped = await page.evaluate((skip) => {
