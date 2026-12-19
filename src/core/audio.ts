@@ -179,6 +179,17 @@ export const sfx = {
   tune: (notes: number[], step = 0.16) => {
     notes.forEach((f, i) => f > 0 && tone(f, i * step, step * 1.6, 'triangle', 0.13));
   },
+  /** ohňostroj: raketka vyletí ("fíí") */
+  rocket: () => {
+    sweep(320, 1400, 0, 0.45, 'triangle', 0.05);
+    noise(0, 0.45, 3800, 0.03);
+  },
+  /** ohňostroj: bouchne a zapraská */
+  boom: () => {
+    tone(90, 0, 0.35, 'sine', 0.28);
+    noise(0, 0.25, 700, 0.14);
+    for (let i = 0; i < 4; i++) noise(0.12 + i * 0.07 + Math.random() * 0.04, 0.04, 4500, 0.05);
+  },
   /** kočka: "mňau" */
   meow: () => {
     sweep(520, 860, 0, 0.18, 'triangle', 0.12);
