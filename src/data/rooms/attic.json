@@ -9,7 +9,7 @@
     { "sprite": "a_window", "x": 640, "y": 382 },
     { "sprite": "a_bed", "x": 175, "y": 606 },
     { "sprite": "a_armchair", "x": 1160, "y": 590 },
-    { "sprite": "a_musicbox", "x": 975, "y": 486 }
+    { "sprite": "a_musicbox", "x": 975, "y": 440 }
   ],
   "tasks": [
     {
@@ -45,7 +45,7 @@
         { "id": "web_left",  "sprite": "a_web_left",  "x": 160,  "y": 320, "w": 170, "h": 140, "fill": "clear" },
         { "id": "web_gable", "sprite": "a_web_gable", "x": 800,  "y": 268, "w": 140, "h": 120, "fill": "clear" },
         { "id": "web_right", "sprite": "a_web_right", "x": 1120, "y": 320, "w": 170, "h": 140, "fill": "clear" },
-        { "id": "web_table", "sprite": "a_web_table", "x": 880,  "y": 570, "w": 150, "h": 80,  "fill": "clear" }
+        { "id": "web_table", "sprite": "a_web_table", "x": 880,  "y": 524, "w": 150, "h": 80,  "fill": "clear" }
       ],
       "tool": { "sprite": "a_duster", "x": 334, "y": 326, "origin": [0.5, 0.16], "angle": -6, "depth": 3.5, "sweep": true, "grip": [0.5, 0.84] }
     },
@@ -63,7 +63,7 @@
         { "id": "scarf", "sprite": "a_scarf", "x": 232,  "y": 614, "target": "basket", "angle": -3 },
         { "id": "teddy", "sprite": "a_teddy", "x": 540,  "y": 690, "target": "chest", "scale": 0.9 },
         { "id": "horse", "sprite": "a_horse", "x": 770,  "y": 704, "target": "chest", "scale": 0.9 },
-        { "id": "hat",   "sprite": "a_hat",   "x": 830,  "y": 460, "target": "chest", "scale": 0.85 }
+        { "id": "hat",   "sprite": "a_hat",   "x": 892,  "y": 420, "target": "chest", "scale": 0.85 }
       ]
     },
     {
@@ -73,7 +73,7 @@
       "after": ["stuff"],
       "voice": { "text": "Na starém stole je spousta prachu. Vezmi hadřík a utři ho do čista!" },
       "object": {
-        "sprite": "a_table", "x": 880, "y": 520, "w": 270, "h": 150,
+        "sprite": "a_table", "x": 880, "y": 474, "w": 270, "h": 150,
         "area": { "cx": 0.38, "cy": 0.27, "rx": 0.32, "ry": 0.13 }
       },
       "dirt": "dust",

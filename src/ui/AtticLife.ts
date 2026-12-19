@@ -233,7 +233,7 @@ export class Rocker {
 
   constructor(private readonly scene: Phaser.Scene, d: { x: number; y: number }) {
     const { w, h } = ATTIC.chair;
-    // houpe se kolem spodku ližin; smeták opřený v koutě je za ním
+    // houpe se dopředu a dozadu na ližinách (spodek zůstává na zemi); smeták opřený v koutě je za ním
     this.img = scene.add.image(d.x, d.y + h / 2 - 8, 'a_armchair').setOrigin(0.5, (h - 8) / h).setDepth(4).setName('a_armchair');
     scene.add
       .zone(d.x, d.y, w - 30, h - 20)
@@ -262,14 +262,16 @@ export class Rocker {
       duration: ATTIC_LIFE_MS.rock,
       onUpdate: (tw) => {
         const t = tw.getValue() ?? 0;
-        const a = Math.sin(t * Math.PI * 6) * 9 * (1 - t);
-        img.setAngle(a);
+        // křeslo je k nám čelem a ližiny vedou dozadu: houpe se dopředu (k nám, trochu se
+        // zvětší) a dozadu (od nás), opěradlo se při tom naklání, takže se zkracuje
+        const k = Math.sin(t * Math.PI * 6) * (1 - t);
+        img.setScale(1 + 0.025 * k, 1 - 0.06 * Math.abs(k));
         const side = Math.sign(Math.cos(t * Math.PI * 6));
         if (side !== lastSide && t < 0.8) sfx.creak();
         lastSide = side;
       },
       onComplete: () => {
-        img.setAngle(0);
+        img.setScale(1);
         this.busy = false;
       },
     });

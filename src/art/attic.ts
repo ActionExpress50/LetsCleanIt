@@ -51,8 +51,8 @@ export const ATTIC = {
   brush: { x: 312, y: 764 },
   /** koš na prádlo vpředu vlevo */
   basket: { x: 140, y: 728, w: 140, h: 130 },
-  /** starý stůl vzadu vpravo; prach je na desce (`top` = horní hrana desky v textuře) */
-  table: { x: 880, y: 520, w: 270, h: 150, top: 18, front: 64 },
+  /** starý stůl vzadu vpravo přisunutý ke zdi (zadní hrana u štítové zdi); prach je na desce (`top` = horní hrana desky v textuře) */
+  table: { x: 880, y: 474, w: 270, h: 150, top: 18, front: 64 },
   /** starý koberec na podlaze */
   rug: { x: 640, y: 700, w: 540, h: 130 },
   /** pavučiny v koutech (střed obrázku) */
@@ -60,10 +60,10 @@ export const ATTIC = {
     left: { x: 160, y: 320, w: 170, h: 140 },
     right: { x: 1120, y: 320, w: 170, h: 140 },
     gable: { x: 800, y: 268, w: 140, h: 120 },
-    table: { x: 880, y: 570, w: 150, h: 80 },
+    table: { x: 880, y: 524, w: 150, h: 80 },
   },
   /** hrací skříňka na konci stolu (střed spodku krabičky) */
-  musicBox: { x: 975, y: 486 },
+  musicBox: { x: 975, y: 440 },
   /** prachovka na tyči opřená v koutě za truhlou (bod = peříčka) */
   duster: { x: 334, y: 326 },
   /** smeták: leží na zemi, po zametení se opře do kouta vpravo (spodek štětin) */
@@ -669,21 +669,37 @@ function armchair(ctx: Ctx): void {
   const { w, h } = ATTIC.chair;
   softShadow(ctx, w / 2, h - 10, w / 2 - 20, 9, 0.3);
   const FAB = '#e07a8a';
-  // ližiny
-  ctx.beginPath();
-  ctx.moveTo(18, h - 40);
-  ctx.quadraticCurveTo(w / 2, h + 4, w - 14, h - 52);
-  ctx.lineWidth = 16;
-  ctx.strokeStyle = '#5b3a29';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.lineWidth = 9;
-  ctx.strokeStyle = DARK_WOOD;
-  ctx.stroke();
-  // nožky k ližinám
-  for (const x of [52, w - 60]) {
-    rrect(ctx, x - 7, h - 72, 14, 44, 5);
-    paint(ctx, vshade(ctx, DARK_WOOD, h - 72, h - 28), { line: 4 });
+  // dvě ližiny (pod každou područkou jedna), vedou od nás dozadu: vpředu u země se špička
+  // stočí nahoru, dozadu se zvedají a schovávají pod sedák. Křeslo je k nám čelem, souměrné.
+  const runner = (x: number, side: number) => {
+    const rod = () => {
+      ctx.beginPath();
+      ctx.moveTo(x + side * 14, h - 74);
+      ctx.quadraticCurveTo(x + side * 2, h - 14, x - side * 2, h - 16);
+      ctx.quadraticCurveTo(x - side * 8, h - 18, x - side * 9, h - 30);
+    };
+    rod();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 17;
+    ctx.strokeStyle = '#5b3a29';
+    ctx.stroke();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = DARK_WOOD;
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = rgba('#ffffff', 0.35);
+    ctx.beginPath();
+    ctx.moveTo(x + side * 11, h - 66);
+    ctx.quadraticCurveTo(x + side * 1, h - 22, x - side * 3, h - 20);
+    ctx.stroke();
+  };
+  // nožky stojí na ližinách
+  const LEG = 52;
+  for (const [x, side] of [[LEG, 1], [w - LEG, -1]]) {
+    rrect(ctx, x - 7, h - 84, 14, 62, 5);
+    paint(ctx, vshade(ctx, DARK_WOOD, h - 84, h - 22), { line: 4 });
+    runner(x, side);
   }
   // látka s pravidelným vzorem kytiček (řady posunuté o půl kroku, jako na potahu)
   const flower = (x: number, y: number, s = 1) => {

@@ -169,7 +169,7 @@ test('podkroví žije: ptáček na okénku, postel péruje, hrací skříňka hr
   await expect.poll(async () => (await live(page, 'atticWindow', 'visits'))).toBe(1);
   await tap(page, { x: 120, y: 640 });
   await expect.poll(async () => (await live(page, 'bed', 'bounces'))).toBe(1);
-  await tap(page, { x: 975, y: 466 });
+  await tap(page, { x: 975, y: 420 });
   await expect.poll(async () => (await live(page, 'musicbox', 'plays'))).toBe(1);
   // všechno se samo vrátí, ať jde pustit znovu
   await expect
