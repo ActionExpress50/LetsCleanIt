@@ -208,7 +208,8 @@ export function playFinale(scene: Phaser.Scene, onClose?: () => void): () => voi
         ready = true;
         sparkleBurst(scene, tx, ty, 10);
         sfx.tune([STICKER_NOTES[i % STICKER_NOTES.length]], 0.2);
-        scene.tweens.add({ targets: s, y: ty - 8, duration: 520 + i * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        // jen se lehce nadechuje, ať zůstane pořád uprostřed pruhu duhy (Mira)
+        scene.tweens.add({ targets: s, scale: 1.07, duration: 520 + i * 40, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       },
     });
     s.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
