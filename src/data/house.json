@@ -13,6 +13,8 @@
     { "id": "garage",     "name": "Garáž",         "emoji": "🚗", "unlockAfter": "laundry",
       "sticker": { "id": "sticker_garage", "emoji": "🚲", "color": "#d9d9d9" } },
     { "id": "garden",     "name": "Zahrada",       "emoji": "🌻", "unlockAfter": "garage",
-      "sticker": { "id": "sticker_garden", "emoji": "🥕", "color": "#c9f0a8" } }
+      "sticker": { "id": "sticker_garden", "emoji": "🥕", "color": "#c9f0a8" } },
+    { "id": "attic",      "name": "Podkroví",      "emoji": "📦", "unlockAfter": "garden",
+      "sticker": { "id": "sticker_attic", "emoji": "🎠", "color": "#e6d3b3" } }
   ]
 }

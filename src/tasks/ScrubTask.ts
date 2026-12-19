@@ -28,6 +28,8 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   protected tool: ToolView | null = null;
   /** utírání na víc tahů (`passes`), bez něj je místo čisté hned */
   private stroke!: WipeStroke;
+  /** špína ještě není vidět (`appearAfter`) */
+  private hidden = false;
 
   /** Prach se utírá (obláček prachu), jídlo myje (bublinky). */
   private get dusty(): boolean {
@@ -54,6 +56,8 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     this.brush.setScale((this.radius * 2) / this.brush.width);
     this.stroke = new WipeStroke(this.radius, this.radius, this.def.passes);
     this.sponge = this.scene.add.image(0, 0, 'sponge').setDepth(90).setVisible(false);
+
+    if (this.def.appearAfter) this.hideUntil(this.def.appearAfter);
 
     if (this.def.tool) {
       this.createTool();
@@ -100,6 +104,35 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     }
   }
 
+  /**
+   * Špína je neviditelná, dokud není hotový úkol `id`; objeví se, až doběhne jeho závěrečná
+   * animace (víko truhly sklapne a teprve pak je na něm vidět prach).
+   */
+  private hideUntil(id: string): void {
+    const { scene } = this;
+    this.hidden = true;
+    this.dirt.setAlpha(0);
+    const onDone = (doneId: string, quiet: boolean) => {
+      if (doneId !== id) return;
+      scene.events.off('task-done', onDone);
+      if (this.done) return;
+      if (quiet) {
+        this.hidden = false;
+        this.dirt.setAlpha(1);
+        return;
+      }
+      const wait = this.blockers.find((b) => b.def.id === id)?.finishMs ?? 0;
+      scene.time.delayedCall(wait, () => {
+        this.hidden = false;
+        if (this.done) return;
+        dustPuff(scene, this.def.object.x, this.def.object.y, 6, 70);
+        scene.tweens.add({ targets: this.dirt, alpha: 1, duration: 600, ease: 'Sine.easeOut' });
+      });
+    };
+    scene.events.on('task-done', onDone);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('task-done', onDone));
+  }
+
   /** Houbička u dřezu: sebrat, drhnout, pustit (vrátí se). Ťuknutí na pánev bez ní houbičku ukáže. */
   private createTool(): void {
     const tool = new ToolView(this.scene, this.def.tool!, {
@@ -110,7 +143,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     // prstem na pánev: nic se neumyje, houbička poskočí ("vezmi mě")
     this.dirt.setInteractive();
     this.dirt.on('pointerdown', () => {
-      if (this.done || tool.inHand) return;
+      if (this.done || this.hidden || tool.inHand) return;
       this.events.onActivity();
       // ještě to nejde (štětka čeká na gel): poskočí to, co je na řadě dřív
       if (this.blocked) {
@@ -131,7 +164,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   protected scrubAt(x: number, y: number): void {
     if (this.done) return;
     this.events.onActivity();
-    if (this.blocked) {
+    if (this.blocked || this.hidden) {
       this.refuse(x, y);
       return;
     }
@@ -180,6 +213,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     // nástroj s `stow` (prachovka) se uklidí na své místo (do skříňky)
     const toolMs = this.tool?.finish() ?? 0;
     if (this.tool?.def.stow) this.finishMs = Math.max(this.finishMs, toolMs);
+    this.scene.tweens.killTweensOf(this.dirt);
     this.scene.tweens.add({ targets: this.dirt, alpha: 0, duration: 500 });
     // umytý předmět se usměje / zaleskne (textura `<jméno>_clean`)
     const clean = `${this.def.object.sprite}_clean`;
@@ -216,6 +250,6 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     const { x, y, w, h } = this.def.object;
     const tool = this.def.tool ? { x: this.def.tool.x, y: this.def.tool.y } : null;
     const toolStowed = this.tool?.stowed ?? false;
-    return { toolStowed, type: 'scrub', done: this.done, blocked: this.blocked, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool };
+    return { toolStowed, type: 'scrub', done: this.done, blocked: this.blocked, hidden: this.hidden, ratio: this.grid.ratio(), x, y, w, h, threshold: this.def.threshold, tool };
   }
 }

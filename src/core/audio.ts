@@ -230,6 +230,11 @@ export const sfx = {
   munch: () => {
     for (let i = 0; i < 3; i++) noise(i * 0.11, 0.06, 2000, 0.1);
   },
+  /** staré dřevo zavrže (houpací křeslo) */
+  creak: () => {
+    sweep(210, 150, 0, 0.22, 'sawtooth', 0.025);
+    sweep(320, 240, 0.02, 0.16, 'triangle', 0.03);
+  },
   /** poskočení: "hop" */
   boing: () => {
     sweep(260, 620, 0, 0.12, 'sine', 0.12);

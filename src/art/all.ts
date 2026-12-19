@@ -8,6 +8,7 @@ import { LAUNDRY_ART } from './laundry';
 import { GARAGE_ART } from './garage';
 import { GARDEN_ART } from './garden';
 import { TITLE_ART } from './title';
+import { ATTIC_ART } from './attic';
 import { FINALE_ART } from './finale';
 import type { ArtDef } from './types';
 
@@ -26,5 +27,6 @@ export const ART: Record<string, ArtDef> = {
   ...GARAGE_ART,
   ...GARDEN_ART,
   ...TITLE_ART,
+  ...ATTIC_ART,
   ...FINALE_ART,
 };

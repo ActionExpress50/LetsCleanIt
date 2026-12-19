@@ -14,6 +14,7 @@ import { Cactus, Curtains, FloorLamp, LivingPicture, LivingTv } from './LivingRo
 import { addBrushHolder, BathCactus, BathWindow, Shampoos, SinkTap } from './BathroomLife';
 import { addHamper, CeilingLamp, LaundryWindow, ShelfBalls, SpillBottle } from './LaundryLife';
 import { addBroomHook, BikeBell, CarHorn, GarageDoor, MouseBox } from './GarageLife';
+import { AtticBed, AtticWindow, MusicBox, Rocker } from './AtticLife';
 import { addBunting, KidsWindow, PotFlowers, ShelfRocket, TablePaper, WardrobeStars } from './KidsRoomLife';
 
 /**
@@ -177,4 +178,20 @@ export const LIVE_DECOR: Record<string, (scene: Phaser.Scene, d: Placed) => void
   },
   /** čárkovaný obrys hrábí u jabloně (`GARDEN.rake`) */
   rake_place: (scene) => addRakePlace(scene),
+  /** kulaté okénko ve vikýři: venku obloha, na ťuknutí přiletí ptáček (poloha je dána kresbou) */
+  a_window: (scene) => {
+    scene.data.set('atticWindow', new AtticWindow(scene));
+  },
+  /** stará postel v podkroví: zapéruje; x, y = střed obrázku */
+  a_bed: (scene, d) => {
+    scene.data.set('bed', new AtticBed(scene, d));
+  },
+  /** houpací křeslo: rozhoupe se (až z něj je pryč prostěradlo); x, y = střed obrázku */
+  a_armchair: (scene, d) => {
+    scene.data.set('rocker', new Rocker(scene, d));
+  },
+  /** hrací skříňka na stole: zahraje a tanečnice se točí; x, y = střed spodku krabičky */
+  a_musicbox: (scene, d) => {
+    scene.data.set('musicbox', new MusicBox(scene, d));
+  },
 };
