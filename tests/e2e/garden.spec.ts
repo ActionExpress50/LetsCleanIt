@@ -206,6 +206,8 @@ test('listí se hrne na hromádku, hrábě se opřou zpátky o strom a z hromád
     await scrubWith(page, leaves.tool, { x: leaves.x, y: leaves.y }, leaves.w * 0.88, leaves.h * 0.75, 22);
   }
   await expect.poll(async () => (await roomInfo(page)).tasks.leaves.pile.scale).toBe(1);
+  // hrábě se po hrabání samy uklidí ke stromu (vyklouznou z ruky) a úkol na ně počká
+  await expect.poll(async () => (await roomInfo(page)).tasks.leaves.toolStowed).toBe(true);
   // hrábě zase stojí opřené o strom
   await expect
     .poll(() =>
@@ -253,5 +255,46 @@ test('na zahradě ožije slunce, motýlek v zalitých kytkách a králíček pos
   await tap(page, { x: 480, y: 370 });
   await expect.poll(() => life('pony', 'ran')).toBe(1);
   await expect.poll(() => life('pony', 'busy'), { timeout: 10_000 }).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('když se hrabe naposled, oslava (známka) počká, až hrábě stojí u stromu', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(GARDEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.evaluate(() => {
+    const scene = window.__pomocnicek!.game.scene.getScene('Room') as any;
+    for (const t of scene.tasks) if (t.def.id !== 'leaves') t.forceComplete();
+  });
+  const leaves = (await roomInfo(page)).tasks.leaves;
+  const box = (await page.locator('canvas').boundingBox())!;
+  const k = box.width / 1280;
+  const P = (x: number, y: number) => ({ x: box.x + x * k, y: box.y + y * k });
+  // hrabe a hrábě drží v ruce, dokud oslava nezačne (dítě je nepustí)
+  const a = P(leaves.tool.x, leaves.tool.y);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  for (let i = 0; i < 6 && !(await roomInfo(page)).tasks.leaves.done; i++) {
+    for (let y = leaves.y - leaves.h * 0.38; y <= leaves.y + leaves.h * 0.38; y += 22) {
+      const l = P(leaves.x - leaves.w * 0.44, y);
+      const r = P(leaves.x + leaves.w * 0.44, y);
+      await page.mouse.move(l.x, l.y, { steps: 4 });
+      await page.mouse.move(r.x, r.y, { steps: 14 });
+    }
+  }
+  const atCelebration = await page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const scene = window.__pomocnicek!.game.scene.getScene('Room') as any;
+        const check = () => {
+          const info = scene.debugInfo();
+          if (info.celebrated) resolve(info.tasks.leaves.toolStowed);
+          else setTimeout(check, 30);
+        };
+        check();
+      }),
+  );
+  await page.mouse.up();
+  expect(atCelebration).toBe(true);
   expect(errors).toEqual([]);
 });

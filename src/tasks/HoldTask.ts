@@ -602,7 +602,9 @@ export class HoldTask extends Task<HoldTaskDef> {
       this.animatePart(false);
       this.control?.disableInteractive();
     }
-    this.tool?.finish();
+    // nástroj s `stow` (konev) se sám vrátí na místo a oslava místnosti na něj počká
+    const toolMs = this.tool?.finish() ?? 0;
+    if (this.def.tool?.stow) this.finishMs = Math.max(this.finishMs, toolMs);
     if (quiet) this.tool?.img.setAngle(0);
     this.clip?.disableInteractive();
     this.jet?.setVisible(false);
