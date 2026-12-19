@@ -9,7 +9,7 @@
     { "sprite": "a_window", "x": 640, "y": 382 },
     { "sprite": "a_bed", "x": 175, "y": 606 },
     { "sprite": "a_armchair", "x": 1160, "y": 590 },
-    { "sprite": "a_musicbox", "x": 975, "y": 440 }
+    { "sprite": "a_musicbox", "x": 962, "y": 452 }
   ],
   "tasks": [
     {
@@ -45,7 +45,7 @@
         { "id": "web_left",  "sprite": "a_web_left",  "x": 160,  "y": 320, "w": 170, "h": 140, "fill": "clear" },
         { "id": "web_gable", "sprite": "a_web_gable", "x": 800,  "y": 268, "w": 140, "h": 120, "fill": "clear" },
         { "id": "web_right", "sprite": "a_web_right", "x": 1120, "y": 320, "w": 170, "h": 140, "fill": "clear" },
-        { "id": "web_table", "sprite": "a_web_table", "x": 880,  "y": 524, "w": 150, "h": 80,  "fill": "clear" }
+        { "id": "web_table", "sprite": "a_web_table", "x": 888,  "y": 524, "w": 150, "h": 80,  "fill": "clear" }
       ],
       "tool": { "sprite": "a_duster", "x": 334, "y": 326, "origin": [0.5, 0.16], "angle": -6, "depth": 3.5, "sweep": true, "grip": [0.5, 0.84] }
     },
@@ -63,7 +63,7 @@
         { "id": "scarf", "sprite": "a_scarf", "x": 232,  "y": 614, "target": "basket", "angle": -3 },
         { "id": "teddy", "sprite": "a_teddy", "x": 540,  "y": 690, "target": "chest", "scale": 0.9 },
         { "id": "horse", "sprite": "a_horse", "x": 770,  "y": 704, "target": "chest", "scale": 0.9 },
-        { "id": "hat",   "sprite": "a_hat",   "x": 892,  "y": 420, "target": "chest", "scale": 0.85 }
+        { "id": "hat",   "sprite": "a_hat",   "x": 878,  "y": 428, "target": "chest", "scale": 0.85 }
       ]
     },
     {
@@ -73,15 +73,15 @@
       "after": ["stuff"],
       "voice": { "text": "Na starém stole je spousta prachu. Vezmi hadřík a utři ho do čista!" },
       "object": {
-        "sprite": "a_table", "x": 880, "y": 474, "w": 270, "h": 150,
-        "area": { "cx": 0.38, "cy": 0.27, "rx": 0.32, "ry": 0.13 }
+        "sprite": "a_table", "x": 875, "y": 475, "w": 300, "h": 150,
+        "area": { "cx": 0.377, "cy": 0.29, "rx": 0.22, "ry": 0.06 }
       },
       "dirt": "dust",
-      "dirtFlat": 0.5,
-      "tool": { "sprite": "a_cloth", "x": 706, "y": 462 },
+      "dirtFlat": 0.35,
+      "tool": { "sprite": "a_cloth", "x": 690, "y": 462 },
       "threshold": 0.9,
       "brushRadius": 28,
-      "dirtSpots": 10,
+      "dirtSpots": 14,
       "passes": 2
     },
     {

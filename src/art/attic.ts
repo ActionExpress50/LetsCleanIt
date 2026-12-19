@@ -52,7 +52,7 @@ export const ATTIC = {
   /** koš na prádlo vpředu vlevo */
   basket: { x: 140, y: 728, w: 140, h: 130 },
   /** starý stůl vzadu vpravo přisunutý ke zdi (zadní hrana u štítové zdi); prach je na desce (`top` = horní hrana desky v textuře) */
-  table: { x: 880, y: 474, w: 270, h: 150, top: 18, front: 64 },
+  table: { x: 875, y: 475, w: 300, h: 150, left: 760, right: 1016, top: 455, foot: 539 },
   /** starý koberec na podlaze */
   rug: { x: 640, y: 700, w: 540, h: 130 },
   /** pavučiny v koutech (střed obrázku) */
@@ -60,17 +60,17 @@ export const ATTIC = {
     left: { x: 160, y: 320, w: 170, h: 140 },
     right: { x: 1120, y: 320, w: 170, h: 140 },
     gable: { x: 800, y: 268, w: 140, h: 120 },
-    table: { x: 880, y: 524, w: 150, h: 80 },
+    table: { x: 888, y: 524, w: 150, h: 80 },
   },
   /** hrací skříňka na konci stolu (střed spodku krabičky) */
-  musicBox: { x: 975, y: 440 },
+  musicBox: { x: 962, y: 452 },
   /** prachovka na tyči opřená v koutě za truhlou (bod = peříčka) */
   duster: { x: 334, y: 326 },
   /** smeták: leží na zemi, po zametení se opře do kouta vpravo (spodek štětin) */
   broom: { x: 985, y: 752 },
   broomPlace: { x: 1012, y: 612 },
   /** hadřík na parapetu vikýře */
-  cloth: { x: 706, y: 462 },
+  cloth: { x: 690, y: 462 },
 } as const;
 
 /** Kde má víko truhly pant (px pod horním okrajem textury přední stěny). */
@@ -1125,49 +1125,82 @@ function basketIcon(ctx: Ctx): void {
 
 const TB = ATTIC.table;
 
-/** Starý stůl: deska vidět trochu shora, zásuvka, soustružené nohy. 250×150. */
+/**
+ * Starý stůl ve stejné perspektivě jako místnost (úběžník VP): přední hrana je vodorovná,
+ * boky míří do úběžníku, takže pravý bok běží souběžně s pravou stěnou a zadní hrana leží
+ * u štítové zdi. Kreslí se v souřadnicích místnosti (`left`/`right` = přední rohy desky,
+ * `top` = přední hrana desky, `foot` = kde stojí přední nohy). Je vidět i levý bok a zadní nohy.
+ */
 function table(ctx: Ctx, clean: boolean): void {
-  const { w, h, top, front } = TB;
-  softShadow(ctx, w / 2, h - 6, w / 2 - 10, 8, 0.3);
-  // nohy
-  for (const x of [26, w - 26]) {
-    poly(ctx, [[x - 9, front + 18], [x + 9, front + 18], [x + 6, h - 10], [x - 6, h - 10]], 4);
-    paint(ctx, hshade(ctx, DARK_WOOD, x - 9, x + 9, 0.25), { line: 4 });
-    ellipse(ctx, x, front + 46, 10, 6);
+  const { x, y, w, h, left: FL, right: FR, top: FT, foot: FF } = TB;
+  ctx.save();
+  ctx.translate(-(x - w / 2), -(y - h / 2));
+  // jak se věci zmenší u zdi (zadní nohy stojí na čáře zdi)
+  const k = (ATTIC.back.floor - VP.y) / (FF - VP.y);
+  const back = (px: number, py: number): [number, number] => [VP.x + (px - VP.x) * k, VP.y + (py - VP.y) * k];
+  const LEG = 19;
+  const APRON = 26;
+  const EDGE = 11;
+  softShadow(ctx, (FL + FR) / 2 - 6, FF - 4, (FR - FL) / 2, 7, 0.28);
+  // zadní nohy (za stolem, tmavší a menší)
+  for (const lx of [FL + LEG, FR - LEG]) {
+    const [bx, by] = back(lx, FT + EDGE + APRON);
+    const bw = 7 * k;
+    poly(ctx, [[bx - bw, by], [bx + bw, by], [bx + bw * 0.7, ATTIC.back.floor], [bx - bw * 0.7, ATTIC.back.floor]], 3);
+    paint(ctx, darken(DARK_WOOD, 0.22), { line: 3.5 });
+  }
+  // levý bok lubu (vidíme ho, stůl je vpravo od úběžníku)
+  const [blx, bly] = back(FL + 8, FT + EDGE);
+  const [, blyb] = back(FL + 8, FT + EDGE + APRON);
+  poly(ctx, [[FL + 8, FT + EDGE], [blx, bly], [blx, blyb], [FL + 8, FT + EDGE + APRON]], 2);
+  paint(ctx, darken(DARK_WOOD, 0.14), { line: 4 });
+  // přední lub se zásuvkou
+  rrect(ctx, FL + 8, FT + EDGE - 2, FR - FL - 16, APRON + 2, 5);
+  paint(ctx, vshade(ctx, DARK_WOOD, FT + EDGE, FT + EDGE + APRON, 0.15), { line: 4.5 });
+  const mid = (FL + FR) / 2;
+  rrect(ctx, mid - 40, FT + EDGE + 4, 80, 16, 4);
+  paint(ctx, darken(DARK_WOOD, 0.08), { line: 3 });
+  circle(ctx, mid, FT + EDGE + 12, 3.5);
+  paint(ctx, YELLOW, { line: 2 });
+  // přední nohy
+  for (const lx of [FL + LEG, FR - LEG]) {
+    poly(ctx, [[lx - 9, FT + EDGE + APRON - 4], [lx + 9, FT + EDGE + APRON - 4], [lx + 6, FF], [lx - 6, FF]], 4);
+    paint(ctx, hshade(ctx, DARK_WOOD, lx - 9, lx + 9, 0.25), { line: 4 });
+    ellipse(ctx, lx, FT + EDGE + APRON + 24, 10, 6);
     paint(ctx, darken(DARK_WOOD, 0.1), { line: 3 });
   }
-  // lub se zásuvkou
-  rrect(ctx, 14, front - 2, w - 28, 26, 6);
-  paint(ctx, vshade(ctx, DARK_WOOD, front, front + 24, 0.15), { line: 4.5 });
-  rrect(ctx, w / 2 - 40, front + 3, 80, 16, 4);
-  paint(ctx, darken(DARK_WOOD, 0.08), { line: 3 });
-  circle(ctx, w / 2, front + 11, 3.5);
-  paint(ctx, YELLOW, { line: 2 });
-  // deska (vrch)
-  poly(ctx, [[22, top], [w - 22, top], [w - 7, front - 8], [7, front - 8]], 6);
-  paint(ctx, vshade(ctx, WOOD, top, front - 8, 0.15), { line: 4.5 });
+  // deska: vrch (lichoběžník do úběžníku), levá hrana a přední hrana
+  const [bLx, bLy] = back(FL, FT);
+  const [bRx] = back(FR, FT);
+  poly(ctx, [[bLx, bLy], [bRx, bLy], [FR, FT], [FL, FT]], 4);
+  paint(ctx, vshade(ctx, WOOD, bLy, FT, 0.15), { line: 4.5 });
   ctx.strokeStyle = 'rgba(120,70,30,0.22)';
   ctx.lineWidth = 2.5;
   for (const t of [0.33, 0.66]) {
+    const fx = FL + t * (FR - FL);
+    const [bx2, by2] = back(fx, FT);
     ctx.beginPath();
-    ctx.moveTo(22 + t * (w - 44), top + 2);
-    ctx.lineTo(7 + t * (w - 14), front - 10);
+    ctx.moveTo(bx2, by2 + 2);
+    ctx.lineTo(fx, FT - 2);
     ctx.stroke();
   }
-  // hrana desky
-  rrect(ctx, 5, front - 10, w - 10, 12, 5);
-  paint(ctx, vshade(ctx, darken(WOOD, 0.1), front - 10, front + 2, 0.2), { line: 4.5 });
+  poly(ctx, [[FL, FT], [bLx, bLy], [bLx, bLy + EDGE * k], [FL, FT + EDGE]], 2);
+  paint(ctx, darken(WOOD, 0.22), { line: 4 });
+  rrect(ctx, FL - 2, FT - 1, FR - FL + 4, EDGE + 1, 4);
+  paint(ctx, vshade(ctx, darken(WOOD, 0.1), FT, FT + EDGE, 0.2), { line: 4.5 });
   if (clean) {
-    shine(ctx, 40, top + 10, 90, 5, 0.55);
-    shine(ctx, 150, top + 26, 50, 4, 0.45);
+    shine(ctx, FL + 30, FT - 16, 90, 4, 0.55);
+    shine(ctx, FL + 140, FT - 9, 50, 3, 0.45);
   }
+  ctx.restore();
 }
 
 function tableIcon(ctx: Ctx): void {
   ctx.save();
-  ctx.translate(55, 58);
-  ctx.scale(0.4, 0.4);
-  ctx.translate(-TB.w / 2, -TB.h / 2);
+  // stůl (v textuře je kreslený mimo střed, s místem pro perspektivu vlevo)
+  ctx.translate(55, 62);
+  ctx.scale(0.36, 0.36);
+  ctx.translate(-153, -88);
   table(ctx, true);
   ctx.restore();
   // hadřík
