@@ -81,14 +81,13 @@ function windowLight(ctx: Ctx): void {
  * Malinko větší, než by byla vedle dveří doopravdy.
  */
 export const CAT_K = 0.36;
-const CAT_W = 116;
-const CAT_H = 136;
+export const CAT_W = 116;
+export const CAT_H = 136;
 const BLACK_CAT = '#3a3540';
 const CAT_SHADE = '#5a5363';
 const CAT_LINE = '#1f1b24';
 
-function sittingCat(ctx: Ctx, blink: boolean): void {
-  const K = CAT_K;
+export function sittingCat(ctx: Ctx, blink: boolean, K = CAT_K): void {
   ctx.scale(K, K);
   /** Tloušťka čáry v pixelech na obrazovce → v jednotkách kresby. */
   const L = (px: number) => px / K;

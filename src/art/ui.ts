@@ -368,6 +368,23 @@ export const UI: Record<string, ArtDef> = {
     paint(ctx, '#8fd3ff', { line: 2.5 });
   } },
 
+  /** "Hotovo": zelená fajfka – zavře velkou oslavu. */
+  finale_ok: { w: 104, h: 104, draw: (ctx) => {
+    roundButton(ctx, 52, 48, 43, '#fff8e6', 6);
+    const tick = () => {
+      ctx.beginPath();
+      ctx.moveTo(32, 50);
+      ctx.lineTo(46, 63);
+      ctx.lineTo(72, 33);
+    };
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    tick();
+    outline(ctx, 17);
+    tick();
+    outline(ctx, 9, GREEN);
+  } },
+
   lock: { w: 72, h: 84, draw: (ctx) => {
     ctx.beginPath();
     ctx.arc(36, 34, 18, Math.PI, 0);
