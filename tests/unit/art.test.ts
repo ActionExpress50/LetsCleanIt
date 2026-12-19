@@ -10,6 +10,7 @@ import { BATHROOM, MUG_RIM, SHAMPOO_BASE, TOILET_BOWL, TOWEL_HANG } from '../../
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
 import { BROOM_SIZE, GARAGE, TOOL_SIZE } from '../../src/art/garage';
+import { ATTIC, CHEST_HINGE, CHEST_LID_HINGE, DUSTER, SMETAK, SPIDER_HANG, SPIDER_SEATS } from '../../src/art/attic';
 import { BASKET_RIM, FLOWER, FLOWER_STEPS, GARDEN, RABBIT_PAD, WET_SOIL } from '../../src/art/garden';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
@@ -578,6 +579,102 @@ describe('grafika', () => {
     expect(['count_dot', 'count_dot_full', 'bird', 'trophy', 'rainbow'].filter((k) => !ART[k])).toEqual([]);
     const house = room.decor.find((d) => d.sprite === 'birdhouse')!;
     expect([house.x, house.y]).toEqual([G.pole.x, G.pole.y]);
+  });
+
+  it('podkroví v datech sedí s kresbou (okénko, pavučiny, truhla, koš, stůl, koberec, smeták)', () => {
+    const room = ROOMS.attic;
+    const byId = (id: string) => room.tasks.find((t) => t.id === id)!;
+    const spiders = byId('spiders');
+    const webs = byId('webs');
+    const stuff = byId('stuff');
+    const table = byId('table');
+    const rug = byId('rug');
+    const chestTop = byId('chest');
+    if (!isDragTask(spiders) || webs.type !== 'hold' || !isDragTask(stuff) || table.type !== 'scrub' || rug.type !== 'cover' || chestTop.type !== 'scrub') {
+      throw new Error('špatné typy úkolů');
+    }
+    const A = ATTIC;
+    const at = (o: { x: number; y: number; w: number; h: number }) => [o.x, o.y, o.w, o.h];
+    // pavoučci se nosí k okénku a sednou si na rám uvnitř kruhu
+    const win = spiders.targets[0];
+    expect(Math.hypot(win.x - A.window.x, win.y - A.window.y)).toBeLessThan(5);
+    expect(win.slots!.map((s) => [s.x, s.y])).toEqual(SPIDER_SEATS.map((p) => [...p]));
+    for (const s of win.slots!) expect(Math.hypot(s.x - A.window.x, s.y - A.window.y)).toBeLessThan(A.window.r);
+    // pavouček visí na vlákně z pavučiny (horní konec vlákna je v pavučině)
+    const webOf: Record<string, keyof typeof A.webs> = { spider_left: 'left', spider_gable: 'gable', spider_right: 'right' };
+    for (const i of spiders.items) {
+      const w = A.webs[webOf[i.id]];
+      const top = i.y - SPIDER_HANG.h / 2;
+      expect(Math.abs(i.x - w.x)).toBeLessThan(w.w / 2);
+      expect(top).toBeGreaterThan(w.y - w.h / 2);
+      expect(top).toBeLessThan(w.y + w.h / 2);
+    }
+    // pavučiny jsou tam, kde je kresba, a mají rozměr textury
+    for (const s of webs.spots) {
+      const w = A.webs[s.id.replace('web_', '') as keyof typeof A.webs];
+      expect(at(s)).toEqual(at(w));
+      expect([ART[s.sprite].w, ART[s.sprite].h]).toEqual([w.w, w.h]);
+    }
+    expect(webs.rub).toBe(true);
+    expect([webs.tool!.x, webs.tool!.y]).toEqual([A.duster.x, A.duster.y]);
+    expect(webs.tool!.origin).toEqual(DUSTER.origin);
+    // prachovka se drží za rukojeť (pod peřím, na tyči), máchá se kolem ruky
+    expect(webs.tool!.grip![1]).toBeGreaterThan(DUSTER.origin[1] + 0.5);
+    // truhla a koš (box: věci zapadnou dovnitř), truhla se zavře víkem
+    expect(at(stuff.targets.find((t) => t.id === 'chest')!)).toEqual(at(A.chest));
+    expect(at(stuff.targets.find((t) => t.id === 'basket')!)).toEqual(at(A.basket));
+    for (const k of ['a_chest', 'a_chest_inside', 'a_chest_lid']) expect([ART[k].w, ART[k].h]).toEqual([A.chest.w, A.chest.h]);
+    expect(ART.a_chest_lidopen.w).toBe(A.chest.w);
+    expect(CHEST_HINGE).toBeLessThan(A.chest.h * BOX_RIM);
+    expect(CHEST_LID_HINGE).toBeLessThan(A.chest.h * BOX_RIM);
+    // prach na zavřeném víku: plocha přes víko (nad hranou přední stěny), smetáček leží na zemi
+    const chestTopEdge = A.chest.y - A.chest.h / 2;
+    expect(at(chestTop.object)).toEqual(at(A.chestTop));
+    const dust = chestTop.object.area!;
+    const dustY = (k: number) => A.chestTop.y - A.chestTop.h / 2 + A.chestTop.h * (dust.cy + k * dust.ry);
+    expect(dustY(-1)).toBeGreaterThanOrEqual(chestTopEdge);
+    expect(dustY(1)).toBeLessThanOrEqual(chestTopEdge + A.chest.h * BOX_RIM + 10);
+    expect(Math.abs(A.chestTop.x - A.chest.x)).toBeLessThan(2);
+    expect(A.chestTop.w).toBeLessThan(A.chest.w);
+    expect([ART.a_chest_top.w, ART.a_chest_top.h]).toEqual([A.chestTop.w, A.chestTop.h]);
+    expect([chestTop.tool!.x, chestTop.tool!.y]).toEqual([A.brush.x, A.brush.y]);
+    // šála leží na dece postele (ne ve vzduchu nad ní)
+    const scarf = stuff.items.find((i) => i.id === 'scarf')!;
+    const bedTop = A.bed.y - A.bed.h / 2;
+    expect(scarf.y).toBeGreaterThan(bedTop + A.bed.h - 120);
+    expect(scarf.y).toBeLessThan(bedTop + A.bed.h - 60);
+    // prostěradlo leží přes křeslo
+    const sheet = stuff.items.find((i) => i.id === 'sheet')!;
+    expect(Math.abs(sheet.x - A.chair.x)).toBeLessThan(10);
+    expect(ART.a_sheet.w).toBeGreaterThan(A.chair.w);
+    expect(ART.a_sheet.h).toBeGreaterThan(A.chair.h);
+    expect([sheet.placedSprite, sheet.carrySprite]).toEqual(['a_sheet_bundle', 'a_sheet_bundle']);
+    // klobouk leží na stole (na prachu, proto se stůl utírá až po úklidu věcí)
+    const hat = stuff.items.find((i) => i.id === 'hat')!;
+    expect(Math.abs(hat.x - A.table.x)).toBeLessThan(A.table.w / 2);
+    expect(table.after).toEqual(['stuff']);
+    // stůl a hadřík na parapetu
+    expect(at(table.object)).toEqual(at(A.table));
+    expect([table.tool!.x, table.tool!.y]).toEqual([A.cloth.x, A.cloth.y]);
+    // hrací skříňka na stole stojí mimo prach (nic se nečistí pod věcmi, které tam stojí)
+    const box = room.decor.find((d) => d.sprite === 'a_musicbox')!;
+    expect([box.x, box.y]).toEqual([A.musicBox.x, A.musicBox.y]);
+    const area = table.object.area!;
+    const dustRight = A.table.x - A.table.w / 2 + A.table.w * (area.cx + area.rx * 0.75) + 28;
+    expect(dustRight).toBeLessThan(box.x - 30);
+    // koberec a smeták; smeták se po zametení opře do kouta s čárkovaným obrysem
+    expect(at(rug.object)).toEqual(at(A.rug));
+    expect([rug.tool.x, rug.tool.y]).toEqual([A.broom.x, A.broom.y]);
+    expect([rug.tool.stow!.x, rug.tool.stow!.y]).toEqual([A.broomPlace.x, A.broomPlace.y]);
+    expect(rug.tool.origin).toEqual([0.5, SMETAK.originY]);
+    expect([ART.a_smetak.w, ART.a_smetak.h]).toEqual([SMETAK.w, SMETAK.h]);
+    expect(rug.after).toEqual(['webs', 'stuff']);
+    // okénko, postel a křeslo jsou živé dekorace
+    const deco = (k: string) => room.decor.find((d) => d.sprite === k)!;
+    expect([deco('a_window').x, deco('a_window').y]).toEqual([A.window.x, A.window.y]);
+    expect([deco('a_bed').x, deco('a_bed').y]).toEqual([A.bed.x, A.bed.y]);
+    expect([deco('a_armchair').x, deco('a_armchair').y]).toEqual([A.chair.x, A.chair.y]);
+    expect(['a_web_out', 'a_spider', 'a_musicbox_lid', 'a_dancer', 'attic_card', 'attic_card_open', 'music_note', 'a_bird_sit', 'bird_fly_up', 'a_brush', 'brush_icon'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('cover: vrstva špíny má rozměr objektu', () => {

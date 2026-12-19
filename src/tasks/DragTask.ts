@@ -153,6 +153,8 @@ export class DragTask extends Task<DragTaskDef> {
         const clean = `${s.def.sprite}_clean`;
         img.setTexture(this.scene.textures.exists(clean) ? clean : s.def.sprite);
       }
+      // prostěradlo se v ruce zmuchlá (po vrácení se zase rozprostře, viz returnHome)
+      if (this.phase === 0 && s.def.carrySprite) img.setTexture(s.def.carrySprite);
       const base = (img.getData('scale') as number) ?? s.scale;
       img.setDepth(100).setScale(base * 1.15).setAngle(0);
       sfx.pick();

@@ -49,8 +49,10 @@ export class MapScene extends Phaser.Scene {
     this.add.image(20, 20, 'house').setOrigin(0, 0);
     fadeIn(this);
 
-    const indoor = HOUSE.rooms.filter((r) => r.id !== 'garden');
+    // podkroví sedí ve střeše, zahrada vedle domu, ostatní místnosti jsou okna v mřížce
+    const indoor = HOUSE.rooms.filter((r) => r.id !== 'garden' && r.id !== 'attic');
     const garden = HOUSE.rooms.find((r) => r.id === 'garden');
+    const attic = HOUSE.rooms.find((r) => r.id === 'attic');
     indoor.forEach((room, i) => {
       const col = i % 3;
       const row = Math.floor(i / 3);
@@ -58,7 +60,7 @@ export class MapScene extends Phaser.Scene {
       this.roomCard(room, 210 + col * (CARD_W + 30), 306 + row * (CARD_H + 22));
     });
     if (garden) this.roomCard(garden, 1110, 450, true);
-    this.atticCard();
+    if (attic) this.atticCard(attic);
 
     this.stickerAlbum();
 
@@ -144,7 +146,7 @@ export class MapScene extends Phaser.Scene {
       this.time.delayedCall(180, () => this.scene.start('Room', { roomId: room.id }));
     });
 
-    if (stamp && room.id === this.stampRoom) this.stampLanding(card, stamp, room.id);
+    if (stamp && room.id === this.stampRoom) this.stampLanding(card, stamp, room.id, STAMP_SCALE);
 
     // Odemčenou, ještě nehranou místnost lehce rozhoupeme – "pojď sem".
     if (unlocked && hasContent && !completed) {
@@ -153,11 +155,11 @@ export class MapScene extends Phaser.Scene {
   }
 
   /** Právě uklizená místnost: známka přiletí zvětšená a plácne na kartu. */
-  private stampLanding(card: Phaser.GameObjects.Container, stamp: Phaser.GameObjects.Image, roomId: string): void {
-    stamp.setScale(STAMP_SCALE * 2.6).setAlpha(0).setAngle(-14);
+  private stampLanding(card: Phaser.GameObjects.Container, stamp: Phaser.GameObjects.Image, roomId: string, scale: number): void {
+    stamp.setScale(scale * 2.6).setAlpha(0).setAngle(-14);
     this.tweens.add({
       targets: stamp,
-      scale: STAMP_SCALE,
+      scale,
       alpha: 1,
       angle: 10,
       delay: 450,
@@ -173,35 +175,57 @@ export class MapScene extends Phaser.Scene {
   }
 
   /**
-   * Podkroví: zatím jen „připravujeme“ (místnost přijde až nakonec, issue #32). Karta sedí
-   * ve střeše místo kulatého okénka; ťuknutí s ní zatřese a řekne, že se tu ještě staví.
+   * Podkroví: karta ve tvaru štítu sedí ve střeše místo kulatého okénka. Odemkne se po zahradě
+   * (poslední místnost), jinak funguje jako ostatní karty: zámek, známka, ťuknutím dovnitř.
    */
-  private atticCard(): void {
-    const bg = this.add.image(0, 0, 'attic_card');
-    const emoji = emojiText(this, 0, -6, '📦', 44).setAlpha(0.35);
-    const label = this.add
-      .text(0, 43, 'Podkroví', { fontFamily: 'system-ui, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#5b3a29' })
-      .setOrigin(0.5)
-      .setAlpha(0.6);
-    const lock = this.add.image(84, 4, 'lock').setScale(0.62);
-    const sign = emojiText(this, -84, 6, '🚧', 30);
+  private atticCard(room: HouseRoom): void {
+    const unlocked = state.isUnlocked(room.id);
+    const completed = state.isCompleted(room.id);
+    const hasContent = Boolean(ROOMS[room.id]);
+    const bg = this.add.image(0, 0, unlocked ? 'attic_card_open' : 'attic_card');
+    const parts: Phaser.GameObjects.GameObject[] = [bg];
+    if (completed) {
+      // zlatý okraj jako u ostatních uklizených místností
+      const pts = [[12, 136], [12, 72], [120, 12], [228, 72], [228, 136]].map(([x, y]) => new Phaser.Math.Vector2(x - 120, y - 75));
+      parts.push(this.add.graphics().lineStyle(6, 0xe0a800).strokePoints(pts, true, true));
+    }
+    parts.push(emojiText(this, 0, -6, room.emoji, 44).setAlpha(unlocked ? 1 : 0.35));
+    parts.push(
+      this.add
+        .text(0, 43, room.name, { fontFamily: 'system-ui, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#5b3a29' })
+        .setOrigin(0.5)
+        .setAlpha(unlocked ? 1 : 0.6),
+    );
+    if (!unlocked) parts.push(this.add.image(84, 4, 'lock').setScale(0.62));
+    const ATTIC_STAMP = 0.56;
+    let stamp: Phaser.GameObjects.Image | null = null;
+    if (completed) {
+      stamp = this.add.image(80, 6, 'stamp').setScale(ATTIC_STAMP).setAngle(10).setName('stamp');
+      parts.push(stamp);
+    }
     // velikost a výška: nahoře i dole stejně daleko od okraje střechy
-    const card = this.add.container(490, 108, [bg, emoji, label, lock, sign]).setSize(220, 130).setScale(1.08).setName('attic');
+    const card = this.add.container(490, 108, parts).setSize(220, 130).setScale(1.08).setName(`room-${room.id}`);
     card.setInteractive({ useHandCursor: true });
     card.on('pointerdown', () => {
       unlockAudio();
-      sfx.locked();
-      this.tweens.add({ targets: card, angle: { from: -4, to: 4 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => card.setAngle(0) });
-      speak(PHRASES.underConstruction);
+      if (!unlocked || !hasContent) {
+        sfx.locked();
+        this.tweens.add({ targets: card, angle: { from: -4, to: 4 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => card.setAngle(0) });
+        if (unlocked) speak(PHRASES.underConstruction);
+        return;
+      }
+      sfx.tap();
+      bounce(this, card, 1.14);
+      this.time.delayedCall(180, () => this.scene.start('Room', { roomId: room.id }));
     });
+    if (stamp && room.id === this.stampRoom) this.stampLanding(card, stamp, room.id, ATTIC_STAMP);
+    if (unlocked && hasContent && !completed) {
+      this.tweens.add({ targets: card, scale: 1.12, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
   }
 
   private stickerAlbum(): void {
-    // + prázdné místo navíc pro podkroví (zatím se nedá získat, #32)
-    const owned: { id: string; emoji: string; color: string }[] = [
-      ...HOUSE.rooms.map((r) => r.sticker),
-      ...(HOUSE.rooms.some((r) => r.id === 'attic') ? [] : [{ id: 'sticker_attic', emoji: '📦', color: '#e6d3b3' }]),
-    ];
+    const owned = HOUSE.rooms.map((r) => r.sticker);
     const gap = 90;
     const startX = DESIGN_W / 2 - ((owned.length - 1) * gap) / 2;
     const y = 730;
