@@ -53,7 +53,9 @@ test('celé podkroví jde dohrát jen dotykem a dá samolepku', async ({ page })
   await page.goto(ATTIC);
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   const info = await roomInfo(page);
-  expect(Object.keys(info.tasks)).toEqual(['spiders', 'webs', 'stuff', 'table', 'rug']);
+  expect(Object.keys(info.tasks)).toEqual(['spiders', 'webs', 'stuff', 'table', 'chest', 'rug']);
+  // prach na víku truhly zatím není vidět (truhla je otevřená)
+  expect(info.tasks.chest.hidden).toBe(true);
 
   // 1) pavoučky k okýnku; pak vylezou ven do nové pavučinky
   await carrySpiders(page);
@@ -65,6 +67,14 @@ test('celé podkroví jde dohrát jen dotykem a dá samolepku', async ({ page })
 
   // 3) věci do truhly a do koše
   await tidyStuff(page);
+
+  // 3b) víko truhly sklapne a teprve pak je na něm vidět prach: smést ho smetáčkem
+  await expect.poll(async () => (await roomInfo(page)).tasks.chest.hidden).toBe(false);
+  const lid = info.tasks.chest;
+  for (let i = 0; i < 8 && !(await roomInfo(page)).tasks.chest.done; i++) {
+    await scrubWith(page, lid.tool, { x: lid.x, y: lid.y - lid.h * 0.05 }, lid.w * 0.8, lid.h * 0.3, 10);
+  }
+  expect((await roomInfo(page)).tasks.chest.done).toBe(true);
 
   // 4) hadříkem utřít stůl
   const table = info.tasks.table;

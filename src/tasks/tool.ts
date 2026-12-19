@@ -6,8 +6,11 @@ import { sparkleBurst } from '../ui/effects';
 
 export interface ToolEvents {
   onActivity(): void;
-  /** Nástroj se pohnul: (x, y) = bod, kterým čistí (`origin`). */
-  onMove(x: number, y: number): void;
+  /**
+   * Nástroj se pohnul: (x, y) = bod, kterým čistí (`origin`). `swingBack` = nástroj držený
+   * za rukojeť se sám dohoupává zpátky (prst stojí), dítě jím nemáchá.
+   */
+  onMove(x: number, y: number, swingBack?: boolean): void;
 }
 
 /** Jak dlouho trvá obrátit se (vysavač se otočí po směru jízdy). */
@@ -16,6 +19,8 @@ const TURN_MS = 220;
 const MAX_LEAN = 11;
 /** Nejvíc o kolik stupňů se koště při zametání nakloní. */
 const MAX_SWEEP_LEAN = 26;
+/** Nejvíc o kolik stupňů se máchne nástrojem drženým za rukojeť (prachovka). */
+const MAX_GRIP_LEAN = 16;
 
 /**
  * Nástroj (houbička, prachovka, vysavač): sebrat, pracovat s ním, pustit – vrátí se na místo.
@@ -42,6 +47,8 @@ export class ToolView {
   private lean = 0;
   /** právě běžící otočka */
   private turnTween: Phaser.Tweens.Tween | null = null;
+  /** po zastavení prstu se nástroj držený za rukojeť zase narovná */
+  private relax: Phaser.Time.TimerEvent | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -93,6 +100,17 @@ export class ToolView {
         // nakloní se do jízdy a pomalu se zase narovná
         this.lean = Phaser.Math.Linear(this.lean, Phaser.Math.Clamp(dx * 1.1, -MAX_LEAN, MAX_LEAN), 0.3);
         img.setPosition(x, y).setAngle(this.lean);
+      } else if (def.sweep && def.grip) {
+        // prachovka: ruka drží rukojeť, peří vede a máchá se do strany po směru tahu
+        scene.tweens.killTweensOf(this);
+        const dx = x - this.lastX;
+        this.lastX = x;
+        this.lean = Phaser.Math.Linear(this.lean, Phaser.Math.Clamp(dx * 1.8, -MAX_GRIP_LEAN, MAX_GRIP_LEAN), 0.3);
+        const p = this.swing(x, y);
+        events.onActivity();
+        events.onMove(p.x, p.y);
+        this.relaxLater(x, y, events);
+        return;
       } else if (def.sweep) {
         // koště: štětiny vedou, násada se táhne za nimi (nakloní se proti směru tahu)
         const dx = x - this.lastX;
@@ -106,6 +124,9 @@ export class ToolView {
       events.onMove(x, y);
     });
     img.on('dragend', () => {
+      this.relax?.remove();
+      this.relax = null;
+      scene.tweens.killTweensOf(this);
       if (this.leaving) {
         // vypnout dotyk až po puštění: uprostřed tažení by Phaser tažení neukončil
         img.disableInteractive();
@@ -115,6 +136,44 @@ export class ToolView {
       if (this.finished) img.disableInteractive();
       events.onActivity();
       this.returnHome();
+    });
+  }
+
+  /**
+   * Nástroj držený za rukojeť (`grip`): (x, y) je kde by bylo peří bez máchnutí; natočí se
+   * o `lean` kolem bodu rukojeti, takže se nejvíc hýbe peří. Vrátí, kde peří je.
+   */
+  private swing(x: number, y: number): { x: number; y: number } {
+    const img = this.img;
+    const [ox, oy] = this.def.origin ?? [0.5, 0.5];
+    const [gx, gy] = this.def.grip!;
+    const vx = (gx - ox) * img.width * this.scale * this.pose.k * this.pose.f;
+    const vy = (gy - oy) * img.height * this.scale * this.pose.k;
+    const a = Phaser.Math.DegToRad(this.lean);
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const p = { x: x + vx - (vx * c - vy * s), y: y + vy - (vx * s + vy * c) };
+    img.setPosition(p.x, p.y).setAngle(this.lean);
+    return p;
+  }
+
+  /** Když se prst zastaví, peří se dohoupe zpátky nad ruku. */
+  private relaxLater(x: number, y: number, events: ToolEvents): void {
+    this.relax?.remove();
+    this.relax = this.scene.time.delayedCall(90, () => {
+      this.relax = null;
+      if (!this.inHand || this.leaving) return;
+      this.scene.tweens.add({
+        targets: this,
+        lean: 0,
+        duration: 260,
+        ease: 'Back.easeOut',
+        onUpdate: () => {
+          if (!this.inHand || this.leaving) return;
+          const p = this.swing(x, y);
+          events.onMove(p.x, p.y, true);
+        },
+      });
     });
   }
 
@@ -214,7 +273,9 @@ export class ToolView {
     this.leaving = true;
     if (!this.inHand) img.disableInteractive();
     this.inHand = false;
-    scene.tweens.killTweensOf([img, this.pose]);
+    scene.tweens.killTweensOf([img, this.pose, this]);
+    this.relax?.remove();
+    this.relax = null;
     // rozpracovaná otočka se dokončí hned (ať nezůstane obrázek zepředu)
     this.turnTween?.stop();
     this.turnTween = null;

@@ -10,7 +10,7 @@ import { BATHROOM, MUG_RIM, SHAMPOO_BASE, TOILET_BOWL, TOWEL_HANG } from '../../
 import { CRAYON_RIM, KIDSROOM } from '../../src/art/kidsroom';
 import { HANG, LAUNDRY, WASHER_DRUM, ropeY } from '../../src/art/laundry';
 import { BROOM_SIZE, GARAGE, TOOL_SIZE } from '../../src/art/garage';
-import { ATTIC, CHEST_HINGE, DUSTER, SMETAK, SPIDER_HANG, SPIDER_SEATS } from '../../src/art/attic';
+import { ATTIC, CHEST_HINGE, CHEST_LID_HINGE, DUSTER, SMETAK, SPIDER_HANG, SPIDER_SEATS } from '../../src/art/attic';
 import { BASKET_RIM, FLOWER, FLOWER_STEPS, GARDEN, RABBIT_PAD, WET_SOIL } from '../../src/art/garden';
 
 // Moduly s kresbou nepotřebují Phaser ani plátno, dají se proto zkontrolovat v Node (src/art/all.ts).
@@ -589,7 +589,8 @@ describe('grafika', () => {
     const stuff = byId('stuff');
     const table = byId('table');
     const rug = byId('rug');
-    if (!isDragTask(spiders) || webs.type !== 'hold' || !isDragTask(stuff) || table.type !== 'scrub' || rug.type !== 'cover') {
+    const chestTop = byId('chest');
+    if (!isDragTask(spiders) || webs.type !== 'hold' || !isDragTask(stuff) || table.type !== 'scrub' || rug.type !== 'cover' || chestTop.type !== 'scrub') {
       throw new Error('špatné typy úkolů');
     }
     const A = ATTIC;
@@ -617,12 +618,31 @@ describe('grafika', () => {
     expect(webs.rub).toBe(true);
     expect([webs.tool!.x, webs.tool!.y]).toEqual([A.duster.x, A.duster.y]);
     expect(webs.tool!.origin).toEqual(DUSTER.origin);
+    // prachovka se drží za rukojeť (pod peřím, na tyči), máchá se kolem ruky
+    expect(webs.tool!.grip![1]).toBeGreaterThan(DUSTER.origin[1] + 0.5);
     // truhla a koš (box: věci zapadnou dovnitř), truhla se zavře víkem
     expect(at(stuff.targets.find((t) => t.id === 'chest')!)).toEqual(at(A.chest));
     expect(at(stuff.targets.find((t) => t.id === 'basket')!)).toEqual(at(A.basket));
     for (const k of ['a_chest', 'a_chest_inside', 'a_chest_lid']) expect([ART[k].w, ART[k].h]).toEqual([A.chest.w, A.chest.h]);
     expect(ART.a_chest_lidopen.w).toBe(A.chest.w);
     expect(CHEST_HINGE).toBeLessThan(A.chest.h * BOX_RIM);
+    expect(CHEST_LID_HINGE).toBeLessThan(A.chest.h * BOX_RIM);
+    // prach na zavřeném víku: plocha přes víko (nad hranou přední stěny), smetáček leží na zemi
+    const chestTopEdge = A.chest.y - A.chest.h / 2;
+    expect(at(chestTop.object)).toEqual(at(A.chestTop));
+    const dust = chestTop.object.area!;
+    const dustY = (k: number) => A.chestTop.y - A.chestTop.h / 2 + A.chestTop.h * (dust.cy + k * dust.ry);
+    expect(dustY(-1)).toBeGreaterThanOrEqual(chestTopEdge);
+    expect(dustY(1)).toBeLessThanOrEqual(chestTopEdge + A.chest.h * BOX_RIM + 10);
+    expect(Math.abs(A.chestTop.x - A.chest.x)).toBeLessThan(2);
+    expect(A.chestTop.w).toBeLessThan(A.chest.w);
+    expect([ART.a_chest_top.w, ART.a_chest_top.h]).toEqual([A.chestTop.w, A.chestTop.h]);
+    expect([chestTop.tool!.x, chestTop.tool!.y]).toEqual([A.brush.x, A.brush.y]);
+    // šála leží na dece postele (ne ve vzduchu nad ní)
+    const scarf = stuff.items.find((i) => i.id === 'scarf')!;
+    const bedTop = A.bed.y - A.bed.h / 2;
+    expect(scarf.y).toBeGreaterThan(bedTop + A.bed.h - 120);
+    expect(scarf.y).toBeLessThan(bedTop + A.bed.h - 60);
     // prostěradlo leží přes křeslo
     const sheet = stuff.items.find((i) => i.id === 'sheet')!;
     expect(Math.abs(sheet.x - A.chair.x)).toBeLessThan(10);
@@ -654,7 +674,7 @@ describe('grafika', () => {
     expect([deco('a_window').x, deco('a_window').y]).toEqual([A.window.x, A.window.y]);
     expect([deco('a_bed').x, deco('a_bed').y]).toEqual([A.bed.x, A.bed.y]);
     expect([deco('a_armchair').x, deco('a_armchair').y]).toEqual([A.chair.x, A.chair.y]);
-    expect(['a_web_out', 'a_spider', 'a_musicbox_lid', 'a_dancer', 'attic_card', 'attic_card_open', 'music_note', 'bird', 'bird_fly_up'].filter((k) => !ART[k])).toEqual([]);
+    expect(['a_web_out', 'a_spider', 'a_musicbox_lid', 'a_dancer', 'attic_card', 'attic_card_open', 'music_note', 'a_bird_sit', 'bird_fly_up', 'a_brush', 'brush_icon'].filter((k) => !ART[k])).toEqual([]);
   });
 
   it('cover: vrstva špíny má rozměr objektu', () => {

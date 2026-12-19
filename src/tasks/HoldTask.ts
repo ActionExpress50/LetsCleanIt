@@ -102,9 +102,10 @@ export class HoldTask extends Task<HoldTaskDef> {
     if (def.tool) {
       this.tool = new ToolView(scene, def.tool, {
         onActivity: () => this.events.onActivity(),
-        onMove: (x, y) => {
+        onMove: (x, y, swingBack) => {
           const prev = this.toolAt;
-          if (prev && Math.hypot(x - prev.x, y - prev.y) > 1.5) this.lastRub = this.scene.time.now;
+          // peří, které se samo dohoupe nad ruku, neometá (dítě musí máchat)
+          if (!swingBack && prev && Math.hypot(x - prev.x, y - prev.y) > 1.5) this.lastRub = this.scene.time.now;
           this.toolAt = { x, y };
         },
       }, 6);

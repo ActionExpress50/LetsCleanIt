@@ -87,8 +87,9 @@ export class AtticWindow {
     this.visits++;
     const { scene } = this;
     const { x, y, r } = ATTIC.window;
-    const seat = { x: x + 10, y: y + r - 16 };
-    const b = scene.add.image(x + r + 40, y - 40, 'bird_fly_up').setScale(0.5).setDepth(0.2).setMask(this.mask);
+    // nožičky stojí na spodním okraji okénka (rám je přes ptáčka, nožičky musí být vidět nad ním)
+    const seat = { x: x + 10, y: y + r - 5 };
+    const b = scene.add.image(x + r + 40, y - 40, 'bird_fly_up').setScale(0.5).setOrigin(0.5, 0.9).setDepth(0.2).setMask(this.mask);
     const flap = scene.time.addEvent({
       delay: 120,
       loop: true,
@@ -104,7 +105,7 @@ export class AtticWindow {
           ease: 'Sine.easeOut',
           onComplete: () => {
             flap.paused = true;
-            b.setTexture('bird').setScale(0.42);
+            b.setTexture('a_bird_sit').setScale(0.5);
             sfx.chirp();
           },
         },
@@ -117,7 +118,7 @@ export class AtticWindow {
           ease: 'Sine.easeIn',
           onStart: () => {
             flap.paused = false;
-            b.setFlipX(true).setTexture('bird_fly_up').setScale(0.5);
+            b.setTexture('bird_fly_up');
           },
         },
       ],
@@ -203,6 +204,14 @@ export class AtticBed {
     const { scene, img } = this;
     sfx.boing();
     dustPuff(scene, img.x + 20, img.y - 110, 3, 60);
+    // co leží na posteli (šála), nadskočí s ní
+    const { w, h } = ATTIC.bed;
+    const top = img.y - h;
+    for (const o of scene.children.list) {
+      if (!(o instanceof Phaser.GameObjects.Image) || o.texture.key !== 'a_scarf' || scene.tweens.isTweening(o)) continue;
+      if (Math.abs(o.x - img.x) > w / 2 || o.y < top || o.y > img.y) continue;
+      scene.tweens.add({ targets: o, y: o.y - 12, duration: 150, delay: 90, yoyo: true, ease: 'Sine.easeOut' });
+    }
     scene.tweens.chain({
       targets: img,
       tweens: [

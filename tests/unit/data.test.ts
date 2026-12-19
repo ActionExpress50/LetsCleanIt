@@ -177,11 +177,15 @@ describe('herní data', () => {
 
   it('podkroví: pavoučci ven dřív, než se ometou pavučiny; shora dolů, nic se nečistí pod věcmi', () => {
     const types = ROOMS.attic.tasks.map((t) => t.type);
-    expect(types).toEqual(['drag', 'hold', 'sort', 'scrub', 'cover']);
+    expect(types).toEqual(['drag', 'hold', 'sort', 'scrub', 'scrub', 'cover']);
     const byId = (id: string) => ROOMS.attic.tasks.find((t) => t.id === id)!;
     expect(byId('webs').after).toEqual(['spiders']);
     expect(byId('rug').after).toEqual(['webs', 'stuff']);
     expect(byId('table').after).toEqual(['stuff']);
+    // prach na víku truhly je vidět (a jde smést), až když se truhla zavře
+    const chest = byId('chest');
+    expect(chest.after).toEqual(['stuff']);
+    expect(chest.type === 'scrub' && chest.appearAfter).toBe('stuff');
     // podkroví je poslední místnost: odemkne se po zahradě
     expect(HOUSE.rooms.at(-1)!.id).toBe('attic');
     expect(HOUSE.rooms.find((r) => r.id === 'attic')!.unlockAfter).toBe('garden');
@@ -192,6 +196,13 @@ describe('herní data', () => {
     const pump = broken.tasks.find((t) => t.id === 'pump')!;
     if (pump.type === 'hold') pump.rub = true;
     expect(validateRoom(broken).some((e) => e.includes('rub'))).toBe(true);
+  });
+
+  it('validátor odhalí appearAfter na neexistující úkol i u scrub', () => {
+    const broken = structuredClone(ROOMS.attic) as RoomDef;
+    const chest = broken.tasks.find((t) => t.id === 'chest')!;
+    if (chest.type === 'scrub') chest.appearAfter = 'nic';
+    expect(validateRoom(broken).some((e) => e.includes('appearAfter'))).toBe(true);
   });
 
   it('validátor odhalí count bez čeho počítat', () => {

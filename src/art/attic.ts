@@ -45,6 +45,10 @@ export const ATTIC = {
   chair: { x: 1160, y: 590, w: 240, h: 250 },
   /** truhla vzadu vlevo (přední stěna) a kde má víko pant (vůči hornímu okraji textury) */
   chest: { x: 460, y: 560, w: 220, h: 150, hinge: 22 },
+  /** prach na zavřeném víku truhly (střed a rozměr plochy přes klenuté víko) */
+  chestTop: { x: 460, y: 516, w: 200, h: 80 },
+  /** smetáček na prach z víka: leží na zemi před postelí (bod = štětiny) */
+  brush: { x: 312, y: 764 },
   /** koš na prádlo vpředu vlevo */
   basket: { x: 140, y: 728, w: 140, h: 130 },
   /** starý stůl vzadu vpravo; prach je na desce (`top` = horní hrana desky v textuře) */
@@ -71,6 +75,8 @@ export const ATTIC = {
 
 /** Kde má víko truhly pant (px pod horním okrajem textury přední stěny). */
 export const CHEST_HINGE = ATTIC.chest.hinge;
+/** Zadní hrana vrchu zavřeného víka (px pod horním okrajem textury): kolem ní víko dopadá. */
+export const CHEST_LID_HINGE = 15;
 
 /** Rozměr textury smetáku (origin dole uprostřed = spodek štětin). */
 export const SMETAK = { w: 104, h: 300, originY: 0.97 } as const;
@@ -368,6 +374,51 @@ function windowFrame(ctx: Ctx): void {
   paint(ctx, IRON, { line: 2.5 });
 }
 
+/** Modrý ptáček (stejný jako letící z úvodu) sedí na okénku: zobák vlevo, složené křídlo, nožičky. 66×70, nožičky dole na y 64. */
+function birdSit(ctx: Ctx): void {
+  const BIRD = '#5aa9e6';
+  // nožičky s prstíky (kreslí se první, bříško je zakryje nahoře)
+  ctx.lineCap = 'round';
+  for (const x of [29, 39]) {
+    ctx.beginPath();
+    ctx.moveTo(x, 42);
+    ctx.lineTo(x - 1, 62);
+    ctx.moveTo(x - 7, 64);
+    ctx.lineTo(x - 1, 62);
+    ctx.lineTo(x + 4, 65);
+    ctx.moveTo(x - 1, 62);
+    ctx.lineTo(x - 3, 66);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#3a2a20';
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ff9a3c';
+    ctx.stroke();
+  }
+  // ocásek
+  poly(ctx, [[48, 34], [64, 40], [60, 50]], 2);
+  paint(ctx, darken(BIRD, 0.15), { line: 3 });
+  ellipse(ctx, 34, 32, 20, 16);
+  paint(ctx, rshade(ctx, BIRD, 30, 28, 20, 0.2), { line: 3.5 });
+  ellipse(ctx, 30, 39, 11, 7);
+  paint(ctx, '#e6f4ff', { line: false });
+  poly(ctx, [[16, 27], [6, 31], [16, 34]], 1);
+  paint(ctx, '#ff9a3c', { line: 2.5 });
+  circle(ctx, 23, 26, 3.2);
+  ctx.fillStyle = '#3a2a20';
+  ctx.fill();
+  circle(ctx, 22, 25, 1.1);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  // složené křídlo
+  ctx.beginPath();
+  ctx.moveTo(30, 30);
+  ctx.quadraticCurveTo(44, 24, 54, 38);
+  ctx.quadraticCurveTo(44, 44, 34, 40);
+  ctx.closePath();
+  paint(ctx, darken(BIRD, 0.12), { line: 3 });
+}
+
 /** Jemná záře kolem okénka (cíl, kam se nosí pavoučci; při přiblížení se trochu nafoukne). */
 function windowGlow(ctx: Ctx): void {
   const g = ctx.createRadialGradient(100, 110, 50, 100, 110, 98);
@@ -634,36 +685,45 @@ function armchair(ctx: Ctx): void {
     rrect(ctx, x - 7, h - 72, 14, 44, 5);
     paint(ctx, vshade(ctx, DARK_WOOD, h - 72, h - 28), { line: 4 });
   }
+  // látka s pravidelným vzorem kytiček (řady posunuté o půl kroku, jako na potahu)
+  const flower = (x: number, y: number, s = 1) => {
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2 - Math.PI / 2;
+      circle(ctx, x + Math.cos(a) * 5 * s, y + Math.sin(a) * 5 * s, 4 * s);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.fill();
+    }
+    circle(ctx, x, y, 2.8 * s);
+    ctx.fillStyle = YELLOW;
+    ctx.fill();
+  };
   // opěradlo
-  rrect(ctx, 46, 14, w - 92, 150, 40);
-  paint(ctx, vshade(ctx, FAB, 14, 164, 0.2), { line: 5 });
+  const back = () => rrect(ctx, 46, 14, w - 92, 150, 40);
+  back();
+  paint(ctx, vshade(ctx, FAB, 14, 164, 0.2), { line: false });
+  clipped(ctx, back, () => {
+    for (let row = 0; row < 4; row++) {
+      const y = 36 + row * 32;
+      const shift = row % 2 ? 20 : 0;
+      for (let x = 60 + shift; x < w - 40; x += 40) flower(x, y);
+    }
+  });
+  back();
+  outline(ctx, 5);
   // sedák
-  rrect(ctx, 34, 130, w - 68, 56, 22);
-  paint(ctx, vshade(ctx, lighten(FAB, 0.05), 130, 186, 0.2), { line: 5 });
+  const seat = () => rrect(ctx, 34, 130, w - 68, 56, 22);
+  seat();
+  paint(ctx, vshade(ctx, lighten(FAB, 0.05), 130, 186, 0.2), { line: false });
+  clipped(ctx, seat, () => {
+    for (let x = 80; x < w - 40; x += 40) flower(x, 160, 0.9);
+  });
+  seat();
+  outline(ctx, 5);
   // područky
   for (const x of [20, w - 64]) {
     rrect(ctx, x, 92, 44, 100, 20);
     paint(ctx, hshade(ctx, FAB, x, x + 44, 0.22), { line: 5 });
-  }
-  // kytičky na látce
-  const r = rand(31);
-  for (let k = 0; k < 9; k++) {
-    const x = 64 + r() * (w - 128);
-    const y = 34 + r() * 130;
-    for (let p = 0; p < 5; p++) {
-      const a = (p / 5) * Math.PI * 2;
-      circle(ctx, x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4);
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.fill();
-    }
-    circle(ctx, x, y, 3);
-    ctx.fillStyle = YELLOW;
-    ctx.fill();
-  }
-  // knoflíky v opěradle
-  for (const [x, y] of [[w / 2 - 30, 60], [w / 2 + 30, 60], [w / 2, 96]]) {
-    circle(ctx, x, y, 4);
-    paint(ctx, darken(FAB, 0.25), { line: 2 });
+    for (const y of [116, 152]) flower(x + 22, y, 0.85);
   }
   gloss(ctx, 80, 34, 22, 7, 0.4, -0.3);
 }
@@ -1229,6 +1289,57 @@ function smetakIcon(ctx: Ctx): void {
   paint(ctx, '#bdb3a8', { line: 3 });
 }
 
+/** Smetáček (ruční kartáč na prach): rukojeť vlevo, štětiny dole. 130×56, origin = štětiny. */
+function brush(ctx: Ctx): void {
+  softShadow(ctx, 86, 50, 42, 4, 0.25);
+  // rukojeť s dírkou na pověšení
+  rrect(ctx, 6, 14, 64, 16, 8);
+  paint(ctx, vshade(ctx, WOOD, 14, 30, 0.25), { line: 3.5 });
+  circle(ctx, 18, 22, 3.2);
+  paint(ctx, '#5b3a29', { line: false });
+  // štětiny
+  ctx.beginPath();
+  ctx.moveTo(58, 26);
+  ctx.lineTo(124, 26);
+  ctx.lineTo(126, 50);
+  ctx.quadraticCurveTo(92, 54, 56, 50);
+  ctx.closePath();
+  paint(ctx, vshade(ctx, '#e8cf8a', 26, 52, 0.2), { line: 3.5 });
+  ctx.strokeStyle = 'rgba(140,100,40,0.45)';
+  ctx.lineWidth = 2;
+  for (let x = 64; x < 122; x += 7) {
+    ctx.beginPath();
+    ctx.moveTo(x, 30);
+    ctx.lineTo(x + 1, 48);
+    ctx.stroke();
+  }
+  // dřevěný hřbet
+  rrect(ctx, 52, 10, 76, 20, 8);
+  paint(ctx, vshade(ctx, RED, 10, 30, 0.25), { line: 3.5 });
+  shine(ctx, 60, 13, 50, 3, 0.45);
+}
+
+function brushIcon(ctx: Ctx): void {
+  ctx.save();
+  ctx.translate(55, 44);
+  ctx.scale(0.5, 0.5);
+  ctx.translate(-CH.w / 2, -CH.h / 2);
+  chestFront(ctx);
+  chestLidClosed(ctx);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(150,140,130,0.6)';
+  for (const [x, y] of [[40, 22], [62, 18], [76, 26]]) {
+    blob(ctx, x, y, 7, rand(x), 7, 0.4);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(30, 66);
+  ctx.rotate(-0.35);
+  ctx.scale(0.55, 0.55);
+  brush(ctx);
+  ctx.restore();
+}
+
 /** Prachovka na dlouhé tyči: barevná peříčka nahoře. Origin = peříčka. */
 function duster(ctx: Ctx): void {
   const { w, h } = DUSTER;
@@ -1341,6 +1452,7 @@ export const ATTIC_ART: Record<string, ArtDef> = {
   room_attic: { w: W, h: H, draw: attic },
   a_window: { w: 220, h: 200, draw: windowFrame },
   a_window_glow: { w: 200, h: 220, draw: windowGlow },
+  a_bird_sit: { w: 70, h: 70, draw: birdSit },
   a_web_left: { w: ATTIC.webs.left.w, h: ATTIC.webs.left.h, draw: (ctx) => web(ctx, ATTIC.webs.left.w, ATTIC.webs.left.h, 0, 7) },
   a_web_right: { w: ATTIC.webs.right.w, h: ATTIC.webs.right.h, draw: (ctx) => web(ctx, ATTIC.webs.right.w, ATTIC.webs.right.h, 1, 13) },
   a_web_gable: { w: ATTIC.webs.gable.w, h: ATTIC.webs.gable.h, draw: (ctx) => web(ctx, ATTIC.webs.gable.w, ATTIC.webs.gable.h, 2, 29) },
@@ -1374,6 +1486,10 @@ export const ATTIC_ART: Record<string, ArtDef> = {
   a_rug_dirt: { w: RG.w, h: RG.h, draw: rugDirt },
   a_smetak: { w: SMETAK.w, h: SMETAK.h, draw: smetak },
   smetak_icon: { w: 110, h: 110, draw: smetakIcon },
+  a_brush: { w: 130, h: 56, draw: brush },
+  brush_icon: { w: 110, h: 110, draw: brushIcon },
+  // prach na zavřeném víku truhly: neviditelný podklad (víko kreslí truhla sama)
+  a_chest_top: { w: ATTIC.chestTop.w, h: ATTIC.chestTop.h, draw: () => undefined },
   a_duster: { w: DUSTER.w, h: DUSTER.h, draw: duster },
   a_musicbox: { w: 84, h: 56, draw: musicBox },
   a_musicbox_lid: { w: 80, h: 24, draw: musicBoxLid },

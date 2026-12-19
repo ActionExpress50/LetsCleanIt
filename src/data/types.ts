@@ -189,6 +189,11 @@ export interface ToolDef extends Placed {
    * a násada se táhne za nimi. Origin má být dole (štětiny).
    */
   sweep?: boolean;
+  /**
+   * Se `sweep`: bod rukojeti, za který ruka nástroj drží (zlomky obrázku jako `origin`).
+   * Nástroj se máchá kolem ruky, takže se nejvíc hýbe čisticí konec (peří prachovky).
+   */
+  grip?: [number, number];
   /** Vrstva, ve které nástroj leží na svém místě (výchozí 30, nad vším): hubice visí vzadu. */
   depth?: number;
   /**
@@ -245,6 +250,11 @@ export interface ScrubTaskDef extends TaskBase {
    * na umyvadle mají zůstat poznat jako zubní pasta.
    */
   dirtFlat?: number;
+  /**
+   * Špína se ukáže až po jiném úkolu (prach na víku truhly je vidět, až víko sklapne).
+   * Objeví se, až doběhne jeho závěrečná animace; obvykle se dává i do `after`.
+   */
+  appearAfter?: string;
 }
 
 /**

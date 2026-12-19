@@ -189,7 +189,7 @@ export function validateRoom(room: RoomDef): string[] {
         if (!ok) errors.push(`${where(task)}: místo ${s.id} jede s ${s.rideOn}, ale takové místo s rise v místnosti není`);
       }
     }
-    if (task.type === 'cover' && task.appearAfter) {
+    if ((task.type === 'cover' || task.type === 'scrub') && task.appearAfter) {
       const a = task.appearAfter;
       if (a === task.id || !room.tasks.some((t) => t.id === a)) errors.push(`${where(task)}: appearAfter míří na ${a}, který v místnosti není`);
     }
