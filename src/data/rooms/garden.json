@@ -27,7 +27,7 @@
         { "id": "yellow", "sprite": "flower_yellow_wilt", "x": 860, "y": 452, "w": 110, "h": 160, "fill": "grow", "grow": 8, "done": "flower_yellow", "from": 0.92, "depth": 4, "soak": { "sprite": "wet_soil", "dy": 80 } },
         { "id": "purple", "sprite": "flower_purple_wilt", "x": 960, "y": 452, "w": 110, "h": 160, "fill": "grow", "grow": 8, "done": "flower_purple", "from": 0.92, "depth": 4, "soak": { "sprite": "wet_soil", "dy": 80 } }
       ],
-      "tool": { "sprite": "watering_can", "x": 650, "y": 612, "origin": [0.04, 0.12] }
+      "tool": { "sprite": "watering_can", "x": 650, "y": 612, "origin": [0.04, 0.12], "stow": { "x": 650, "y": 612 } }
     },
     {
       "id": "harvest",
@@ -54,7 +54,7 @@
       "icon": "rake_icon",
       "voice": { "text": "Na trávníku je spousta listí. Vezmi hrábě a shrabej ho na hromádku!" },
       "object": { "sprite": "lawn", "x": 520, "y": 748, "w": 760, "h": 90 },
-      "tool": { "sprite": "rake", "x": 262, "y": 566, "angle": -12, "origin": [0.5, 0.98], "sweep": true },
+      "tool": { "sprite": "rake", "x": 262, "y": 566, "angle": -12, "origin": [0.5, 0.98], "sweep": true, "stow": { "x": 262, "y": 566, "angle": -12 } },
       "pile": { "sprite": "leaf_pile", "x": 76, "y": 786 },
       "threshold": 0.85,
       "brushRadius": 44,
