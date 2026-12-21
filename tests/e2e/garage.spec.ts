@@ -233,3 +233,32 @@ test('zametené koště se samo pověsí na háček', async ({ page }) => {
   });
   expect(broom).toEqual([1246, 452]);
 });
+
+test('po nápovědě (žárovce) hadice nezmizí a jde dál vzít do ruky', async ({ page }) => {
+  // hubice je zrcadlená (scaleX = -1): pulzování nápovědy ji dřív zmenšilo na nulu a zmizela
+  const errors = collectErrors(page);
+  await page.goto(GARAGE);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  const nozzleScale = () =>
+    page.evaluate(() => {
+      const n = window.__pomocnicek!.game.scene.getScene('Room').children.getByName('nozzle') as any;
+      return { x: n.scaleX, y: n.scaleY };
+    });
+  await tap(page, { x: 1210, y: 66 });
+  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 2000 }).toBe(true);
+  await page.waitForTimeout(300);
+  const mid = await nozzleScale();
+  expect(mid.x).toBeLessThan(-0.9);
+  expect(mid.y).toBeGreaterThan(0.9);
+  // dotyk kamkoli nápovědu schová a hubice má zase svou velikost
+  await tap(page, { x: 780, y: 420 });
+  await expect.poll(async () => (await roomInfo(page)).hintActive, { timeout: 1000 }).toBe(false);
+  expect(await nozzleScale()).toEqual({ x: -1, y: 1 });
+  // houbička na zablácené auto: hadice poskočí („nejdřív já“), ale nezmizí
+  const car = (await roomInfo(page)).tasks.car;
+  await scrubWith(page, car.tool, { x: car.x, y: car.y }, car.w * 0.8, car.h * 0.55);
+  await page.waitForTimeout(800);
+  expect(await nozzleScale()).toEqual({ x: -1, y: 1 });
+  await rinseCar(page);
+  expect(errors).toEqual([]);
+});

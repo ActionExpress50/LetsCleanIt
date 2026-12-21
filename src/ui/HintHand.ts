@@ -5,7 +5,7 @@ import type { Hint } from '../tasks/Task';
 export class HintHand {
   private hand: Phaser.GameObjects.Image;
   private tweens: Phaser.Tweens.BaseTween[] = [];
-  private pulsed: { obj: Phaser.GameObjects.Components.Transform; scale: number } | null = null;
+  private pulsed: { obj: Phaser.GameObjects.Components.Transform; scaleX: number; scaleY: number } | null = null;
   active = false;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -21,9 +21,12 @@ export class HintHand {
 
     if (hint.target) {
       const obj = hint.target;
-      this.pulsed = { obj, scale: obj.scale };
+      // scaleX a scaleY zvlášť: zrcadlený nástroj (hubice hadice, vysavač) má scaleX záporné
+      // a `scale` (průměr obou) by byl 0, předmět by se zmenšil do ztracena a nešel by chytit
+      const { scaleX, scaleY } = obj;
+      this.pulsed = { obj, scaleX, scaleY };
       this.tweens.push(
-        this.scene.tweens.add({ targets: obj, scale: obj.scale * 1.15, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }),
+        this.scene.tweens.add({ targets: obj, scaleX: scaleX * 1.15, scaleY: scaleY * 1.15, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }),
       );
     }
 
@@ -60,7 +63,7 @@ export class HintHand {
     for (const t of this.tweens) t.stop();
     this.tweens = [];
     if (this.pulsed) {
-      this.pulsed.obj.setScale(this.pulsed.scale);
+      this.pulsed.obj.setScale(this.pulsed.scaleX, this.pulsed.scaleY);
       this.pulsed = null;
     }
     this.hand.setVisible(false);
