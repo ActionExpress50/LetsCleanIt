@@ -9,6 +9,7 @@ import { config } from './core/config';
 import { mountDebugPanel } from './core/debugPanel';
 import { state } from './core/state';
 import { voiceLog, voiceStats } from './core/audio';
+import { setupBackButton } from './core/backButton';
 
 const RENDERERS = { canvas: Phaser.CANVAS, webgl: Phaser.WEBGL, auto: Phaser.AUTO } as const;
 
@@ -29,6 +30,9 @@ const game = new Phaser.Game({
 });
 
 if (config.debug) mountDebugPanel(game);
+
+// Android: Zpět na úvodu / mapě hru zavře, v místnosti nic neudělá (viz core/backButton.ts).
+setupBackButton(game);
 
 // Háček pro e2e testy a ladění z konzole prohlížeče.
 declare global {

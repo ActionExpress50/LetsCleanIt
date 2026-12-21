@@ -2,7 +2,6 @@ package io.github.actionexpress50.letscleanit;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
-import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -14,15 +13,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-
-        // Tlačítko / gesto Zpět hru nezavře: dítě ho snadno spustí tahem od okraje obrazovky
-        // při přetahování věcí. Z aplikace se odchází tlačítkem Domů.
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                // nic
-            }
-        });
+        // Tlačítko / gesto Zpět obsluhuje hra sama přes plugin @capacitor/app (src/core/backButton.ts):
+        // na úvodu a na mapě hru zavře, v místnosti nic neudělá.
     }
 
     @Override

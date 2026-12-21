@@ -83,3 +83,14 @@ test('závěrečná oslava: ťukání na oblohu, kamarády, samolepky a pohár, 
   await expect.poll(async () => (await mapState(page)).finales).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test('oslavu zavře i tlačítko Zpět na Androidu (closeFinale), pak zůstane mapa', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openFinale(page);
+  expect(await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).isFinaleOpen())).toBe(true);
+  await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).closeFinale());
+  await expect.poll(async () => (await finale(page)).closed).toBe(true);
+  expect((await mapState(page)).open).toBe(false);
+  expect(await activeScenes(page)).toEqual(['Map']);
+  expect(errors).toEqual([]);
+});

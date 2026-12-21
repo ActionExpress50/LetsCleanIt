@@ -29,6 +29,7 @@ export class MapScene extends Phaser.Scene {
   create(data?: { finale?: boolean; stamp?: string }): void {
     this.finales = 0;
     this.finaleOpen = false;
+    this.closeFinaleFn = null;
     this.stamped = null;
     this.stampRoom = data?.stamp ?? null;
     outdoorBackdrop(this);
@@ -80,14 +81,26 @@ export class MapScene extends Phaser.Scene {
   }
 
   private finaleOpen = false;
+  private closeFinaleFn: (() => void) | null = null;
 
   private finale(): void {
     if (this.finaleOpen) return;
     this.finaleOpen = true;
     this.finales++;
-    playFinale(this, () => {
+    this.closeFinaleFn = playFinale(this, () => {
       this.finaleOpen = false;
+      this.closeFinaleFn = null;
     });
+  }
+
+  /** Běží právě velká oslava? (tlačítko Zpět na Androidu ji zavře) */
+  isFinaleOpen(): boolean {
+    return this.finaleOpen;
+  }
+
+  /** Zavře velkou oslavu, stejně jako ťuknutí na fajfku. */
+  closeFinale(): void {
+    this.closeFinaleFn?.();
   }
 
   private roomCard(room: HouseRoom, x: number, y: number, outdoor = false): void {
