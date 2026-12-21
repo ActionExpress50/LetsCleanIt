@@ -198,5 +198,6 @@ keyPassword=…
 - **Bez service workeru:** build `--mode android` vypne PWA (v aplikaci by jen překážel).
 - **Na celou obrazovku, naležato:** systémové lišty se schovají (tahem od okraje se na chvíli ukážou),
   orientace je jen na šířku.
-- **Zpět hru nezavře:** dítě ho snadno spustí tahem od okraje při přetahování. Z hry se odchází tlačítkem Domů.
+- **Zpět:** na úvodu a na mapě domu hru zavře (postup zůstane uložený), při oslavě zavře oslavu.
+  V místnosti nedělá nic, protože ho dítě snadno spustí tahem od okraje při přetahování věcí.
 - **Postup** se ukládá do úložiště aplikace (localStorage), odinstalováním se smaže.
