@@ -662,7 +662,8 @@ export class HoldTask extends Task<HoldTaskDef> {
   nudgeLeftovers(): void {
     const obj = this.control ?? this.tool?.img;
     if (!obj || this.scene.tweens.isTweening(obj)) return;
-    this.scene.tweens.add({ targets: obj, scale: obj.scale * 1.15, duration: 170, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
+    // scaleX a scaleY zvlášť: zrcadlená hubice hadice má scaleX záporné (`scale` by byl 0 a zmizela by)
+    this.scene.tweens.add({ targets: obj, scaleX: obj.scaleX * 1.15, scaleY: obj.scaleY * 1.15, duration: 170, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
   }
 
   getHint(): Hint | null {
