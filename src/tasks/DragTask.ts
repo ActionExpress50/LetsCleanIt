@@ -185,6 +185,7 @@ export class DragTask extends Task<DragTaskDef> {
       for (const t of this.active) if (!ok || t !== target) t.hover(false);
       if (ok && this.blocked) {
         // ještě to nejde (kachničky do prázdné vany): vrátit a ukázat, co je potřeba dřív
+        target.hover(false);
         this.returnHome(s);
         for (const b of this.blockers) if (!b.done) b.nudgeLeftovers();
       } else if (ok) this.place(s, target, zone);
@@ -389,6 +390,8 @@ export class DragTask extends Task<DragTaskDef> {
       phase: this.phase,
       finishMs: this.finishMs,
       count: this.def.count ?? null,
+      // cíle, které teď žlutě svítí (předmět je nad nimi)
+      outlined: this.active.filter((t) => t.outlined).map((t) => t.def.id),
       items: this.items.map((s) => ({
         id: s.def.id,
         x: s.img.x,
