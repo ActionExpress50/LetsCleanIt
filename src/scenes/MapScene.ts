@@ -12,6 +12,8 @@ import { DESIGN_W } from '../core/validate';
 const CARD_W = 250;
 const CARD_H = 200;
 const STAMP_SCALE = 0.78;
+/** Po návratu ťuknutím kamkoliv mapa chvilku nereaguje (dítě často ťukne dvakrát). */
+const TAP_REST_MS = 800;
 
 /** Mapa domu: karty místností, zámky, známky za dokončené, podkroví a album samolepek dole. */
 export class MapScene extends Phaser.Scene {
@@ -26,12 +28,14 @@ export class MapScene extends Phaser.Scene {
   /** Místnost uklizená poprvé – její známka přiletí s animací. */
   private stampRoom: string | null = null;
 
-  create(data?: { finale?: boolean; stamp?: string }): void {
+  create(data?: { finale?: boolean; stamp?: string; tapped?: boolean }): void {
     this.finales = 0;
     this.finaleOpen = false;
     this.closeFinaleFn = null;
     this.stamped = null;
     this.stampRoom = data?.stamp ?? null;
+    this.input.enabled = !data?.tapped;
+    if (data?.tapped) this.time.delayedCall(TAP_REST_MS, () => (this.input.enabled = true));
     outdoorBackdrop(this);
     driftingClouds(this, [
       [1000, 260, 0.55],

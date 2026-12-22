@@ -18,6 +18,13 @@ import { confetti, fadeIn, makeSticker, sparkleBurst } from '../ui/effects';
 /** Jak moc se zrychlí čas, když se dokončená místnost potichu "douklízí" (doběhne myčka…). */
 const TIDY_SPEED = 50;
 
+/** Tak dlouho po začátku oslavy ťuknutí ještě nevede na mapu (samolepka přiletí, domeček vyskočí). */
+const LEAVE_AFTER_MS = 3000;
+/** Kdo ťuká dál, tomu se odchod odkládá: na mapu vede až ťuknutí po takhle dlouhé pauze… */
+const LEAVE_PAUSE_MS = 700;
+/** …nejpozději ale po této době od začátku oslavy, ať se na mapu dostane i ten, kdo ťuká pořád. */
+const LEAVE_LATEST_MS = 6000;
+
 /**
  * Jedna místnost = jedna instance této scény s daty z JSONu.
  * Úkoly jdou plnit v libovolném pořadí; po splnění všech přijde oslava a samolepka.
@@ -37,6 +44,10 @@ export class RoomScene extends Phaser.Scene {
   private hintBtn!: Phaser.GameObjects.Image;
   /** Žárovka se po chvíli nečinnosti začne nabízet (kývat se), sama ale nic neukáže. */
   private hintInvite: Phaser.Tweens.TweenChain | null = null;
+  /** Čas (herní smyčky), od kdy ťuknutí kamkoliv při oslavě vede na mapu; null = oslava neběží. */
+  private leaveAt: number | null = null;
+  private leaveLatest = 0;
+  private leaving = false;
   /** Čas (herní smyčky), kdy doběhne poslední závěrečná animace úkolu. */
   private finishAt = 0;
   private bar!: TaskBar;
@@ -58,6 +69,8 @@ export class RoomScene extends Phaser.Scene {
     this.finaleNext = false;
     this.stampNext = false;
     this.finishAt = 0;
+    this.leaveAt = null;
+    this.leaving = false;
     this.tidy = state.isCompleted(data.roomId) && !data.replay;
     this.tidyEnded = false;
   }
@@ -109,9 +122,10 @@ export class RoomScene extends Phaser.Scene {
     this.hintBtn = iconButton(this, DESIGN_W - 70, 66, 'hint', () => this.showHint()).setName('hint');
 
     // Každý dotyk kamkoli = dítě je aktivní → schovej nápovědu, restartuj časovač.
-    this.input.on('pointerdown', () => {
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       unlockAudio();
       this.poke();
+      if (!over.includes(this.homeBtn)) this.tapCelebration(p.worldX, p.worldY);
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stopVoice());
@@ -285,6 +299,9 @@ export class RoomScene extends Phaser.Scene {
     state.completeRoom(this.room.id, sticker.id);
     this.finaleNext = !before && houseDone();
 
+    this.leaveAt = this.now() + LEAVE_AFTER_MS;
+    this.leaveLatest = this.now() + LEAVE_LATEST_MS;
+
     // místnost se "rozzáří"
     const glow = this.add.rectangle(DESIGN_W / 2, DESIGN_H / 2, DESIGN_W, DESIGN_H, 0xffffff, 0).setDepth(250);
     this.tweens.add({ targets: glow, fillAlpha: 0.55, duration: 600, yoyo: true, hold: 300 });
@@ -329,8 +346,26 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
-  private goHome(): void {
-    this.scene.start('Map', { finale: this.finaleNext, stamp: this.stampNext ? this.room.id : undefined });
+  /**
+   * Ťuknutí kamkoliv při oslavě vrátí dítě na mapu, domeček tak nemusí hledat. Dokud ještě
+   * ťuká ze hry, jen to zajiskří a odchod se o chvilku odloží, ať o samolepku nepřijde.
+   */
+  private tapCelebration(x: number, y: number): void {
+    if (this.leaveAt === null || this.leaving) return;
+    sparkleBurst(this, x, y, 8);
+    const now = this.now();
+    if (now < this.leaveAt) {
+      this.leaveAt = Math.min(Math.max(this.leaveAt, now + LEAVE_PAUSE_MS), this.leaveLatest);
+      return;
+    }
+    this.leaving = true;
+    sfx.tap();
+    this.time.delayedCall(150, () => this.goHome(true));
+  }
+
+  /** `tapped` = ťuknutím kamkoliv; mapa pak chvilku nereaguje, ať druhé ťuknutí neotevře místnost. */
+  private goHome(tapped = false): void {
+    this.scene.start('Map', { finale: this.finaleNext, stamp: this.stampNext ? this.room.id : undefined, tapped });
   }
 
   /** Ladění a e2e testy: stav úkolů v návrhových souřadnicích. */
