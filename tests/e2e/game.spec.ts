@@ -103,6 +103,44 @@ test('celá kuchyň jde dohrát jen dotykem, postup přežije znovuotevření', 
   expect(errors).toEqual([]);
 });
 
+test('po oslavě vede na mapu ťuknutí kamkoliv, ťukání ze hry ale oslavu nepřeruší', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(KITCHEN);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await roomInfo(page);
+  await page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).debugCompleteAll());
+  await expect.poll(async () => (await roomInfo(page)).celebrated, { timeout: 15_000, intervals: [50] }).toBe(true);
+
+  // dítě ještě ťuká jako o závod: oslava běží dál, i když už domeček vyskočil
+  const middle = { x: 210, y: 300 }; // na mapě je tu karta kuchyně
+  for (let i = 0; i < 14; i++) {
+    await tap(page, middle);
+    await page.waitForTimeout(250);
+  }
+  expect(await activeScenes(page)).toEqual(['Room']);
+
+  // chvilku počká a ťukne (dvakrát rychle po sobě): je na mapě a druhé ťuknutí nic neotevře
+  await page.waitForTimeout(1000);
+  await tap(page, middle);
+  await page.waitForTimeout(300);
+  await tap(page, middle);
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await expect
+    .poll(() => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).stamped))
+    .toBe('kitchen');
+  expect(await activeScenes(page)).toEqual(['Map']);
+
+  // pak mapa zase normálně reaguje; v uklizené místnosti ťuknutí na mapu nevede
+  await page.waitForTimeout(500);
+  await tap(page, middle);
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await expect.poll(async () => (await roomInfo(page)).tidyReady).toBe(true);
+  await tap(page, { x: 640, y: 500 });
+  await page.waitForTimeout(600);
+  expect(await activeScenes(page)).toEqual(['Room']);
+  expect(errors).toEqual([]);
+});
+
 test('mapa: podkroví je zamčené až do uklizení zahrady, hotová místnost má známku', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?mute');
