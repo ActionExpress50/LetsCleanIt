@@ -3,6 +3,7 @@ import type { Voice, WashTaskDef } from '../data/types';
 import { sfx, speak } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { bubbles, sparkleBurst } from '../ui/effects';
+import { outlineRect } from '../ui/outline';
 import { ScrubTask } from './ScrubTask';
 import type { Hint } from './Task';
 import { ToolView } from './tool';
@@ -29,6 +30,8 @@ export class WashTask extends ScrubTask<WashTaskDef> {
   private hook!: TargetView;
   private water!: Img;
   private sinkGlow!: Phaser.GameObjects.Graphics;
+  /** pánev je nad dřezem (dřez se žlutě ohraničí) */
+  private overSink = false;
   /** vrstva, která jezdí s pánví (pěna s bylinkami, pak kapky) */
   private layer: Layer | null = null;
   /** utírá utěrka (ne houbička, která zrovna dojíždí v ruce) */
@@ -290,11 +293,9 @@ export class WashTask extends ScrubTask<WashTaskDef> {
   }
 
   private glowSink(on: boolean): void {
-    this.sinkGlow.clear();
-    if (!on) return;
-    const { x, y, w, h } = this.def.rinse.sink;
-    this.sinkGlow.fillStyle(0xbfe6ff, 0.35).fillRoundedRect(x - w / 2, y - h / 2, w, h, 16);
-    this.sinkGlow.lineStyle(4, 0x5aa9e6, 0.9).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 16);
+    if (on) outlineRect(this.sinkGlow, this.def.rinse.sink);
+    else this.sinkGlow.clear();
+    this.overSink = on;
   }
 
   private returnPan(): void {
@@ -387,6 +388,7 @@ export class WashTask extends ScrubTask<WashTaskDef> {
       pan: { x: this.object.x, y: this.object.y, texture: this.object.texture.key },
       sink: { x: this.def.rinse.sink.x, y: this.def.rinse.sink.y },
       hook: { x: slot.x, y: slot.y },
+      outlined: [...(this.overSink ? ['sink'] : []), ...(this.hook.outlined ? [t.id] : [])],
       towel: { x: this.def.dry.tool.x, y: this.def.dry.tool.y },
     };
   }

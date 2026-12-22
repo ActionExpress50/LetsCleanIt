@@ -421,7 +421,10 @@ function birdSit(ctx: Ctx): void {
 
 /** Jemná záře kolem okénka (cíl, kam se nosí pavoučci; při přiblížení se trochu nafoukne). */
 function windowGlow(ctx: Ctx): void {
-  const g = ctx.createRadialGradient(100, 110, 50, 100, 110, 98);
+  // sytost klesne na půlku na okraji rámu okýnka, tam se pak obtáhne ohraničení (ui/outline.ts)
+  const inner = 50;
+  const outer = inner + (ATTIC.window.frame - inner) / 0.8;
+  const g = ctx.createRadialGradient(100, 112, inner, 100, 112, outer);
   g.addColorStop(0, 'rgba(255,240,170,0)');
   g.addColorStop(0.6, 'rgba(255,240,170,0.18)');
   g.addColorStop(1, 'rgba(255,240,170,0)');

@@ -119,6 +119,8 @@ tests/e2e/            Playwright
   bez něj předměty zůstanou vidět na cíli. `"slots"` = přesná místa, kam se předměty popořadě postaví
   (polštáře na gauči); místo může mít `"depth"` (kachnička mezi vodou a stěnou vany) a `"float": true`
   (pohupuje se na vodě). Předmět s `"placedSprite"` po uložení změní obrázek (ručník na háčku visí).
+  - Místo, nad kterým dítě drží předmět, se vždycky žlutě ohraničí (`src/ui/outline.ts`): podle tvaru kresby,
+    u cíle se zónami jen zóna pod předmětem. Svítí i nad špatným místem, znamená „sem to teď pustíš“.
   - `sequence` = předměty jdou na místo jen popořadě, jak jsou v `items` (ustlat postel); který ještě
     nepřišel na řadu, se vrátí a ten správný poskočí. `"behavior": "cupboard"` u úkolu bez druhé fáze
     (skříň na oblečení) se otevře hned a po uklizení zavře; zóna s `"hang": true` = věci visí z její horní hrany.

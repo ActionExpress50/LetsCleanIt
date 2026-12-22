@@ -9,6 +9,7 @@ import { WASHER_DRUM } from '../art/laundry';
 import { RABBIT_MOUTH } from '../art/garden';
 import { CRAYON_ZIP, HANGER_HOOK } from '../art/kidsroom';
 import { bubbles, dustPuff, sparkleBurst, steam } from '../ui/effects';
+import { OUTLINE_DEPTH, ShapeOutline, outlineRect } from '../ui/outline';
 
 type Img = Phaser.GameObjects.Image;
 
@@ -33,8 +34,14 @@ export abstract class TargetView {
     return this.def.id;
   }
 
-  /** Předmět je (není) nad cílem; `zone` = nad kterou zónou. */
+  /**
+   * Předmět je (není) nad cílem; `zone` = nad kterou zónou. Každý cíl se přitom žlutě ohraničí
+   * (`outline`, nebo jen zóna), ať dítě všude vidí, kam předmět pustí.
+   */
   abstract hover(on: boolean, zone?: string): void;
+
+  /** Svítí teď ohraničení cíle (nebo jeho zóny)? */
+  abstract get outlined(): boolean;
 
   /**
    * Vrstva, ve které má být předmět v ruce, když je nad cílem v bodě `x`, `y` (null = nad vším).
@@ -60,17 +67,27 @@ export abstract class TargetView {
 export class OpenTarget extends TargetView {
   protected img: Img;
   protected placed: Img[] = [];
+  /** uložené předměty, které už dosedly (ohraničení obtáhne i je) */
+  private readonly resting: Img[] = [];
+  protected readonly outline: ShapeOutline;
   /** kolik míst bez jména (`slots` bez `item`) už je obsazených */
   private freeUsed = 0;
 
   constructor(scene: Phaser.Scene, def: DropTarget) {
     super(scene, def);
     this.img = scene.add.image(def.x, def.y, def.sprite).setDepth(5);
+    this.outline = new ShapeOutline(scene, () => [this.img, ...this.resting]);
+  }
+
+  get outlined(): boolean {
+    return this.outline.visible;
   }
 
   hover(on: boolean, _zone?: string): void {
+    if (on) this.outline.show();
+    else this.outline.hide();
     // velký cíl (gauč) se nafoukne méně, ať "neuskočí"
-    // postel se nenafukuje (zploštila by se), předmět nad ní stačí
+    // postel se nenafukuje (zploštila by se), ohraničení stačí
     if (this.layered) return;
     this.img.setScale(on ? 1 + Math.min(0.05, 12 / this.def.w) : 1);
   }
@@ -128,6 +145,7 @@ export class OpenTarget extends TargetView {
       ease: 'Back.easeOut',
       onComplete: () => {
         img.setDepth(slot.depth ?? 10);
+        this.resting.push(img);
         if (this.layered) this.settled.push({ img, y: slot.y });
         // kachnička na vodě se pohupuje
         if (slot.float) {
@@ -175,7 +193,7 @@ export class ZonedTarget extends OpenTarget {
   constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
     super(scene, def);
     this.expected = expected;
-    this.glow = scene.add.graphics().setDepth(9);
+    this.glow = scene.add.graphics().setDepth(OUTLINE_DEPTH);
   }
 
   protected get zones(): DropZone[] {
@@ -198,15 +216,17 @@ export class ZonedTarget extends OpenTarget {
     return [...this.zones].sort((a, b) => dist(a) - dist(b))[0].id;
   }
 
-  /** Zóna, nad kterou předmět je, se jemně rozsvítí – dítě vidí, kam ho pouští. */
+  get outlined(): boolean {
+    return this.glowZone !== undefined;
+  }
+
+  /** Ohraničí se jen zóna, nad kterou předmět je – dítě vidí, kam ho pouští. */
   hover(on: boolean, zone?: string): void {
     const z = on ? this.zones.find((q) => q.id === zone) : undefined;
     if (z?.id === this.glowZone) return;
     this.glowZone = z?.id;
-    this.glow.clear();
-    if (!z) return;
-    this.glow.fillStyle(0xfff3b0, 0.35).fillRoundedRect(z.x - z.w / 2, z.y - z.h / 2, z.w, z.h, 10);
-    this.glow.lineStyle(4, 0xffe066, 0.95).strokeRoundedRect(z.x - z.w / 2, z.y - z.h / 2, z.w, z.h, 10);
+    if (z) outlineRect(this.glow, z);
+    else this.glow.clear();
   }
 
   /**
@@ -522,6 +542,7 @@ export class LidTarget extends TargetView {
   /** Kolik předmětů právě padá dovnitř – do té doby víko zůstane otevřené. */
   private falling = 0;
   static readonly OPEN_ANGLE = -38;
+  private readonly outline: ShapeOutline;
 
   constructor(scene: Phaser.Scene, def: DropTarget) {
     super(scene, def);
@@ -534,6 +555,7 @@ export class LidTarget extends TargetView {
       .image(x - w / 2 + BIN_HINGE.x, y - h / 2 + BIN_HINGE.y, `${sprite}_lid`)
       .setOrigin(BIN_HINGE.x / w, BIN_HINGE.y / h)
       .setDepth(7);
+    this.outline = new ShapeOutline(scene, () => [this.inside, this.body, this.lid], 60);
   }
 
   private setOpen(open: boolean): void {
@@ -554,8 +576,14 @@ export class LidTarget extends TargetView {
     }
   }
 
+  get outlined(): boolean {
+    return this.outline.visible;
+  }
+
   hover(on: boolean): void {
     this.hovered = on;
+    if (on) this.outline.show();
+    else this.outline.hide();
     // Víko se zavře, až všechno, co padá, je uvnitř.
     if (on) this.setOpen(true);
     else if (this.falling === 0) this.setOpen(false);
@@ -574,6 +602,7 @@ export class LidTarget extends TargetView {
     // předmět už je zvednutý (×1.15), padá v poměru ke své velikosti
     const base = img.scale / 1.15;
     this.hovered = false;
+    this.outline.hide();
     this.falling++;
     this.setOpen(true);
     // předmět poskočí nad otvor a propadne dovnitř (za přední stěnu koše)
@@ -624,18 +653,23 @@ export class BoxTarget extends TargetView {
   private lidOpen: Img | null = null;
   private chestLid: Img | null = null;
   private readonly inside: Img[] = [];
+  /** předměty, které už v krabici dosedly */
+  private readonly settled: Img[] = [];
   /** kolik pastelek už dosedlo (víko sklapne až po poslední) */
   private landed = 0;
   private closing = false;
   private count = 0;
   private hovered = false;
   private hoverTween: Phaser.Tweens.Tween | null = null;
+  private readonly outline: ShapeOutline;
   private readonly expected: number;
 
   constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
     super(scene, def);
     this.back = scene.add.image(def.x, def.y, `${def.sprite}_inside`).setDepth(4);
     this.front = scene.add.image(def.x, def.y, def.sprite).setDepth(6);
+    // i s otevřeným víkem truhly a hračkami, které z krabice koukají
+    this.outline = new ShapeOutline(scene, () => [this.lidOpen, this.back, ...this.settled, this.front]);
     this.expected = Math.max(1, expected[def.id] ?? 1);
     if (scene.textures.exists(`${def.sprite}_lid`) && scene.textures.exists(`${def.sprite}_zip`)) {
       const { left, rim } = this.edges();
@@ -825,9 +859,15 @@ export class BoxTarget extends TargetView {
     return Math.abs(x - tx) <= w / 2 + 10 && y >= ty - h / 2 - 50 && y <= ty + h / 2 + 10;
   }
 
+  get outlined(): boolean {
+    return this.outline.visible;
+  }
+
   hover(on: boolean): void {
     if (on === this.hovered) return;
     this.hovered = on;
+    if (on) this.outline.show();
+    else this.outline.hide();
     const s = on ? 1.06 : 1;
     // jen vlastní tween velikosti, ať se nezastaví poskočení krabice
     this.hoverTween?.stop();
@@ -880,6 +920,7 @@ export class BoxTarget extends TargetView {
         sparkleBurst(scene, x, rim, 10);
         this.hop();
         this.landed++;
+        this.settled.push(img);
         this.tryClose();
       },
     });
@@ -910,6 +951,7 @@ export class WasherTarget extends TargetView {
   private readonly placed: Img[] = [];
   private readonly cx: number;
   private readonly cy: number;
+  private readonly outline: ShapeOutline;
 
   constructor(scene: Phaser.Scene, def: DropTarget) {
     super(scene, def);
@@ -930,6 +972,8 @@ export class WasherTarget extends TargetView {
     if (scene.textures.exists(edgeKey)) {
       this.edge = scene.add.image(this.door.x, this.door.y, edgeKey).setOrigin(0, 0.5).setDepth(6.9);
     }
+    // těsně nad dvířky (7), za košem na prádlo, který stojí před pračkou (8)
+    this.outline = new ShapeOutline(scene, () => [this.img, this.edge, this.door], 20, 7.5);
     this.syncDoor();
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.syncDoor, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, this.syncDoor, this));
@@ -955,7 +999,13 @@ export class WasherTarget extends TargetView {
     return Math.abs(x - tx) <= w / 2 + 20 && Math.abs(y - ty) <= h / 2 + 30;
   }
 
+  get outlined(): boolean {
+    return this.outline.visible;
+  }
+
   hover(on: boolean): void {
+    if (on) this.outline.show();
+    else this.outline.hide();
     this.zoom = on ? 1.03 : 1;
     this.img.setScale(this.zoom);
     this.syncDoor();
@@ -1057,10 +1107,12 @@ export class EatTarget extends TargetView {
   private readonly dots: Img[] = [];
   private eaten = 0;
   private hovered = false;
+  private readonly outline: ShapeOutline;
 
   constructor(scene: Phaser.Scene, def: DropTarget, expected: Record<string, number>) {
     super(scene, def);
     this.img = scene.add.image(def.x, def.y, def.sprite).setDepth(5);
+    this.outline = new ShapeOutline(scene, () => [this.img]);
     const n = Math.max(1, expected[def.id] ?? 1);
     const gap = 44;
     // cedulka s puntíky: kolik toho zvířátko sní
@@ -1121,9 +1173,15 @@ export class EatTarget extends TargetView {
     return Math.abs(x - tx) <= w / 2 + 20 && Math.abs(y - ty) <= h / 2 + 30;
   }
 
+  get outlined(): boolean {
+    return this.outline.visible;
+  }
+
   hover(on: boolean): void {
     if (on === this.hovered) return;
     this.hovered = on;
+    if (on) this.outline.show();
+    else this.outline.hide();
     // nad zvířátkem s jídlem: otevře pusu (těší se)
     this.img.setTexture(on ? `${this.def.sprite}_munch` : this.def.sprite);
   }
