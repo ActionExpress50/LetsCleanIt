@@ -124,6 +124,11 @@ export interface DragItem extends Placed {
    * Předměty se stejným krokem jdou v libovolném pořadí (polštář a peřina).
    */
   step?: number;
+  /**
+   * Z čeho předmět je (talíř, sklo, papír): tak zazní, když se zvedne (tiše) a když dopadne na místo.
+   * Bez něj platí `sound.pick` a `sound.place` úkolu.
+   */
+  sound?: SampleId;
 }
 
 /**
@@ -142,6 +147,10 @@ export interface TaskSound {
   appear?: SampleId;
   /** nasadí se hadička (`hoseSwitch`) */
   clip?: SampleId;
+  /** `wash`: z kohoutku teče voda (smyčka) */
+  rinse?: SampleId;
+  /** `wash`: tah utěrkou */
+  wipe?: SampleId;
 }
 
 interface TaskBase {

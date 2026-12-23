@@ -5,7 +5,7 @@ import { LOOP_PAD, SAMPLES, sampleFiles, type SampleDef, type SampleId } from '.
 
 /**
  * Zvuky a hlas:
- *  - efekty = krátké tóny přes WebAudio; činnosti v garáži mají zvuky ze souborů (`playSample`),
+ *  - efekty = krátké tóny přes WebAudio; činnosti mají zvuky ze souborů (`playSample`),
  *    když soubor není načtený, zahraje se zase jen tón,
  *  - hlas = MP3 nahrávky v public/audio/ (vygenerované Piper TTS, viz scripts/generate-voice.mjs,
  *    nebo vlastní nahrávky rodiče přes `voice.file`); syntéza řeči prohlížeče je jen záloha.
@@ -289,6 +289,29 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   mouse: () => sfx.squeak(),
   horn: () => sfx.horn(),
   bell: () => sfx.bell(),
+  plate: () => sfx.pick(),
+  cup: () => sfx.pick(),
+  cutlery: () => sfx.pick(),
+  plastic: () => sfx.pick(),
+  bag: () => sfx.pick(),
+  paper: () => sfx.pick(),
+  cardboard: () => sfx.pick(),
+  glass: () => sfx.pick(),
+  dw_open: () => sfx.doorOpen(),
+  dw_close: () => sfx.doorClose(),
+  dw_run: (seconds) => sfx.wash(seconds),
+  cupboard_open: () => sfx.doorOpen(),
+  cupboard_close: () => sfx.doorClose(),
+  drawer_open: () => sfx.doorOpen(),
+  drawer_close: () => sfx.doorClose(),
+  lid_open: () => sfx.lidOpen(),
+  lid_close: () => sfx.lidClose(),
+  cloth: () => sfx.scrub(),
+  pan: () => undefined, // zazní aspoň „správně“
+  pan_pick: () => sfx.pick(),
+  tap: (seconds) => sfx.wash(seconds),
+  tap_end: () => undefined,
+  tick: () => sfx.tick(),
 };
 
 function throttled(gap: number, play: () => void): () => void {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrubWith, tap, toPage, type Pt } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, samplesPlayed, scrubWith, tap, toPage, type Pt } from './helpers';
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const GARAGE = '/?mute&seed=1&room=garage';
@@ -262,8 +262,6 @@ test('po nápovědě (žárovce) hadice nezmizí a jde dál vzít do ruky', asyn
   await rinseCar(page);
   expect(errors).toEqual([]);
 });
-
-const samplesPlayed = (page: Page) => page.evaluate(() => ({ ...window.__pomocnicek!.sampleStats.played }) as Record<string, number>);
 
 test('činnosti v garáži znějí ze zvukových souborů', async ({ page }) => {
   const errors = collectErrors(page);
