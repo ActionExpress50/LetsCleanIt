@@ -86,9 +86,9 @@ const SOUNDS = {
   /** dvířka skříňky zaklapnou */
   cupboard_close: { hp: 90, fadeIn: 0.005, fadeOut: 0.2, cuts: [[511934, 5.475, 0.6]] },
   /** dřevěný šuplík se vysune */
-  drawer_open: { hp: 100, fadeIn: 0.03, fadeOut: 0.15, cuts: [[803216, 0.12, 0.7]] },
+  drawer_open: { hp: 100, fadeIn: 0.005, fadeOut: 0.12, cuts: [[232933, 0.23, 0.36], [232933, 5.85, 0.4]] },
   /** šuplík zajede a dorazí */
-  drawer_close: { hp: 100, fadeIn: 0.05, fadeOut: 0.12, cuts: [[803216, 2.62, 0.55]] },
+  drawer_close: { hp: 80, boost: 6, fadeIn: 0.02, fadeOut: 0.15, cuts: [[232933, 0.99, 0.6], [232933, 3.66, 0.6]] },
   /** víko plastové popelnice se zvedne */
   lid_open: { hp: 80, fadeIn: 0.005, fadeOut: 0.08, cuts: [[873434, 12.8, 0.18], [873434, 13.42, 0.2], [873434, 13.94, 0.2]] },
   /** víko plastové popelnice klapne */
@@ -99,10 +99,10 @@ const SOUNDS = {
   pan: { hp: 100, fadeIn: 0.003, fadeOut: 0.3, cuts: [[390000, 0.245, 0.75], [390000, 1.06, 0.39]] },
   /** pánev se zvedne z linky */
   pan_pick: { hp: 150, fadeIn: 0.005, fadeOut: 0.2, cuts: [[209002, 0.745, 0.45]] },
+  /** drátěnka drhne nádobí */
+  scrub: { hp: 300, boost: 4, fadeIn: 0.02, fadeOut: 0.07, cuts: [[118613, 2.49, 0.25], [118613, 18.66, 0.22], [118613, 20.64, 0.28], [118613, 21.02, 0.34]] },
   /** z kohoutku teče voda do dřezu */
-  tap: { loop: 0.5, hp: 150, boost: 4, cuts: [[347941, 0.3, 4.5]] },
-  /** kohoutek se zavře a zbytek vody doteče */
-  tap_end: { hp: 150, boost: 4, fadeIn: 0.004, fadeOut: 0.3, cuts: [[347941, 5.15, 0.65]] },
+  tap: { loop: 0.5, hp: 150, boost: 4, cuts: [[107116, 0.5, 5]] },
   /** hodiny tiknou */
   tick: { hp: 1500, fadeIn: 0.005, fadeOut: 0.03, cuts: [[442647, 0.31, 0.12], [442647, 1.32, 0.12], [442647, 2.32, 0.12], [442647, 3.32, 0.12]] },
 };

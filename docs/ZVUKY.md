@@ -44,7 +44,7 @@ stáhnout bez účtu.
 | `hose` | voda z hadice | [Morphagene Carwash Reel.wav](https://freesound.org/people/makenoisemusic/sounds/536154/), makenoisemusic |
 | `hose_end` | hadice se pustí a dokape | [water spray in plastic bucket fill from hose with nozzle.wav](https://freesound.org/people/kyles/sounds/452663/), kyles |
 | `splash` | voda steče z auta na zem | [Spilling Water On The Floor](https://freesound.org/people/altfuture/sounds/174637/), altfuture |
-| `sponge` | mytí auta a pánve houbičkou | [Squeaky window cleaner.wav](https://freesound.org/people/Jim%20Goad/sounds/272477/), Jim Goad |
+| `sponge` | mytí auta houbičkou | [Squeaky window cleaner.wav](https://freesound.org/people/Jim%20Goad/sounds/272477/), Jim Goad |
 | `pump` | pumpička na kolo | [J8_pumping tire.mp3](https://freesound.org/people/Iamgiorgio/sounds/371838/), Iamgiorgio |
 | `clip` | hadička zacvakne na ventilek | [Transport truck roll up door open - close edited.wav](https://freesound.org/s/403715/), douglasbruce |
 | `metal_pick` | zvednutí nářadí | [toolbox automobile workshop.wav](https://freesound.org/people/ruicustodio/sounds/143906/), ruicustodio<br>[wrenches_rustle_clank.wav](https://freesound.org/people/vibe_crc/sounds/59322/), vibe_crc |
@@ -70,11 +70,12 @@ stáhnout bez účtu.
 | `dw_open`, `dw_close` | dvířka myčky | [Dishwasher Door.wav](https://freesound.org/people/RutgerMuller/sounds/50705/), RutgerMuller |
 | `dw_run` | myčka myje | [Dishwasher in use - Recorded stereo at 5 cm](https://freesound.org/people/Lowtr/sounds/734818/), Lowtr |
 | `cupboard_open`, `cupboard_close` | skříňka v kuchyni a skříň v dětském pokoji | [big cabinet doors open and close.wav](https://freesound.org/people/lartti/sounds/511934/), lartti |
-| `drawer_open`, `drawer_close` | šuplík na příbory | [Drawer Opening + Closing 4](https://freesound.org/people/HECKFRICKER/sounds/803216/), HECKFRICKER |
+| `drawer_open`, `drawer_close` | šuplík na příbory | [Wooden Drawer Opening/Closing.mp3](https://freesound.org/people/bmusic92/sounds/232933/), bmusic92 |
 | `lid_open` | víko koše se zvedne | [Trash Can Slams Denoised 01](https://freesound.org/people/loganzsound/sounds/873434/), loganzsound |
 | `lid_close` | víko koše klapne | [Trash Can Slams Denoised 02](https://freesound.org/people/loganzsound/sounds/873435/), loganzsound |
 | `pan_pick` | zvednutí pánve | [Pots and Pans Clatter 1](https://freesound.org/people/OwlStorm/sounds/209002/), OwlStorm |
 | `pan` | pánev na háčku a v dřezu | [metal banging- high pitch](https://freesound.org/people/morganveilleux/sounds/390000/), morganveilleux |
-| `tap`, `tap_end` | voda z kohoutku, zavření | [Closing water tap](https://freesound.org/people/grizzlypwn/sounds/347941/), grizzlypwn |
+| `scrub` | drhnutí pánve houbičkou | [scrubbing dishes with brillo pad.WAV](https://freesound.org/people/krb21/sounds/118613/), krb21 |
+| `tap` | voda z kohoutku | [Water_Sink.wav](https://freesound.org/people/tec_studio/sounds/107116/), tec_studio |
 | `cloth` | utírání pánve utěrkou | [fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
 | `tick` | hodiny na zdi (ťuknutí) | [Clock tick 1.mp3](https://freesound.org/people/TheHiraHira/sounds/442647/), TheHiraHira |

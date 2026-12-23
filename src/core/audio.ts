@@ -306,11 +306,11 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   drawer_close: () => sfx.doorClose(),
   lid_open: () => sfx.lidOpen(),
   lid_close: () => sfx.lidClose(),
+  scrub: () => sfx.scrub(),
   cloth: () => sfx.scrub(),
   pan: () => undefined, // zazní aspoň „správně“
   pan_pick: () => sfx.pick(),
   tap: (seconds) => sfx.wash(seconds),
-  tap_end: () => undefined,
   tick: () => sfx.tick(),
 };
 

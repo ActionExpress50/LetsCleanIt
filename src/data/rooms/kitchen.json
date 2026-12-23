@@ -70,7 +70,7 @@
       "type": "wash",
       "icon": "pan",
       "voice": { "text": "Pánev do myčky nesmí. Vezmi houbičku a umyj ji!" },
-      "sound": { "work": "sponge", "rinse": "tap", "wipe": "cloth", "pick": "pan_pick", "place": "pan" },
+      "sound": { "work": "scrub", "rinse": "tap", "wipe": "cloth", "pick": "pan_pick", "place": "pan" },
       "object": {
         "sprite": "pan", "x": 860, "y": 404, "w": 230, "h": 96,
         "area": { "cx": 0.348, "cy": 0.448, "rx": 0.261, "ry": 0.24 }

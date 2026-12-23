@@ -317,10 +317,10 @@ test('kuchyň zní ze zvukových souborů: nádobí, myčka, koše i pánev', as
   await putDishesAway(page);
   await expect.poll(async () => (await samplesPlayed(page)).cupboard_close ?? 0).toBe(1);
   const played = await samplesPlayed(page);
-  for (const id of ['sponge', 'cloth']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
+  for (const id of ['scrub', 'cloth']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
   // tekoucí voda a mytí jsou jedna souvislá smyčka; pánev cinkne v dřezu a na háčku
   expect(played).toMatchObject({
-    tap: 1, tap_end: 1, pan_pick: 2, pan: 2,
+    tap: 1, pan_pick: 2, pan: 2,
     plate: 16, cup: 8, cutlery: 8,
     dw_close: 1, dw_run: 1, dw_open: 1, cupboard_open: 1, drawer_open: 1, drawer_close: 1,
   });
