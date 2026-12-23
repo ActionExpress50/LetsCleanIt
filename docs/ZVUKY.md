@@ -10,17 +10,35 @@ je v `src/data/sfx.ts`. Úkol si je vybírá v JSONu místnosti:
 Úkol bez `sound` zní jako dřív (krátké tóny ze `src/core/audio.ts`). Stejný tón zahraje i tehdy, když
 soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky jen garáž (issue #47).
 
-## Jak nahradit zvuk nahrávkou
+## Jak přidat nebo vyměnit zvuk
 
-1. Licence musí dovolit použití ve vydané aplikaci. Bereme jen **CC0** (Freesound, Kenney).
-2. Vystřihnout jeden tah nebo úder, mono MP3, špička kolem -1 dB. Víc variant = soubory `_1`, `_2`…
-   a počet ve `variants`.
-3. Smyčka (`loop`) má na začátku i na konci 0,1 s navíc, hraje se jen prostředek (`LOOP_PAD`) a musí navazovat.
-4. Zvuk smazat ze `scripts/generate-sfx.mjs`, jinak by ho další spuštění skriptu přepsalo.
+1. Licence musí dovolit použití ve vydané aplikaci. Bereme jen **CC0** a ověřujeme ji na stránce zvuku.
+2. Nahrávku uložit jako `<číslo z Freesoundu>.mp3` do složky mimo repozitář.
+3. V `scripts/cut-sfx.mjs` zapsat, odkud kam se stříhá. Jeden střih = jeden tah nebo úder = jedna varianta.
+   Počet variant musí sedět s `variants` v `src/data/sfx.ts`.
+4. `node scripts/cut-sfx.mjs <složka> <zvuk>` vystřihne, ořízne dunění, srovná hlasitost a uloží mono MP3.
+   Smyčku (`loop`) sám prolne, aby navazovala, a na oba konce přidá 0,1 s (`LOOP_PAD`).
 5. Dopsat řádek do tabulky.
 
 ## Odkud zvuky jsou
 
-| Zvuk | Kde zní | Zdroj | Licence |
-|---|---|---|---|
-| všechny (`hose`, `sponge`, `pump`, `metal`, `metal_pick`, `mop`, `broom`, `grit`, `clip`, `splash`, `garage_door`, `horn`, `bell`) | garáž | vytvořené skriptem `scripts/generate-sfx.mjs` | vlastní |
+Všechno jsou nahrávky z Freesoundu pod licencí
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (autora není nutné uvádět, ale víme, komu
+poděkovat). Licence ověřené na stránkách zvuků 23. 12. 2026. Stříhalo se z náhledových MP3, které jdou
+stáhnout bez účtu.
+
+| Zvuk | Kde zní | Nahrávka |
+|---|---|---|
+| `hose` | voda z hadice | [Hose Sounds.mp3](https://freesound.org/people/JazzyBay/sounds/435052/), JazzyBay |
+| `splash` | voda steče z auta na zem | [Spilling Water On The Floor](https://freesound.org/people/altfuture/sounds/174637/), altfuture |
+| `sponge` | mytí auta houbičkou | [squishing and squeezing a wet sponge in a bowl](https://freesound.org/people/breadparticles/sounds/575332/), breadparticles |
+| `pump` | pumpička na kolo | [J8_pumping tire.mp3](https://freesound.org/people/Iamgiorgio/sounds/371838/), Iamgiorgio |
+| `clip` | hadička zacvakne na ventilek | [Transport truck roll up door open - close edited.wav](https://freesound.org/s/403715/), douglasbruce |
+| `metal_pick` | zvednutí nářadí | [toolbox automobile workshop.wav](https://freesound.org/people/ruicustodio/sounds/143906/), ruicustodio<br>[wrenches_rustle_clank.wav](https://freesound.org/people/vibe_crc/sounds/59322/), vibe_crc |
+| `metal` | pověšení nářadí | [toolbox automobile workshop.wav](https://freesound.org/people/ruicustodio/sounds/143906/), ruicustodio<br>[wrenches_thrown_or_dropped.wav](https://freesound.org/people/vibe_crc/sounds/59323/), vibe_crc |
+| `mop` | vytírání hadrem | [Cleaning with a Wet Rag](https://freesound.org/people/Sheyvan/sounds/523245/), Sheyvan |
+| `broom` | koště | [SweepingWithLargeBroom.aif](https://freesound.org/people/klakmart/sounds/108276/), klakmart |
+| `grit` | smetené piliny a kamínky | [Gravel Impacts and Falls.wav](https://freesound.org/people/lolamadeus/sounds/179341/), lolamadeus |
+| `garage_door` | vrata (ťuknutí) | [Garage Door Opening Manually.](https://freesound.org/people/Tom_Kaszuba/sounds/658071/), Tom_Kaszuba |
+| `horn` | klakson (ťuknutí na auto) | [Car Horn Honk.wav](https://freesound.org/people/DeVern/sounds/349922/), DeVern |
+| `bell` | zvonek na kole (ťuknutí) | [Traditional Bicycle Bell.wav](https://freesound.org/people/trpete/sounds/688055/), trpete |
