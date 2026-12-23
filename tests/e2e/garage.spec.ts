@@ -288,6 +288,13 @@ test('činnosti v garáži znějí ze zvukových souborů', async ({ page }) => 
   }
   // hadice je jedna souvislá smyčka, ne série cvaknutí
   expect(played.hose).toBeLessThanOrEqual(3);
+  // vrata při dovření dopadnou a dvakrát poskočí, venku zacvrliká ptáček
+  await tap(page, { x: 460, y: 300 });
+  await expect.poll(async () => (await samplesPlayed(page)).garage_bounce ?? 0, { timeout: 15_000 }).toBe(2);
+  const door = await samplesPlayed(page);
+  expect(door.garage_slam).toBe(1);
+  expect(door.bird).toBe(1);
+  expect(door.hose_end).toBe(door.hose);
   expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
   expect(errors).toEqual([]);
 });

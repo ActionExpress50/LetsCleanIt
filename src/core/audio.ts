@@ -104,7 +104,12 @@ export const sfx = {
   /** neutrální "bum" – předmět se vrací, žádný trest */
   neutral: () => tone(330, 0, 0.14, 'sine', 0.12),
   /** splněný úkol */
-  taskDone: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.08, 0.2, 'triangle', 0.2)),
+  taskDone: () =>
+    [523, 659, 784, 1046].forEach((f, i, all) => {
+      const dur = i === all.length - 1 ? 0.9 : 0.4;
+      tone(f, i * 0.09, dur, 'triangle', 0.42);
+      tone(f * 2, i * 0.09, dur, 'sine', 0.12);
+    }),
   /** vysavač vrní (krátký šum, volá se opakovaně při jízdě po koberci) */
   vacuum: () => {
     noise(0, 0.16, 420, 0.09);
@@ -124,7 +129,12 @@ export const sfx = {
   /** velká oslava */
   celebrate: () => {
     const notes = [523, 659, 784, 1046, 784, 1046, 1318];
-    notes.forEach((f, i) => tone(f, i * 0.11, 0.3, 'triangle', 0.22));
+    notes.forEach((f, i) => {
+      tone(f, i * 0.11, 0.5, 'triangle', 0.45);
+      tone(f * 2, i * 0.11, 0.5, 'sine', 0.12);
+    });
+    // na závěr zazní celý akord
+    for (const f of [523, 784, 1046, 1318]) tone(f, notes.length * 0.11, 1.4, 'triangle', 0.24);
   },
   tap: () => tone(520, 0, 0.06, 'sine', 0.12),
   /** víko koše se odklopí */
@@ -262,6 +272,7 @@ export const sfx = {
 /** Co zahraje, když soubor se zvukem chybí nebo ještě není načtený. */
 const synth: Record<SampleId, (seconds: number) => void> = {
   hose: throttled(0.18, () => sfx.pour()),
+  hose_end: () => undefined,
   sponge: () => sfx.scrub(),
   pump: () => sfx.pump(),
   metal: () => undefined, // zazní aspoň „správně“
@@ -272,6 +283,10 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   clip: () => sfx.lidClose(),
   splash: () => sfx.pour(),
   garage_door: (seconds) => sfx.rattle(seconds),
+  garage_slam: () => sfx.doorClose(),
+  garage_bounce: () => sfx.lidClose(),
+  bird: () => sfx.chirp(),
+  mouse: () => sfx.squeak(),
   horn: () => sfx.horn(),
   bell: () => sfx.bell(),
 };
@@ -293,12 +308,15 @@ const lastPlayed = new Map<SampleId, { at: number; variant: number }>();
 const loops = new Map<SampleId, { src: AudioBufferSourceNode; gain: GainNode; end: number }>();
 /** Jak dlouho smyčka zeslabuje, když ji už nic neprodlužuje (s). */
 const LOOP_FADE = 0.25;
+/** Smyčka s dozvukem (`tail`) končí rychle, jako když se pustí spoušť hadice. */
+const LOOP_CUT = 0.1;
 
 /**
  * Zvuk činnosti ze souboru (`SAMPLES`). Volá se klidně pořád dokola, dokud činnost trvá: pauzu mezi
- * tahy i prodlužování smyčky si hlídá sám. `seconds` = jak dlouho má smyčka znít bez dalšího volání.
+ * tahy i prodlužování smyčky si hlídá sám. `seconds` = jak dlouho má smyčka znít bez dalšího volání,
+ * `level` = hlasitost vůči obvyklé.
  */
-export function playSample(id: SampleId, seconds?: number): void {
+export function playSample(id: SampleId, seconds?: number, level = 1): void {
   if (!ctx || config.mute || volumes.sfx <= 0) return;
   const def: SampleDef = SAMPLES[id];
   const ready = sampleFiles(id).flatMap((f) => decoded.get(f) ?? []);
@@ -309,7 +327,7 @@ export function playSample(id: SampleId, seconds?: number): void {
   }
   const now = ctx.currentTime;
   if (def.loop) {
-    keepLoop(id, ready[0], def.gain, now, seconds ?? def.loop);
+    keepLoop(id, ready[0], def, now, seconds ?? def.loop);
     return;
   }
   const last = lastPlayed.get(id);
@@ -322,14 +340,15 @@ export function playSample(id: SampleId, seconds?: number): void {
   src.buffer = ready[variant];
   // pokaždé trochu jinak vysoko a nahlas, jako když to dělá člověk
   src.playbackRate.value = ready.length > 1 ? 0.94 + Math.random() * 0.12 : 1;
-  gain.gain.value = def.gain * volumes.sfx * (ready.length > 1 ? 0.85 + Math.random() * 0.15 : 1);
+  gain.gain.value = def.gain * level * volumes.sfx * (ready.length > 1 ? 0.85 + Math.random() * 0.15 : 1);
   src.connect(gain).connect(ctx.destination);
   src.start();
   sampleStats.played[id] = (sampleStats.played[id] ?? 0) + 1;
 }
 
 /** Spustí smyčku, nebo prodlouží tu, co už hraje: zní ještě `hold` sekund a pak zeslábne. */
-function keepLoop(id: SampleId, buffer: AudioBuffer, level: number, now: number, hold: number): void {
+function keepLoop(id: SampleId, buffer: AudioBuffer, def: SampleDef, now: number, hold: number): void {
+  const fade = def.tail ? LOOP_CUT : LOOP_FADE;
   let l = loops.get(id);
   if (!l || l.end <= now) {
     const src = ctx!.createBufferSource();
@@ -341,14 +360,15 @@ function keepLoop(id: SampleId, buffer: AudioBuffer, level: number, now: number,
     gain.gain.value = 0;
     src.connect(gain).connect(ctx!.destination);
     src.start(now, LOOP_PAD);
+    if (def.tail) src.onended = () => playSample(def.tail as SampleId);
     l = { src, gain, end: 0 };
     loops.set(id, l);
     sampleStats.played[id] = (sampleStats.played[id] ?? 0) + 1;
   }
-  l.end = now + hold + LOOP_FADE;
+  l.end = now + hold + fade;
   l.gain.gain.cancelScheduledValues(now);
-  l.gain.gain.setTargetAtTime(level * volumes.sfx, now, 0.03);
-  l.gain.gain.setTargetAtTime(0, now + hold, LOOP_FADE / 5);
+  l.gain.gain.setTargetAtTime(def.gain * volumes.sfx, now, 0.03);
+  l.gain.gain.setTargetAtTime(0, now + hold, fade / 5);
   l.src.stop(l.end);
 }
 

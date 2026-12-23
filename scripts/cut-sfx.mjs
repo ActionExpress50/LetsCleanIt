@@ -20,11 +20,14 @@ const PEAK = 0.89; // -1 dB
  * cuts: [číslo nahrávky, začátek, délka] v sekundách, každý střih = jedna varianta.
  * hp / lp: ořez hloubek (dunění mikrofonu) a výšek v Hz. fadeIn / fadeOut v sekundách.
  * boost: o kolik dB zesílit nad špičku -1 dB; ojedinělé špičky (kapky, kamínky) se zaoblí.
+ * under: druhá vrstva pod zvukem [číslo nahrávky, začátek, hlasitost vůči první].
  * loop: délka prolnutí konce do začátku v sekundách.
  */
 const SOUNDS = {
-  /** proud z hadice dopadá na beton v garáži */
-  hose: { loop: 0.4, hp: 150, boost: 6, cuts: [[435052, 95.05, 3.3]] },
+  /** silný proud z trysky duní do dutého plastu (jako do karoserie), pod ním hukot myčky aut */
+  hose: { loop: 0.4, hp: 90, boost: 6, cuts: [[452663, 54.3, 3.9]], under: [536154, 41.3, 0.5] },
+  /** tryska se zavře a zbytek vody dokape */
+  hose_end: { hp: 200, fadeIn: 0.004, fadeOut: 0.3, boost: 6, cuts: [[452663, 60.47, 0.75]] },
   /** mokrá houbička se mačká a táhne */
   sponge: { hp: 300, boost: 4, fadeIn: 0.02, fadeOut: 0.1, cuts: [[575332, 1.41, 0.34], [575332, 3.06, 0.36], [575332, 5.09, 0.34], [575332, 19.27, 0.32], [575332, 26.03, 0.27]] },
   /** stlačení pumpičky na kolo, vzduch zasyčí do pneumatiky */
@@ -45,6 +48,14 @@ const SOUNDS = {
   splash: { hp: 150, boost: 8, fadeIn: 0.01, fadeOut: 0.3, cuts: [[174637, 1.74, 1.15]] },
   /** garážová vrata se ručně zvedají */
   garage_door: { loop: 0.3, hp: 60, cuts: [[658071, 0.95, 2.2]] },
+  /** vrata dopadnou na zem */
+  garage_slam: { hp: 50, fadeIn: 0.003, fadeOut: 0.25, cuts: [[371852, 1.995, 0.6]] },
+  /** vrata poskočí a znovu ťuknou o zem */
+  garage_bounce: { hp: 50, fadeIn: 0.003, fadeOut: 0.15, cuts: [[403715, 15.255, 0.32]] },
+  /** ptáček za vraty zacvrliká */
+  bird: { hp: 1000, fadeIn: 0.01, fadeOut: 0.15, cuts: [[182502, 1.93, 1.05]] },
+  /** myška zapíská */
+  mouse: { hp: 1500, lp: 9000, fadeIn: 0.005, fadeOut: 0.05, cuts: [[463789, 17.46, 0.8], [463789, 19.12, 0.6]] },
   /** klakson auta, krátce dvakrát */
   horn: { hp: 100, fadeIn: 0.005, fadeOut: 0.06, cuts: [[349922, 1.45, 0.56]] },
   /** zvonek na kole, dvakrát */
@@ -105,13 +116,23 @@ function soften(v) {
 
 const [dir, ...only] = process.argv.slice(2);
 if (!dir) throw new Error('Použití: node scripts/cut-sfx.mjs <složka s nahrávkami> [zvuk…]');
+function recording(id) {
+  const file = resolve(dir, `${id}.mp3`);
+  if (!existsSync(file)) throw new Error(`Chybí ${file}, stáhni https://freesound.org/s/${id}/`);
+  return file;
+}
+
 mkdirSync(OUT, { recursive: true });
 for (const [name, def] of Object.entries(SOUNDS)) {
   if (only.length && !only.includes(name)) continue;
   const variants = def.cuts.map(([id, start, length]) => {
-    const file = resolve(dir, `${id}.mp3`);
-    if (!existsSync(file)) throw new Error(`Chybí ${file}, stáhni https://freesound.org/s/${id}/`);
-    const d = cut(file, start, length, def);
+    let d = cut(recording(id), start, length, def);
+    if (def.under) {
+      const [id2, start2, level2] = def.under;
+      const u = cut(recording(id2), start2, length, def);
+      const k = (level2 * loudness(d)) / loudness(u);
+      d = d.map((v, i) => v + (u[i] ?? 0) * k);
+    }
     return def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
   });
   // všechny varianty stejně nahlas; bez `boost` má nejvyšší špička -1 dB

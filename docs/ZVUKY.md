@@ -29,7 +29,8 @@ stáhnout bez účtu.
 
 | Zvuk | Kde zní | Nahrávka |
 |---|---|---|
-| `hose` | voda z hadice | [Hose Sounds.mp3](https://freesound.org/people/JazzyBay/sounds/435052/), JazzyBay |
+| `hose` | voda z hadice (dvě vrstvy) | [water spray in plastic bucket fill from hose with nozzle.wav](https://freesound.org/people/kyles/sounds/452663/), kyles<br>[Morphagene Carwash Reel.wav](https://freesound.org/people/makenoisemusic/sounds/536154/), makenoisemusic |
+| `hose_end` | hadice se pustí a dokape | [water spray in plastic bucket fill from hose with nozzle.wav](https://freesound.org/people/kyles/sounds/452663/), kyles |
 | `splash` | voda steče z auta na zem | [Spilling Water On The Floor](https://freesound.org/people/altfuture/sounds/174637/), altfuture |
 | `sponge` | mytí auta houbičkou | [squishing and squeezing a wet sponge in a bowl](https://freesound.org/people/breadparticles/sounds/575332/), breadparticles |
 | `pump` | pumpička na kolo | [J8_pumping tire.mp3](https://freesound.org/people/Iamgiorgio/sounds/371838/), Iamgiorgio |
@@ -40,5 +41,9 @@ stáhnout bez účtu.
 | `broom` | koště | [SweepingWithLargeBroom.aif](https://freesound.org/people/klakmart/sounds/108276/), klakmart |
 | `grit` | smetené piliny a kamínky | [Gravel Impacts and Falls.wav](https://freesound.org/people/lolamadeus/sounds/179341/), lolamadeus |
 | `garage_door` | vrata (ťuknutí) | [Garage Door Opening Manually.](https://freesound.org/people/Tom_Kaszuba/sounds/658071/), Tom_Kaszuba |
+| `garage_slam` | vrata dopadnou | [J4_Garage_Door.mp3](https://freesound.org/people/Iamgiorgio/sounds/371852/), Iamgiorgio |
+| `garage_bounce` | vrata při dovření poskočí | [Transport truck roll up door open - close edited.wav](https://freesound.org/s/403715/), douglasbruce |
+| `bird` | ptáček za vraty | [Birds Chirping 02](https://freesound.org/people/swiftoid/sounds/182502/), swiftoid |
+| `mouse` | myška v krabici (ťuknutí) | [Mouse Squeaks.wav](https://freesound.org/people/shyguy014/sounds/463789/), shyguy014 |
 | `horn` | klakson (ťuknutí na auto) | [Car Horn Honk.wav](https://freesound.org/people/DeVern/sounds/349922/), DeVern |
 | `bell` | zvonek na kole (ťuknutí) | [Traditional Bicycle Bell.wav](https://freesound.org/people/trpete/sounds/688055/), trpete |

@@ -227,7 +227,7 @@ export class DragTask extends Task<DragTaskDef> {
     if (this.def.sound?.place) {
       // slyšet je hlavně předmět, „správně“ zazní tišeji po něm
       playSample(this.def.sound.place);
-      sfx.correct(0.4, 0.12);
+      sfx.correct(0.8, 0.12);
     } else sfx.correct();
     // uložený předmět může vypadat jinak (ručník na háčku visí); má pak svou velikost
     const look = this.phase === 0 ? s.def.placedSprite : s.def.thenSprite;

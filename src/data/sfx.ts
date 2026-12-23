@@ -15,10 +15,13 @@ export interface SampleDef {
    * (voda z hadice).
    */
   loop?: number;
+  /** zvuk, který zazní, když smyčka skončí (hadice dokape) */
+  tail?: string;
 }
 
 export const SAMPLES = {
-  hose: { variants: 1, gain: 0.5, loop: 0.16 },
+  hose: { variants: 1, gain: 0.23, loop: 0.2, tail: 'hose_end' },
+  hose_end: { variants: 1, gain: 0.3 },
   sponge: { variants: 5, gain: 0.5, gap: 0.2 },
   pump: { variants: 4, gain: 0.4, gap: 0.45 },
   metal: { variants: 5, gain: 0.95 },
@@ -29,6 +32,10 @@ export const SAMPLES = {
   clip: { variants: 1, gain: 0.7 },
   splash: { variants: 1, gain: 0.45 },
   garage_door: { variants: 1, gain: 0.3, loop: 0.3 },
+  garage_slam: { variants: 1, gain: 0.65 },
+  garage_bounce: { variants: 1, gain: 0.6 },
+  bird: { variants: 1, gain: 0.35 },
+  mouse: { variants: 2, gain: 0.35 },
   horn: { variants: 1, gain: 0.3 },
   bell: { variants: 1, gain: 0.5 },
 } as const satisfies Record<string, SampleDef>;

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GARAGE, HOOK_AT, SHELF_TOP, THRESHOLD } from '../art/garage';
 import { OUTDOOR_FRONT_Y, OUTDOOR_TREE } from '../art/backdrops';
-import { playSample, sfx } from '../core/audio';
+import { playSample } from '../core/audio';
 import { sparkleBurst } from './effects';
 import { SPOT_RISE_EVENT } from '../tasks/HoldTask';
 
@@ -16,6 +16,9 @@ import { SPOT_RISE_EVENT } from '../tasks/HoldTask';
 
 /** Jak dlouho efekty trvají (ms). */
 export const GARAGE_LIFE_MS = { doorMove: 1300, doorOpen: 3600, horn: 1200, bell: 700, mouseUp: 1800 } as const;
+
+/** Kdy (z celé doby zavírání) se vrata při Bounce.easeOut dotknou země. */
+const BOUNCE_HITS = [1 / 2.75, 2 / 2.75, 2.5 / 2.75];
 
 /** Rolovací vrata: za nimi je vidět ven, ťuknutí je vytáhne a po chvilce samy sjedou. */
 export class GarageDoor {
@@ -74,7 +77,11 @@ export class GarageDoor {
       onComplete: () => {
         this.bird();
         scene.time.delayedCall(GARAGE_LIFE_MS.doorOpen, () => {
-          playSample('garage_door', move / 1000);
+          // vrata spadnou, dopadnou a dvakrát poskočí: časy jsou dotyky země v Bounce.easeOut
+          playSample('garage_door', (move * BOUNCE_HITS[0]) / 1000);
+          BOUNCE_HITS.forEach((at, i) =>
+            scene.time.delayedCall(move * at, () => (i ? playSample('garage_bounce', undefined, 1 / i) : playSample('garage_slam'))),
+          );
           scene.tweens.add({
             targets: door,
             y: D.y,
@@ -100,7 +107,7 @@ export class GarageDoor {
       loop: true,
       callback: () => b.setTexture(b.texture.key === 'bird_fly_up' ? 'bird_fly_down' : 'bird_fly_up'),
     });
-    scene.time.delayedCall(500, () => sfx.chirp());
+    scene.time.delayedCall(500, () => playSample('bird'));
     scene.tweens.addCounter({
       from: 0,
       to: 1,
@@ -279,7 +286,7 @@ export class MouseBox {
     const { scene, mouse } = this;
     scene.tweens.chain({
       tweens: [
-        { targets: mouse, y: this.hidden - 46, duration: 380, ease: 'Back.easeOut', onComplete: () => sfx.squeak() },
+        { targets: mouse, y: this.hidden - 46, duration: 380, ease: 'Back.easeOut', onComplete: () => playSample('mouse') },
         { targets: mouse, angle: { from: -8, to: 8 }, duration: 260, yoyo: true, repeat: 1 },
         {
           targets: mouse,
