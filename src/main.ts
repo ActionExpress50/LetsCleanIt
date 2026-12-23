@@ -8,7 +8,7 @@ import { DESIGN_H, DESIGN_W } from './core/validate';
 import { config } from './core/config';
 import { mountDebugPanel } from './core/debugPanel';
 import { state } from './core/state';
-import { voiceLog, voiceStats } from './core/audio';
+import { sampleStats, voiceLog, voiceStats } from './core/audio';
 import { setupBackButton } from './core/backButton';
 
 const RENDERERS = { canvas: Phaser.CANVAS, webgl: Phaser.WEBGL, auto: Phaser.AUTO } as const;
@@ -37,10 +37,10 @@ setupBackButton(game);
 // Háček pro e2e testy a ladění z konzole prohlížeče.
 declare global {
   interface Window {
-    __pomocnicek?: { game: Phaser.Game; state: typeof state; voiceLog: string[]; voiceStats: typeof voiceStats };
+    __pomocnicek?: { game: Phaser.Game; state: typeof state; voiceLog: string[]; voiceStats: typeof voiceStats; sampleStats: typeof sampleStats };
   }
 }
-window.__pomocnicek = { game, state, voiceLog, voiceStats };
+window.__pomocnicek = { game, state, voiceLog, voiceStats, sampleStats };
 
 // Offline režim: service worker se zaregistruje a sám se aktualizuje.
 if (import.meta.env.PROD) registerSW({ immediate: true });

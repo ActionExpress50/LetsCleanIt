@@ -5,6 +5,7 @@
  * Souřadnice jsou v "návrhovém" rozlišení 1280×800 (tablet na šířku)
  * a označují STŘED objektu.
  */
+import type { SampleId } from './sfx';
 
 export const TASK_TYPES = ['drag', 'sort', 'scrub', 'wash', 'cover', 'flatten', 'hold', 'sequence', 'count'] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
@@ -125,6 +126,24 @@ export interface DragItem extends Placed {
   step?: number;
 }
 
+/**
+ * Zvuky činnosti ze souborů (`src/data/sfx.ts`). Co není vyplněné, zní jako všude jinde (krátký tón).
+ */
+export interface TaskSound {
+  /** práce s nástrojem: voda z hadice, tah houbičkou, zametání, zdvih pumpičky */
+  work?: SampleId;
+  /** předmět se zvedne */
+  pick?: SampleId;
+  /** předmět dopadne na své místo (kov cinkne) */
+  place?: SampleId;
+  /** nástroj sebere drobek */
+  crumb?: SampleId;
+  /** špína se objeví (`appearAfter`: voda steče na zem) */
+  appear?: SampleId;
+  /** nasadí se hadička (`hoseSwitch`) */
+  clip?: SampleId;
+}
+
 interface TaskBase {
   id: string;
   type: TaskType;
@@ -143,6 +162,7 @@ interface TaskBase {
   finishAfter?: string[];
   /** Co se řekne, když je všechno na místě, ale ještě se čeká na `finishAfter` („Ještě prášek!“). */
   waitVoice?: Voice;
+  sound?: TaskSound;
 }
 
 /**

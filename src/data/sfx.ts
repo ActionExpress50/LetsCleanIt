@@ -1,0 +1,52 @@
+/**
+ * Zvuky ze souborů v `public/audio/sfx/<jméno>_<číslo>.mp3`: střihy z nahrávek CC0
+ * (scripts/cut-sfx.mjs, zdroje v docs/ZVUKY.md). Když soubor chybí nebo ještě není načtený, zahraje se místo
+ * něj krátký tón (viz `synth` v src/core/audio.ts).
+ */
+export interface SampleDef {
+  /** kolik je variant souboru; střídají se, ať se zvuk neopakuje pořád stejně */
+  variants: number;
+  /** hlasitost (1 = jak je v souboru) */
+  gain: number;
+  /** nejkratší pauza mezi dvěma přehráními v sekundách (tahy koštětem, zdvihy pumpičky) */
+  gap?: number;
+  /** kratší pauza, když ruka obrátí směr: nový tah má být slyšet hned (viz HandStrokes) */
+  turnGap?: number;
+  /**
+   * Zvuk zní pořád, dokud ho něco volá: každé volání ho prodlouží o tolik sekund, pak zeslábne
+   * (voda z hadice).
+   */
+  loop?: number;
+  /** zvuk, který zazní, když smyčka skončí (hadice dokape) */
+  tail?: string;
+}
+
+export const SAMPLES = {
+  hose: { variants: 1, gain: 0.36, loop: 0.2, tail: 'hose_end' },
+  hose_end: { variants: 1, gain: 0.3 },
+  sponge: { variants: 4, gain: 0.35, gap: 0.5, turnGap: 0.28 },
+  pump: { variants: 4, gain: 0.4, gap: 0.45 },
+  metal: { variants: 5, gain: 0.95 },
+  metal_pick: { variants: 3, gain: 0.45 },
+  mop: { variants: 4, gain: 0.4, gap: 0.8, turnGap: 0.45 },
+  broom: { variants: 4, gain: 0.62, gap: 0.75, turnGap: 0.42 },
+  grit: { variants: 4, gain: 0.65, gap: 0.05 },
+  clip: { variants: 1, gain: 0.7 },
+  splash: { variants: 1, gain: 0.45 },
+  garage_door: { variants: 1, gain: 0.3, loop: 0.3 },
+  garage_slam: { variants: 1, gain: 0.65 },
+  garage_bounce: { variants: 1, gain: 0.6 },
+  bird: { variants: 1, gain: 0.35 },
+  mouse: { variants: 2, gain: 0.35 },
+  horn: { variants: 1, gain: 0.3 },
+  bell: { variants: 1, gain: 0.5 },
+} as const satisfies Record<string, SampleDef>;
+
+export type SampleId = keyof typeof SAMPLES;
+
+/** Smyčka má v souboru na obou koncích kousek navíc (s); hraje se jen prostředek. */
+export const LOOP_PAD = 0.1;
+
+export function sampleFiles(id: SampleId): string[] {
+  return Array.from({ length: SAMPLES[id].variants }, (_, i) => `sfx/${id}_${i + 1}.mp3`);
+}
