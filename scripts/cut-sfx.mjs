@@ -17,8 +17,7 @@ const LOOP_PAD = 0.1;
 const PEAK = 0.89; // -1 dB
 
 /**
- * cuts: [číslo nahrávky, začátek, délka] v sekundách, každý střih = jedna varianta. Čtvrtá položka je
- *   druhá vrstva pod zvukem: [číslo nahrávky, začátek, hlasitost vůči první].
+ * cuts: [číslo nahrávky, začátek, délka] v sekundách, každý střih = jedna varianta.
  * hp / lp: ořez hloubek (dunění mikrofonu) a výšek v Hz. fadeIn / fadeOut v sekundách.
  * boost: o kolik dB zesílit nad špičku -1 dB; ojedinělé špičky (kapky, kamínky) se zaoblí.
  * loop: délka prolnutí konce do začátku v sekundách.
@@ -28,26 +27,18 @@ const SOUNDS = {
   hose: { loop: 0.5, hp: 90, boost: 6, cuts: [[536154, 41.3, 4.6]] },
   /** tryska se zavře a zbytek vody dokape */
   hose_end: { hp: 200, fadeIn: 0.004, fadeOut: 0.3, boost: 6, cuts: [[452663, 60.47, 0.75]] },
-  /** mokrá houbička přejede po autě, každý druhý tah na laku zavrže (vlhká utěrka na skle) */
-  sponge: { hp: 250, fadeIn: 0.03, fadeOut: 0.08, cuts: [
-    [337769, 11.4, 0.38, [272477, 0.16, 0.7]], [337769, 12.68, 0.34], [337769, 13.46, 0.3, [272477, 0.95, 0.7]],
-    [337769, 14.28, 0.4], [337769, 13.0, 0.36, [272477, 1.74, 0.7]], [337769, 15.93, 0.3],
-  ] },
+  /** vlhká utěrka vrže na skle, jako houbička na umytém laku */
+  sponge: { hp: 250, fadeIn: 0.03, fadeOut: 0.08, boost: 4, cuts: [[272477, 0.16, 0.32], [272477, 0.95, 0.34], [272477, 1.72, 0.36], [272477, 6.4, 0.38]] },
   /** stlačení pumpičky na kolo, vzduch zasyčí do pneumatiky */
   pump: { hp: 200, fadeIn: 0.02, fadeOut: 0.12, cuts: [[371838, 0.78, 0.44], [371838, 2.0, 0.44], [371838, 3.32, 0.44], [371838, 4.65, 0.46]] },
   /** klíč cinkne o ostatní nářadí a dozní */
   metal: { hp: 100, fadeIn: 0.003, fadeOut: 0.2, cuts: [[143906, 12.585, 0.5], [143906, 13.72, 0.5], [143906, 20.47, 0.62], [59323, 12.065, 0.8], [59323, 17.965, 0.55]] },
   /** nářadí se zvedne ze země */
   metal_pick: { hp: 150, fadeIn: 0.01, fadeOut: 0.1, cuts: [[143906, 25.26, 0.4], [143906, 18.28, 0.32], [59322, 9.83, 0.27]] },
-  /** mokrý hadr začvachtá a táhne vodu po podlaze */
-  mop: { hp: 150, lp: 7000, fadeIn: 0.05, fadeOut: 0.2, boost: 6, cuts: [
-    [391116, 16.82, 0.62, [252646, 2.12, 0.5]], [391116, 1.67, 0.6, [252646, 4.45, 0.5]],
-    [391116, 5.5, 0.62, [252646, 6.95, 0.5]], [391116, 12.2, 0.62, [252646, 17.4, 0.5]],
-  ] },
-  /** tah koštětem po betonovém dvoře: zesílí a zase odezní */
-  broom: { hp: 200, fadeIn: 0.04, fadeOut: 0.1, cuts: [
-    [252646, 0.1, 0.5], [252646, 2.13, 0.56], [252646, 4.45, 0.55], [252646, 6.88, 0.52], [252646, 15.05, 0.55], [252646, 17.4, 0.55],
-  ] },
+  /** koště žene vodu po dvoře; bez výšek to zní jako mokrý hadr */
+  mop: { hp: 200, lp: 5000, fadeIn: 0.08, fadeOut: 0.15, cuts: [[252646, 20.6, 0.6], [252646, 21.4, 0.55], [252646, 22.2, 0.6], [252646, 23.1, 0.55]] },
+  /** tah koštětem s švihnutím na konci */
+  broom: { hp: 150, fadeIn: 0.02, fadeOut: 0.12, cuts: [[500023, 0.28, 0.42], [500023, 1.27, 0.45], [500023, 2.26, 0.42], [500023, 3.17, 0.42]] },
   /** kamínky se rozsypou */
   grit: { hp: 500, boost: 9, fadeIn: 0.005, fadeOut: 0.08, cuts: [[179341, 1.2, 0.2], [179341, 8.05, 0.2], [179341, 6.05, 0.2], [179341, 12.3, 0.2]] },
   /** cvaknutí západky */
@@ -133,14 +124,8 @@ function recording(id) {
 mkdirSync(OUT, { recursive: true });
 for (const [name, def] of Object.entries(SOUNDS)) {
   if (only.length && !only.includes(name)) continue;
-  const variants = def.cuts.map(([id, start, length, under]) => {
-    let d = cut(recording(id), start, length, def);
-    if (under) {
-      const [id2, start2, level2] = under;
-      const u = cut(recording(id2), start2, length, def);
-      const k = (level2 * loudness(d)) / loudness(u);
-      d = d.map((v, i) => v + (u[i] ?? 0) * k);
-    }
+  const variants = def.cuts.map(([id, start, length]) => {
+    const d = cut(recording(id), start, length, def);
     return def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
   });
   // všechny varianty stejně nahlas; bez `boost` má nejvyšší špička -1 dB
