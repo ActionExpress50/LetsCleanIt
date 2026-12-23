@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { HoldSpot, HoldTaskDef } from '../data/types';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { MIN_TOUCH } from '../core/validate';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
@@ -363,6 +363,11 @@ export class HoldTask extends Task<HoldTaskDef> {
     // kde proud končí: tam cáká voda
     const end = this.jetEnd();
     this.spray!.emitParticleAt(end.x, end.y, 3);
+    // hadice zní, dokud stříká, i mimo bláto
+    if (this.def.sound?.work) {
+      playSample(this.def.sound.work);
+      return;
+    }
     if (now - this.lastFx > FX_EVERY * 2) {
       this.lastFx = now;
       sfx.pour();
@@ -440,7 +445,8 @@ export class HoldTask extends Task<HoldTaskDef> {
       const to = this.valveAt(this.connected!);
       scene.tweens.add({ targets: clip, x: to.x, y: to.y, duration: 200, ease: 'Back.easeOut' });
       if (moved) {
-        sfx.lidClose();
+        if (this.def.sound?.clip) playSample(this.def.sound.clip);
+        else sfx.lidClose();
         sparkleBurst(scene, to.x, to.y, 6);
       }
       this.events.onActivity();
@@ -500,14 +506,16 @@ export class HoldTask extends Task<HoldTaskDef> {
     const now = this.scene.time.now;
     if (now - this.lastFx > FX_EVERY) {
       this.lastFx = now;
+      const work = this.def.sound?.work;
+      if (work) playSample(work);
       if (this.def.control?.anim === 'pump') {
-        sfx.pump();
+        if (!work) sfx.pump();
       } else if (this.def.rub) {
-        sfx.sweep();
+        if (!work) sfx.sweep();
         dustPuff(this.scene, fx, fy, 2, 16);
         this.fluff(fx, fy);
       } else {
-        sfx.pour();
+        if (!work) sfx.pour();
         if (this.def.pour === 'powder') {
           // prášek se sype z krabice do šuplíku
           sparkleBurst(this.scene, fx, fy + 10, 3, 'blue');

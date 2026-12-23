@@ -262,3 +262,47 @@ test('po nápovědě (žárovce) hadice nezmizí a jde dál vzít do ruky', asyn
   await rinseCar(page);
   expect(errors).toEqual([]);
 });
+
+const samplesPlayed = (page: Page) => page.evaluate(() => ({ ...window.__pomocnicek!.sampleStats.played }) as Record<string, number>);
+
+test('činnosti v garáži znějí ze zvukových souborů', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?seed=1'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'garage' }));
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500); // soubory se dekódují
+  await tap(page, { x: 826, y: 450 }); // zvonek
+  const tools = (await roomInfo(page)).tasks.tools;
+  const hammer = tools.items[0] as Item;
+  await drag(page, hammer, targetOf(tools, 'hammer'));
+  await rinseCar(page);
+  await pumpBike(page);
+  const car = (await roomInfo(page)).tasks.car;
+  await scrubWith(page, car.tool, { x: car.x, y: car.y }, car.w * 0.6, car.h * 0.3);
+  const played = await samplesPlayed(page);
+  for (const id of ['bell', 'metal_pick', 'metal', 'hose', 'splash', 'pump', 'clip', 'sponge']) {
+    expect(played[id] ?? 0, id).toBeGreaterThan(0);
+  }
+  // hadice je jedna souvislá smyčka, ne série cvaknutí
+  expect(played.hose).toBeLessThanOrEqual(3);
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('bez zvukových souborů garáž funguje dál (zahrají náhradní tóny)', async ({ page }) => {
+  const crashes: string[] = [];
+  page.on('pageerror', (e) => crashes.push(e.message));
+  await page.route('**/audio/sfx/**', (r) => r.abort());
+  await page.goto('/?seed=1&room=garage');
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await tap(page, { x: 826, y: 450 });
+  const tools = (await roomInfo(page)).tasks.tools;
+  await drag(page, tools.items[0] as Item, targetOf(tools, 'hammer'));
+  await expect.poll(async () => ((await roomInfo(page)).tasks.tools.items as Item[])[0].placed).toBe(true);
+  expect(await samplesPlayed(page)).toEqual({});
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBeGreaterThan(0);
+  expect(crashes).toEqual([]);
+});

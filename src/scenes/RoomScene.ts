@@ -4,7 +4,7 @@ import type { RoomDef } from '../data/types';
 import { config } from '../core/config';
 import { IdleTracker } from '../core/idle';
 import { seededRng, type Rng } from '../core/random';
-import { isSpeaking, preloadVoices, setVolumes, sfx, speak, stopVoice, unlockAudio } from '../core/audio';
+import { isSpeaking, preloadSamples, preloadVoices, setVolumes, sfx, speak, stopVoice, unlockAudio } from '../core/audio';
 import { state } from '../core/state';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
 import { createTask } from '../tasks/registry';
@@ -78,6 +78,7 @@ export class RoomScene extends Phaser.Scene {
   create(): void {
     const room = this.room;
     const rng: Rng = seededRng(config.seed ?? Date.now());
+    preloadSamples();
     preloadVoices([room.intro, room.done, ...room.tasks.map((t) => t.voice)]);
 
     // Nakreslené pozadí místnosti (`room_<id>`), jinak jen barva zdi a podlahy z dat.

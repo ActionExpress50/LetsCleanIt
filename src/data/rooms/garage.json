@@ -18,6 +18,7 @@
     {
       "id": "rinse",
       "type": "hold",
+      "sound": { "work": "hose" },
       "icon": "nozzle",
       "voice": { "text": "Auto i kolo jsou celé od bláta! Vezmi hadici a stříkej vodou na každý flek, než se bláto opláchne." },
       "ms": 1500,
@@ -35,6 +36,7 @@
     {
       "id": "car",
       "type": "scrub",
+      "sound": { "work": "sponge" },
       "icon": "car_icon",
       "after": ["rinse"],
       "voice": { "text": "Bláto je pryč! Teď auto otři houbičkou, ať se krásně leskne." },
@@ -53,6 +55,7 @@
     {
       "id": "pump",
       "type": "hold",
+      "sound": { "work": "pump", "clip": "clip" },
       "icon": "tire_full",
       "voice": { "text": "Kolo má splasklé pneumatiky. Podrž pumpičku a nafoukni jedno kolo. Pak přendej hadičku na druhé!" },
       "ms": 4500,
@@ -69,6 +72,7 @@
     {
       "id": "tools",
       "type": "sort",
+      "sound": { "pick": "metal_pick", "place": "metal" },
       "icon": "tool_hammer",
       "voice": { "text": "Nářadí se válí po zemi. Pověs každé na desku tam, kde je jeho obrys!" },
       "targets": [
@@ -87,6 +91,7 @@
     {
       "id": "puddles",
       "type": "cover",
+      "sound": { "work": "mop", "appear": "splash" },
       "icon": "puddle_icon",
       "after": ["rinse", "tools"],
       "appearAfter": "rinse",
@@ -102,6 +107,7 @@
     {
       "id": "sweep",
       "type": "cover",
+      "sound": { "work": "broom", "crumb": "grit" },
       "icon": "broom_icon",
       "after": ["tools", "puddles"],
       "cleanedBy": "puddles",

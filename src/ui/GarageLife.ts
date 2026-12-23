@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GARAGE, HOOK_AT, SHELF_TOP, THRESHOLD } from '../art/garage';
 import { OUTDOOR_FRONT_Y, OUTDOOR_TREE } from '../art/backdrops';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
 import { SPOT_RISE_EVENT } from '../tasks/HoldTask';
 
@@ -65,7 +65,7 @@ export class GarageDoor {
     const { scene, door } = this;
     const D = GARAGE.door;
     const move = GARAGE_LIFE_MS.doorMove;
-    sfx.rattle(move / 1000);
+    playSample('garage_door', move / 1000);
     scene.tweens.add({
       targets: door,
       y: D.y - D.h + 22,
@@ -74,7 +74,7 @@ export class GarageDoor {
       onComplete: () => {
         this.bird();
         scene.time.delayedCall(GARAGE_LIFE_MS.doorOpen, () => {
-          sfx.rattle(move / 1000);
+          playSample('garage_door', move / 1000);
           scene.tweens.add({
             targets: door,
             y: D.y,
@@ -148,7 +148,7 @@ export class CarHorn {
     this.honked++;
     const { scene } = this;
     const C = GARAGE.car;
-    sfx.horn();
+    playSample('horn');
     scene.tweens.add({ targets: this.lights, alpha: 1, duration: 120, yoyo: true, hold: 120, repeat: 2 });
     const h = scene.add.image(C.x - C.w / 2 - 30, C.y - 10, 'honk').setDepth(16.6).setScale(0.6).setAlpha(0);
     scene.tweens.add({
@@ -241,7 +241,7 @@ export class BikeBell {
     this.busy = true;
     this.rang++;
     const { scene, bell } = this;
-    sfx.bell();
+    playSample('bell');
     scene.tweens.add({ targets: bell, angle: { from: -18, to: 18 }, duration: 70, yoyo: true, repeat: 4, onComplete: () => bell.setRotation(this.frame.rotation) });
     sparkleBurst(scene, bell.x, bell.y - 30, 6);
     scene.time.delayedCall(GARAGE_LIFE_MS.bell, () => (this.busy = false));

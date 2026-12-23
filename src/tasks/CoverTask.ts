@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { CoverTaskDef, PutAway } from '../data/types';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
@@ -128,7 +128,8 @@ export class CoverTask extends Task<CoverTaskDef> {
         for (const l of layers) l.setAlpha(1);
         return;
       }
-      sfx.pour();
+      if (this.def.sound?.appear) playSample(this.def.sound.appear);
+      else sfx.pour();
       scene.tweens.add({ targets: layers, alpha: 1, duration: 900, ease: 'Sine.easeOut' });
     };
     scene.events.on('task-done', onDone);
@@ -186,17 +187,19 @@ export class CoverTask extends Task<CoverTaskDef> {
     if (now - this.lastSound > 140) {
       this.lastSound = now;
       const style = this.def.style ?? 'vacuum';
+      const work = this.def.sound?.work;
+      if (work) playSample(work);
       if (style === 'iron') {
-        sfx.hiss();
+        if (!work) sfx.hiss();
         if (this.rng() < 0.6) puff(this.scene, x, y - 30);
       } else if (style === 'mop') {
-        sfx.scrub();
+        if (!work) sfx.scrub();
         if (this.rng() < 0.6) bubbles(this.scene, x, y - 6, 2, this.radius * 0.5);
       } else if (style === 'vacuum') {
-        sfx.vacuum();
+        if (!work) sfx.vacuum();
         if (this.rng() < 0.5) dustPuff(this.scene, x, y - 10, 1, this.radius * 0.6);
       } else {
-        sfx.sweep();
+        if (!work) sfx.sweep();
         // koště: prach se zvedá za štětinami
         if (style === 'broom') dustPuff(this.scene, x - Math.sign(x - this.prevX) * 24, y - 4, this.rng() < 0.5 ? 2 : 1, this.radius * 0.5);
       }
@@ -248,7 +251,8 @@ export class CoverTask extends Task<CoverTaskDef> {
     for (const c of [...this.crumbs]) {
       if (Math.abs(c.x - x) > reach || Math.abs(c.y - y) > reach * 0.75) continue;
       this.crumbs.splice(this.crumbs.indexOf(c), 1);
-      sfx.pick();
+      if (this.def.sound?.crumb) playSample(this.def.sound.crumb);
+      else sfx.pick();
       if (this.pile) {
         this.toPile(c);
         continue;

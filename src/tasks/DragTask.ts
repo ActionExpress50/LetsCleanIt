@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { DragItem, DragTaskDef } from '../data/types';
-import { sfx, speak } from '../core/audio';
+import { playSample, sfx, speak } from '../core/audio';
 import { jitter } from '../core/random';
 import { MIN_TOUCH } from '../core/validate';
 import type { Voice } from '../data/types';
@@ -157,7 +157,8 @@ export class DragTask extends Task<DragTaskDef> {
       if (this.phase === 0 && s.def.carrySprite) img.setTexture(s.def.carrySprite);
       const base = (img.getData('scale') as number) ?? s.scale;
       img.setDepth(100).setScale(base * 1.15).setAngle(0);
-      sfx.pick();
+      if (this.def.sound?.pick) playSample(this.def.sound.pick);
+      else sfx.pick();
     });
     img.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
       img.setPosition(x, y);
@@ -223,7 +224,11 @@ export class DragTask extends Task<DragTaskDef> {
   private place(s: ItemState, target: TargetView, zone: string): void {
     s.placed = true;
     s.img.disableInteractive();
-    sfx.correct();
+    if (this.def.sound?.place) {
+      // slyšet je hlavně předmět, „správně“ zazní tišeji po něm
+      playSample(this.def.sound.place);
+      sfx.correct(0.4, 0.12);
+    } else sfx.correct();
     // uložený předmět může vypadat jinak (ručník na háčku visí); má pak svou velikost
     const look = this.phase === 0 ? s.def.placedSprite : s.def.thenSprite;
     if (look) s.img.setTexture(look).setAngle(0).setData('fitted', true);

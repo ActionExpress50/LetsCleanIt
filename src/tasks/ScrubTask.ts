@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { ScrubTaskDef, WashTaskDef } from '../data/types';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
@@ -185,7 +185,8 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
 
     const now = this.scene.time.now;
     if (now - this.lastSound > 120) {
-      sfx.scrub();
+      if (this.def.sound?.work) playSample(this.def.sound.work);
+      else sfx.scrub();
       this.lastSound = now;
       if (this.dusty) dustPuff(this.scene, x, y, 2);
       else bubbles(this.scene, x, y, 2);

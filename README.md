@@ -134,6 +134,7 @@ tests/e2e/            Playwright
     `"origin": [0.5, 0.92]` = kterým bodem obrázku nástroj čistí (vysavač hubicí dole). `scrub` má `"dirt"`:
     `"grime"` (jídlo, bublinky) nebo `"dust"` (prach, obláčky). `cover` potřebuje texturu `<objekt>_dirt`
     (zašpiněná vrstva přes celý objekt).
+- **Zvuky činností:** `"sound"` v úkolu a soubory v `public/audio/sfx/`, viz [docs/ZVUKY.md](docs/ZVUKY.md).
 - **Hlas:** každá věta je MP3 nahrávka v `public/audio/`. Syntéza řeči prohlížeče je jen záloha,
   protože na řadě zařízení (BlueStacks, tablety bez českého hlasu) vůbec nemluví.
   - Po změně nebo přidání textu přegeneruj nahrávky (Piper TTS, běží offline):

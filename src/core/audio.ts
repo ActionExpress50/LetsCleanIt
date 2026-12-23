@@ -1,10 +1,12 @@
 import type { Voice } from '../data/types';
 import { config } from './config';
 import voiceManifest from '../data/voice-manifest.json';
+import { LOOP_PAD, SAMPLES, sampleFiles, type SampleDef, type SampleId } from '../data/sfx';
 
 /**
- * Zvuky a hlas bez jediného souboru:
- *  - efekty = krátké tóny přes WebAudio,
+ * Zvuky a hlas:
+ *  - efekty = krátké tóny přes WebAudio; činnosti v garáži mají zvuky ze souborů (`playSample`),
+ *    když soubor není načtený, zahraje se zase jen tón,
  *  - hlas = MP3 nahrávky v public/audio/ (vygenerované Piper TTS, viz scripts/generate-voice.mjs,
  *    nebo vlastní nahrávky rodiče přes `voice.file`); syntéza řeči prohlížeče je jen záloha.
  */
@@ -94,10 +96,10 @@ function noise(start: number, dur: number, freq: number, gain = 0.2, wobble = 0)
 export const sfx = {
   /** zvednutí předmětu */
   pick: () => tone(660, 0, 0.08, 'triangle', 0.15),
-  /** předmět na správném místě */
-  correct: () => {
-    tone(784, 0, 0.12, 'triangle');
-    tone(1046, 0.09, 0.18, 'triangle');
+  /** předmět na správném místě (`level` = hlasitost, `delay` = až po zvuku předmětu) */
+  correct: (level = 1, delay = 0) => {
+    tone(784, delay, 0.12, 'triangle', 0.25 * level);
+    tone(1046, delay + 0.09, 0.18, 'triangle', 0.25 * level);
   },
   /** neutrální "bum" – předmět se vrací, žádný trest */
   neutral: () => tone(330, 0, 0.14, 'sine', 0.12),
@@ -257,6 +259,107 @@ export const sfx = {
   },
 };
 
+/** Co zahraje, když soubor se zvukem chybí nebo ještě není načtený. */
+const synth: Record<SampleId, (seconds: number) => void> = {
+  hose: throttled(0.18, () => sfx.pour()),
+  sponge: () => sfx.scrub(),
+  pump: () => sfx.pump(),
+  metal: () => undefined, // zazní aspoň „správně“
+  metal_pick: () => sfx.pick(),
+  mop: () => sfx.scrub(),
+  broom: () => sfx.sweep(),
+  grit: () => sfx.pick(),
+  clip: () => sfx.lidClose(),
+  splash: () => sfx.pour(),
+  garage_door: (seconds) => sfx.rattle(seconds),
+  horn: () => sfx.horn(),
+  bell: () => sfx.bell(),
+};
+
+function throttled(gap: number, play: () => void): () => void {
+  let last = -Infinity;
+  return () => {
+    const now = ctx?.currentTime ?? 0;
+    if (now - last < gap) return;
+    last = now;
+    play();
+  };
+}
+
+/** Kolikrát zazněl zvuk ze souboru a kolikrát náhradní tón (testy, ladicí panel). */
+export const sampleStats = { played: {} as Partial<Record<SampleId, number>>, synth: 0 };
+
+const lastPlayed = new Map<SampleId, { at: number; variant: number }>();
+const loops = new Map<SampleId, { src: AudioBufferSourceNode; gain: GainNode; end: number }>();
+/** Jak dlouho smyčka zeslabuje, když ji už nic neprodlužuje (s). */
+const LOOP_FADE = 0.25;
+
+/**
+ * Zvuk činnosti ze souboru (`SAMPLES`). Volá se klidně pořád dokola, dokud činnost trvá: pauzu mezi
+ * tahy i prodlužování smyčky si hlídá sám. `seconds` = jak dlouho má smyčka znít bez dalšího volání.
+ */
+export function playSample(id: SampleId, seconds?: number): void {
+  if (!ctx || config.mute || volumes.sfx <= 0) return;
+  const def: SampleDef = SAMPLES[id];
+  const ready = sampleFiles(id).flatMap((f) => decoded.get(f) ?? []);
+  if (!ready.length) {
+    sampleStats.synth++;
+    synth[id](seconds ?? def.loop ?? 0);
+    return;
+  }
+  const now = ctx.currentTime;
+  if (def.loop) {
+    keepLoop(id, ready[0], def.gain, now, seconds ?? def.loop);
+    return;
+  }
+  const last = lastPlayed.get(id);
+  if (last && now - last.at < (def.gap ?? 0)) return;
+  let variant = Math.floor(Math.random() * ready.length);
+  if (variant === last?.variant) variant = (variant + 1) % ready.length;
+  lastPlayed.set(id, { at: now, variant });
+  const src = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  src.buffer = ready[variant];
+  // pokaždé trochu jinak vysoko a nahlas, jako když to dělá člověk
+  src.playbackRate.value = ready.length > 1 ? 0.94 + Math.random() * 0.12 : 1;
+  gain.gain.value = def.gain * volumes.sfx * (ready.length > 1 ? 0.85 + Math.random() * 0.15 : 1);
+  src.connect(gain).connect(ctx.destination);
+  src.start();
+  sampleStats.played[id] = (sampleStats.played[id] ?? 0) + 1;
+}
+
+/** Spustí smyčku, nebo prodlouží tu, co už hraje: zní ještě `hold` sekund a pak zeslábne. */
+function keepLoop(id: SampleId, buffer: AudioBuffer, level: number, now: number, hold: number): void {
+  let l = loops.get(id);
+  if (!l || l.end <= now) {
+    const src = ctx!.createBufferSource();
+    const gain = ctx!.createGain();
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = LOOP_PAD;
+    src.loopEnd = buffer.duration - LOOP_PAD;
+    gain.gain.value = 0;
+    src.connect(gain).connect(ctx!.destination);
+    src.start(now, LOOP_PAD);
+    l = { src, gain, end: 0 };
+    loops.set(id, l);
+    sampleStats.played[id] = (sampleStats.played[id] ?? 0) + 1;
+  }
+  l.end = now + hold + LOOP_FADE;
+  l.gain.gain.cancelScheduledValues(now);
+  l.gain.gain.setTargetAtTime(level * volumes.sfx, now, 0.03);
+  l.gain.gain.setTargetAtTime(0, now + hold, LOOP_FADE / 5);
+  l.src.stop(l.end);
+}
+
+/** Načte zvuky ze souborů dopředu (při vstupu do místnosti). */
+export function preloadSamples(): void {
+  if (!audioCtx()) return;
+  for (const id of Object.keys(SAMPLES) as SampleId[]) {
+    for (const f of sampleFiles(id)) loadBuffer(f).catch(() => undefined);
+  }
+}
+
 let czechVoice: SpeechSynthesisVoice | null = null;
 
 function pickCzechVoice(): void {
@@ -291,6 +394,8 @@ export function voiceFile(voice: Voice): string | null {
 // HTMLAudioElement na iPadu nehraje mimo dotyk; odemčený AudioContext ano. Proto WebAudio.
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
+/** už dekódované soubory (efekt musí zaznít hned, na načtení se nečeká) */
+const decoded = new Map<string, AudioBuffer>();
 let voiceQueue: { voice: Voice; file: string; opts: SpeakOptions }[] = [];
 let current: AudioBufferSourceNode | null = null;
 let playing = false;
@@ -317,7 +422,11 @@ function loadBuffer(file: string): Promise<AudioBuffer> {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.arrayBuffer();
       })
-      .then((data) => c.decodeAudioData(data));
+      .then((data) => c.decodeAudioData(data))
+      .then((buf) => {
+        decoded.set(file, buf);
+        return buf;
+      });
     p.catch(() => buffers.delete(file)); // příště zkusit znovu
     buffers.set(file, p);
   }
