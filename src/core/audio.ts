@@ -314,9 +314,9 @@ const LOOP_CUT = 0.1;
 /**
  * Zvuk činnosti ze souboru (`SAMPLES`). Volá se klidně pořád dokola, dokud činnost trvá: pauzu mezi
  * tahy i prodlužování smyčky si hlídá sám. `seconds` = jak dlouho má smyčka znít bez dalšího volání,
- * `level` = hlasitost vůči obvyklé.
+ * `level` = hlasitost vůči obvyklé, `turn` = ruka právě začala nový tah (stačí kratší pauza `turnGap`).
  */
-export function playSample(id: SampleId, seconds?: number, level = 1): void {
+export function playSample(id: SampleId, { seconds, level = 1, turn = false }: { seconds?: number; level?: number; turn?: boolean } = {}): void {
   if (!ctx || config.mute || volumes.sfx <= 0) return;
   const def: SampleDef = SAMPLES[id];
   const ready = sampleFiles(id).flatMap((f) => decoded.get(f) ?? []);
@@ -331,7 +331,7 @@ export function playSample(id: SampleId, seconds?: number, level = 1): void {
     return;
   }
   const last = lastPlayed.get(id);
-  if (last && now - last.at < (def.gap ?? 0)) return;
+  if (last && now - last.at < ((turn && def.turnGap) || def.gap || 0)) return;
   let variant = Math.floor(Math.random() * ready.length);
   if (variant === last?.variant) variant = (variant + 1) % ready.length;
   lastPlayed.set(id, { at: now, variant });

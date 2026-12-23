@@ -10,6 +10,8 @@ export interface SampleDef {
   gain: number;
   /** nejkratší pauza mezi dvěma přehráními v sekundách (tahy koštětem, zdvihy pumpičky) */
   gap?: number;
+  /** kratší pauza, když ruka obrátí směr: nový tah má být slyšet hned (viz HandStrokes) */
+  turnGap?: number;
   /**
    * Zvuk zní pořád, dokud ho něco volá: každé volání ho prodlouží o tolik sekund, pak zeslábne
    * (voda z hadice).
@@ -20,14 +22,14 @@ export interface SampleDef {
 }
 
 export const SAMPLES = {
-  hose: { variants: 1, gain: 0.23, loop: 0.2, tail: 'hose_end' },
+  hose: { variants: 1, gain: 0.36, loop: 0.2, tail: 'hose_end' },
   hose_end: { variants: 1, gain: 0.3 },
-  sponge: { variants: 5, gain: 0.5, gap: 0.2 },
+  sponge: { variants: 6, gain: 0.5, gap: 0.5, turnGap: 0.28 },
   pump: { variants: 4, gain: 0.4, gap: 0.45 },
   metal: { variants: 5, gain: 0.95 },
   metal_pick: { variants: 3, gain: 0.45 },
-  mop: { variants: 4, gain: 0.4, gap: 0.38 },
-  broom: { variants: 6, gain: 0.4, gap: 0.42 },
+  mop: { variants: 4, gain: 0.28, gap: 0.8, turnGap: 0.45 },
+  broom: { variants: 6, gain: 0.5, gap: 0.75, turnGap: 0.42 },
   grit: { variants: 4, gain: 0.65, gap: 0.05 },
   clip: { variants: 1, gain: 0.7 },
   splash: { variants: 1, gain: 0.45 },

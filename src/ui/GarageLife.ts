@@ -68,7 +68,7 @@ export class GarageDoor {
     const { scene, door } = this;
     const D = GARAGE.door;
     const move = GARAGE_LIFE_MS.doorMove;
-    playSample('garage_door', move / 1000);
+    playSample('garage_door', { seconds: move / 1000 });
     scene.tweens.add({
       targets: door,
       y: D.y - D.h + 22,
@@ -78,9 +78,9 @@ export class GarageDoor {
         this.bird();
         scene.time.delayedCall(GARAGE_LIFE_MS.doorOpen, () => {
           // vrata spadnou, dopadnou a dvakrát poskočí: časy jsou dotyky země v Bounce.easeOut
-          playSample('garage_door', (move * BOUNCE_HITS[0]) / 1000);
+          playSample('garage_door', { seconds: (move * BOUNCE_HITS[0]) / 1000 });
           BOUNCE_HITS.forEach((at, i) =>
-            scene.time.delayedCall(move * at, () => (i ? playSample('garage_bounce', undefined, 1 / i) : playSample('garage_slam'))),
+            scene.time.delayedCall(move * at, () => (i ? playSample('garage_bounce', { level: 1 / i }) : playSample('garage_slam'))),
           );
           scene.tweens.add({
             targets: door,

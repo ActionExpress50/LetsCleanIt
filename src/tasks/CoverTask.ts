@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { CoverTaskDef, PutAway } from '../data/types';
 import { playSample, sfx } from '../core/audio';
+import { HandStrokes } from '../core/handStrokes';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
@@ -23,6 +24,8 @@ export class CoverTask extends Task<CoverTaskDef> {
   private tool!: ToolView;
   private object!: Phaser.GameObjects.Image;
   private lastSound = 0;
+  /** začátky tahů, podle nich zní hadr nebo koště */
+  private readonly hand = new HandStrokes();
   private lastRefuse = -Infinity;
   /** vysávání na víc tahů (`passes`) */
   private stroke!: WipeStroke;
@@ -184,11 +187,11 @@ export class CoverTask extends Task<CoverTaskDef> {
     this.growPile(ratio);
 
     const now = this.scene.time.now;
+    const work = this.def.sound?.work;
+    if (work) playSample(work, { turn: this.hand.move(x, y, now) });
     if (now - this.lastSound > 140) {
       this.lastSound = now;
       const style = this.def.style ?? 'vacuum';
-      const work = this.def.sound?.work;
-      if (work) playSample(work);
       if (style === 'iron') {
         if (!work) sfx.hiss();
         if (this.rng() < 0.6) puff(this.scene, x, y - 30);

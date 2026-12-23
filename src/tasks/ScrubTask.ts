@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { ScrubTaskDef, WashTaskDef } from '../data/types';
 import { playSample, sfx } from '../core/audio';
+import { HandStrokes } from '../core/handStrokes';
 import { CoverageGrid } from '../core/coverage';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
@@ -23,6 +24,8 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
   protected object!: Phaser.GameObjects.Image;
   private brush!: Phaser.GameObjects.Image;
   private lastSound = 0;
+  /** začátky tahů, podle nich zní houbička */
+  private readonly hand = new HandStrokes();
   private lastRefuse = -Infinity;
   /** houbička / prachovka, kterou se drhne (když má úkol `tool`) */
   protected tool: ToolView | null = null;
@@ -184,9 +187,10 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     if (!touched) return;
 
     const now = this.scene.time.now;
+    const work = this.def.sound?.work;
+    if (work) playSample(work, { turn: this.hand.move(x, y, now) });
     if (now - this.lastSound > 120) {
-      if (this.def.sound?.work) playSample(this.def.sound.work);
-      else sfx.scrub();
+      if (!work) sfx.scrub();
       this.lastSound = now;
       if (this.dusty) dustPuff(this.scene, x, y, 2);
       else bubbles(this.scene, x, y, 2);
