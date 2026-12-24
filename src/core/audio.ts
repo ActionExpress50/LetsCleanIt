@@ -341,6 +341,16 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   wings: () => undefined, // ptáček k tomu zacvrliká
   rain: (seconds) => sfx.rain(seconds),
   drain: () => sfx.wash(0.9),
+  sheet: () => sfx.pick(),
+  duvet: () => sfx.pick(),
+  book: () => sfx.pick(),
+  hanger: () => sfx.pick(),
+  fabric: () => sfx.pick(),
+  crayon: () => sfx.pick(),
+  zip: () => sfx.scrub(),
+  rocket: () => sfx.sweep(),
+  wind: () => sfx.wind(),
+  paper_fly: () => undefined, // k tomu fouká vítr
 };
 
 function throttled(gap: number, play: () => void): () => void {

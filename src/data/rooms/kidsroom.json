@@ -32,10 +32,10 @@
         }
       ],
       "items": [
-        { "id": "sheet",  "sprite": "sheet",      "x": 125, "y": 745, "target": "bed", "step": 0, "placedSprite": "sheet_spread" },
-        { "id": "pillow", "sprite": "bed_pillow", "x": 430, "y": 768, "target": "bed", "step": 1, "placedSprite": "bed_pillow_on", "angle": 12 },
-        { "id": "duvet",  "sprite": "duvet",      "x": 548, "y": 752, "target": "bed", "step": 1, "placedSprite": "duvet_spread" },
-        { "id": "bunny",  "sprite": "bunny",      "x": 700, "y": 700, "target": "bed", "step": 2, "placedSprite": "bunny_sleep", "scale": 0.9, "angle": -12 }
+        { "id": "sheet",  "sprite": "sheet",      "x": 125, "y": 745, "target": "bed", "sound": "sheet", "step": 0, "placedSprite": "sheet_spread" },
+        { "id": "pillow", "sprite": "bed_pillow", "x": 430, "y": 768, "target": "bed", "sound": "pillow", "step": 1, "placedSprite": "bed_pillow_on", "angle": 12 },
+        { "id": "duvet",  "sprite": "duvet",      "x": 548, "y": 752, "target": "bed", "sound": "duvet", "step": 1, "placedSprite": "duvet_spread" },
+        { "id": "bunny",  "sprite": "bunny",      "x": 700, "y": 700, "target": "bed", "sound": "plush", "step": 2, "placedSprite": "bunny_sleep", "scale": 0.9, "angle": -12 }
       ]
     },
     {
@@ -55,10 +55,10 @@
         }
       ],
       "items": [
-        { "id": "book_red",    "sprite": "book_red",    "x": 245, "y": 722, "target": "shelf", "placedSprite": "book_red_spine", "angle": -10 },
-        { "id": "book_blue",   "sprite": "book_blue",   "x": 780, "y": 772, "target": "shelf", "placedSprite": "book_blue_spine", "angle": 8 },
-        { "id": "book_green",  "sprite": "book_green",  "x": 985, "y": 722, "target": "shelf", "placedSprite": "book_green_spine", "angle": -6 },
-        { "id": "book_yellow", "sprite": "book_yellow", "x": 612, "y": 716, "target": "shelf", "placedSprite": "book_yellow_spine", "angle": 14 }
+        { "id": "book_red",    "sprite": "book_red",    "x": 245, "y": 722, "target": "shelf", "sound": "book", "placedSprite": "book_red_spine", "angle": -10 },
+        { "id": "book_blue",   "sprite": "book_blue",   "x": 780, "y": 772, "target": "shelf", "sound": "book", "placedSprite": "book_blue_spine", "angle": 8 },
+        { "id": "book_green",  "sprite": "book_green",  "x": 985, "y": 722, "target": "shelf", "sound": "book", "placedSprite": "book_green_spine", "angle": -6 },
+        { "id": "book_yellow", "sprite": "book_yellow", "x": 612, "y": 716, "target": "shelf", "sound": "book", "placedSprite": "book_yellow_spine", "angle": 14 }
       ]
     },
     {
@@ -76,10 +76,10 @@
         }
       ],
       "items": [
-        { "id": "dress",   "sprite": "dress",   "x": 1080, "y": 705, "target": "rod",   "placedSprite": "dress_hang", "scale": 0.9, "angle": -8 },
-        { "id": "tshirt",  "sprite": "tshirt",  "x": 1222, "y": 742, "target": "rod",   "placedSprite": "tshirt_hang", "scale": 0.9, "angle": 10 },
-        { "id": "pants",   "sprite": "pants",   "x": 880,  "y": 748, "target": "shelf", "placedSprite": "pants_folded", "scale": 0.85, "angle": 70 },
-        { "id": "sweater", "sprite": "sweater", "x": 355,  "y": 716, "target": "shelf", "placedSprite": "sweater_folded", "scale": 0.85, "angle": -8 }
+        { "id": "dress",   "sprite": "dress",   "x": 1080, "y": 705, "target": "rod", "sound": "hanger",   "placedSprite": "dress_hang", "scale": 0.9, "angle": -8 },
+        { "id": "tshirt",  "sprite": "tshirt",  "x": 1222, "y": 742, "target": "rod", "sound": "hanger",   "placedSprite": "tshirt_hang", "scale": 0.9, "angle": 10 },
+        { "id": "pants",   "sprite": "pants",   "x": 880,  "y": 748, "target": "shelf", "sound": "fabric", "placedSprite": "pants_folded", "scale": 0.85, "angle": 70 },
+        { "id": "sweater", "sprite": "sweater", "x": 355,  "y": 716, "target": "shelf", "sound": "fabric", "placedSprite": "sweater_folded", "scale": 0.85, "angle": -8 }
       ]
     },
     {
@@ -91,10 +91,10 @@
         { "id": "box", "sprite": "crayon_box", "x": 880, "y": 565, "w": 110, "h": 80, "behavior": "box" }
       ],
       "items": [
-        { "id": "crayon_red",    "sprite": "crayon_red",    "x": 650,  "y": 785, "target": "box", "scale": 0.8, "angle": 80 },
-        { "id": "crayon_blue",   "sprite": "crayon_blue",   "x": 1010, "y": 650, "target": "box", "scale": 0.8, "angle": 30 },
-        { "id": "crayon_green",  "sprite": "crayon_green",  "x": 700,  "y": 625, "target": "box", "scale": 0.8, "angle": 100 },
-        { "id": "crayon_yellow", "sprite": "crayon_yellow", "x": 950,  "y": 778, "target": "box", "scale": 0.8, "angle": -60 }
+        { "id": "crayon_red",    "sprite": "crayon_red",    "x": 650,  "y": 785, "target": "box", "sound": "crayon", "scale": 0.8, "angle": 80 },
+        { "id": "crayon_blue",   "sprite": "crayon_blue",   "x": 1010, "y": 650, "target": "box", "sound": "crayon", "scale": 0.8, "angle": 30 },
+        { "id": "crayon_green",  "sprite": "crayon_green",  "x": 700,  "y": 625, "target": "box", "sound": "crayon", "scale": 0.8, "angle": 100 },
+        { "id": "crayon_yellow", "sprite": "crayon_yellow", "x": 950,  "y": 778, "target": "box", "sound": "crayon", "scale": 0.8, "angle": -60 }
       ]
     },
     {
@@ -102,6 +102,7 @@
       "type": "scrub",
       "icon": "scribble_icon",
       "voice": { "text": "Někdo kreslil pastelkami na zeď! Vezmi houbičku a umyj ji." },
+      "sound": { "work": "scrub" },
       "object": {
         "sprite": "wall_scribble", "x": 468, "y": 336, "w": 250, "h": 160,
         "area": { "cx": 0.5, "cy": 0.5, "rx": 0.45, "ry": 0.42 }

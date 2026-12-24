@@ -829,13 +829,13 @@ export class BoxTarget extends TargetView {
         scene.tweens.add({ targets: img, y: bottom - (img.height * s) / 2, scale: s, angle: 0, duration: 220, ease: 'Sine.easeIn' });
       }
       const t = { p: 0 };
-      sfx.scrub();
       scene.tweens.add({
         targets: t,
         p: 1,
         delay: 200,
         duration: 600,
         ease: 'Sine.easeInOut',
+        onStart: () => playSample('zip'),
         onUpdate: () => {
           zip.x = this.zipX(t.p);
           lid.setCrop(0, 0, zip.x - left, lid.height);

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { HOUSE, ROOMS } from '../data/rooms';
 import type { HouseRoom } from '../data/types';
 import { state } from '../core/state';
-import { sfx, speak, unlockAudio } from '../core/audio';
+import { preloadSamples, sfx, speak, unlockAudio } from '../core/audio';
 import { bounce, emojiText, fadeIn, makeSticker, sparkleBurst } from '../ui/effects';
 import { driftingClouds, outdoorBackdrop } from '../ui/scenery';
 import { playFinale } from '../ui/Finale';
@@ -53,6 +53,8 @@ export class MapScene extends Phaser.Scene {
     // dům: střecha, tělo, komín (karty místností jsou "okna")
     this.add.image(20, 20, 'house').setOrigin(0, 0);
     fadeIn(this);
+    // zvuky už odsud: první místnost je pak má načtené, i skříň, která se při vstupu otevře
+    preloadSamples();
 
     // podkroví sedí ve střeše, zahrada vedle domu, ostatní místnosti jsou okna v mřížce
     const indoor = HOUSE.rooms.filter((r) => r.id !== 'garden' && r.id !== 'attic');

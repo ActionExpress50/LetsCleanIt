@@ -92,6 +92,16 @@ export const SAMPLES = {
   wings: { variants: 2, gain: 0.27 },
   rain: { variants: 1, gain: 0.72, loop: 0.3 },
   drain: { variants: 1, gain: 0.34 },
+  sheet: { variants: 2, gain: 0.18 },
+  duvet: { variants: 2, gain: 0.25 },
+  book: { variants: 3, gain: 0.7 },
+  hanger: { variants: 3, gain: 0.53 },
+  fabric: { variants: 2, gain: 0.26 },
+  crayon: { variants: 4, gain: 0.46 },
+  zip: { variants: 1, gain: 0.29 },
+  rocket: { variants: 1, gain: 0.41 },
+  wind: { variants: 1, gain: 0.2 },
+  paper_fly: { variants: 1, gain: 0.22 },
 } as const satisfies Record<string, SampleDef>;
 
 export type SampleId = keyof typeof SAMPLES;

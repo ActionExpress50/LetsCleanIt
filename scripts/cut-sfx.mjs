@@ -163,6 +163,26 @@ const SOUNDS = {
   rain: { loop: 0.5, hp: 250, cuts: [[532890, 3, 5]] },
   /** voda z umyvadla odteče a zabublá v odpadu */
   drain: { hp: 180, boost: 6, fadeIn: 0.1, fadeOut: 0.4, cuts: [[223050, 0.35, 1.8]] },
+  /** prostěradlo se rozprostře po posteli */
+  sheet: { hp: 200, lp: 9000, boost: 6, fadeIn: 0.12, fadeOut: 0.25, cuts: [[207274, 0.4, 0.95], [207274, 2.15, 0.7]] },
+  /** peřina měkce žuchne na postel */
+  duvet: { hp: 80, lp: 8000, boost: 8, fadeIn: 0.05, fadeOut: 0.25, cuts: [[207274, 10.02, 0.75], [207274, 12.55, 0.65]] },
+  /** knížka ťukne o dřevo */
+  book: { hp: 70, boost: 6, fadeIn: 0.003, fadeOut: 0.12, cuts: [[824382, 1.425, 0.3], [824382, 7.49, 0.3], [824382, 10.535, 0.3]] },
+  /** ramínko cinkne na tyči */
+  hanger: { hp: 200, boost: 4, fadeIn: 0.003, fadeOut: 0.12, cuts: [[248020, 1.875, 0.35], [248020, 2.82, 0.42], [248020, 3.665, 0.35]] },
+  /** oblečení se složí */
+  fabric: { hp: 100, lp: 9000, boost: 6, fadeIn: 0.05, fadeOut: 0.2, cuts: [[701647, 9.86, 0.5], [701647, 12.25, 0.55]] },
+  /** pastelka zachrastí mezi ostatními */
+  crayon: { hp: 200, boost: 6, fadeIn: 0.005, fadeOut: 0.1, cuts: [[871479, 5.82, 0.35], [871479, 20.72, 0.3], [871479, 24.47, 0.3], [871479, 29.4, 0.35]] },
+  /** zip na penálu */
+  zip: { hp: 150, boost: 4, fadeIn: 0.03, fadeOut: 0.08, cuts: [[498988, 2.1, 0.78]] },
+  /** malá raketka vyletí */
+  rocket: { hp: 60, boost: 2, fadeIn: 0.02, fadeOut: 0.4, cuts: [[521377, 0, 1.2]] },
+  /** vítr zafouká a utichne */
+  wind: { hp: 90, boost: 2, fadeIn: 0.5, fadeOut: 1, cuts: [[697217, 6.8, 2.6]] },
+  /** papír se třepetá ve větru */
+  paper_fly: { hp: 250, boost: 6, fadeIn: 0.3, fadeOut: 0.6, cuts: [[389440, 1.95, 1.6]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */

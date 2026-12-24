@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BUNTING, KIDSROOM, PAPER_FLAT, POT_HEAD_FRAMES, POT_HEADS, POT_WILT, ROCKET, WARDROBE_STAR, WINDOW_GLASS } from '../art/kidsroom';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { dustPuff, sparkleBurst } from './effects';
 
 /**
@@ -72,14 +72,14 @@ export class KidsWindow {
     this.rained++;
     const { scene, clouds } = this;
     const { x, w } = KIDSROOM.window;
-    sfx.wind();
+    playSample('wind');
     scene.tweens.add({ targets: clouds[0], x: x + w * 0.36, duration: 700, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: clouds[1], x: x + w * 0.72, duration: 800, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: this.dim, fillAlpha: 0.38, duration: 600 });
     scene.tweens.add({ targets: this.rainbow, alpha: 0, duration: 600 });
     scene.time.delayedCall(650, () => {
       this.rain.start();
-      sfx.wash(KIDS_LIFE_MS.rain / 1000);
+      playSample('rain', { seconds: KIDS_LIFE_MS.rain / 1000 });
     });
     scene.time.delayedCall(650 + KIDS_LIFE_MS.rain, () => {
       this.rain.stop();
@@ -126,19 +126,19 @@ export class ShelfRocket {
     this.busy = true;
     this.launched++;
     const { scene, rocket, home } = this;
-    sfx.tap();
+    playSample('toy', { level: 0.6 });
     // zatřese se a nastartuje
     scene.tweens.add({ targets: rocket, x: home.x + 2, duration: 50, yoyo: true, repeat: 5 });
     scene.time.delayedCall(320, () => {
       rocket.setTexture('kr_rocket_fly').setDepth(40);
       dustPuff(scene, home.x, home.y, 5, 24);
-      sfx.sweep();
+      playSample('rocket');
       scene.tweens.add({ targets: this.shadow, alpha: 0, duration: 300 });
       scene.tweens.add({ targets: rocket, y: -120, duration: 900, ease: 'Quad.easeIn' });
     });
     // po chvilce se vrátí shora a jemně přistane
     scene.time.delayedCall(320 + 900 + KIDS_LIFE_MS.rocketAway, () => {
-      sfx.sweep();
+      playSample('rocket', { level: 0.5 });
       scene.tweens.add({
         targets: rocket,
         y: home.y,
@@ -147,7 +147,7 @@ export class ShelfRocket {
         onComplete: () => {
           rocket.setTexture('kr_rocket').setDepth(5.5);
           dustPuff(scene, home.x, home.y, 3, 18);
-          sfx.drop();
+          playSample('toy');
           scene.tweens.add({ targets: this.shadow, alpha: 0.6, duration: 200 });
           this.busy = false;
         },
@@ -219,7 +219,7 @@ export class PotFlowers {
           scale: { min: 0.5, max: 0.7 },
         })
         .setDepth(5.8);
-      sfx.pour();
+      playSample('rain', { seconds: 0.7 });
       scene.time.delayedCall(700, () => {
         rain.stop();
         scene.time.delayedCall(400, () => rain.destroy());
@@ -272,7 +272,8 @@ export class TablePaper {
     this.blown++;
     const { scene, paper } = this;
     const { x, y } = KIDSROOM.paper;
-    sfx.wind();
+    playSample('wind');
+    scene.time.delayedCall(500, () => playSample('paper_fly'));
     // Papír leží naplocho: vítr ho zvedne (narovná se k nám), proletí blíž k nám (zvětší se)
     // a třepetá se, pak se zase vzdálí a položí se naplocho na stolek (zploští se).
     const FLAT = PAPER_FLAT;
@@ -302,7 +303,7 @@ export class TablePaper {
         paper.setTexture('kr_paper').setDepth(3.5).setAngle(0).setScale(1).setPosition(x, y);
         // dosedne: malinko se rozplácne
         scene.tweens.add({ targets: paper, scaleX: 1.06, scaleY: 0.85, duration: 90, yoyo: true });
-        sfx.drop();
+        playSample('paper', { level: 0.6 });
         this.busy = false;
       },
     });
@@ -352,12 +353,13 @@ export class WardrobeStars {
       const s = scene.add.image(x, b.top + WARDROBE_STAR.top, 'kr_door_star').setDepth(12.5);
       return { s, door: d, top: b.top + WARDROBE_STAR.top, bottom: b.top + WARDROBE_STAR.bottom };
     });
-    sfx.sweep();
+    // hvězdička ťukne o dřevo, když dopadne a když se odrazí (Bounce.easeOut)
+    for (const [at, level] of [[0.364, 1], [0.727, 0.5]]) scene.time.delayedCall(700 * at, () => playSample('block', { level }));
     for (const { s, bottom } of stars) {
       scene.tweens.add({ targets: s, y: bottom, angle: 144, duration: 700, ease: 'Bounce.easeOut' });
     }
     scene.time.delayedCall(700 + KIDS_LIFE_MS.starsDown, () => {
-      sfx.sweep();
+      scene.time.delayedCall(550, () => playSample('block', { level: 0.5 }));
       stars.forEach(({ s, top, door }) => {
         scene.tweens.add({
           targets: s,

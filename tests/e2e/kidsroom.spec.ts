@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrubWith, tap } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, samplesPlayed, scrubWith, tap } from './helpers';
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const KIDSROOM = '/?mute&seed=1&room=kidsroom';
@@ -167,3 +167,34 @@ async function roomFlag(page: import('@playwright/test').Page, expr: string): Pr
     return new Function('r', `return (${e});`)(r);
   }, expr);
 }
+
+test('dětský pokoj zní ze zvukových souborů: postel, knížky, skříň, pastelky, raketka a vítr', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?seed=1'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'kidsroom' }));
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500); // soubory se dekódují
+
+  await tap(page, { x: 181, y: 251 }); // okno s duhou
+  await tap(page, { x: 693, y: 310 }); // raketka
+  await tap(page, { x: 806, y: 598 }); // obrázek na stolku
+  const { bed, books, clothes, crayons, wall } = (await roomInfo(page)).tasks;
+  for (const task of [bed, books, clothes, crayons]) for (const item of task.items) await drag(page, item, targetOf(task, item));
+  await scrubWith(page, wall.tool, { x: wall.x, y: wall.y }, wall.w * 0.85, wall.h * 0.8);
+  await expect.poll(async () => (await samplesPlayed(page)).zip ?? 0).toBe(1);
+  // raketka se vrátí a skříň je zavřená: hvězdičky ťukají o dvířka
+  await expect.poll(async () => (await samplesPlayed(page)).rocket ?? 0, { timeout: 5000 }).toBe(2);
+  await tap(page, { x: 1126, y: 300 });
+  await expect.poll(async () => (await samplesPlayed(page)).block ?? 0, { timeout: 5000 }).toBe(3);
+  await tap(page, { x: 590, y: 498 }); // noční lampička
+
+  const played = await samplesPlayed(page);
+  // předmět zní při zvednutí a na místě
+  expect(played).toMatchObject({ sheet: 2, pillow: 2, duvet: 2, plush: 2, book: 8, hanger: 4, fabric: 4, crayon: 8, wind: 2, paper_fly: 1, paper: 1 });
+  for (const id of ['cupboard_close', 'scrub', 'rain', 'toy', 'switch']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
+  expect(errors).toEqual([]);
+});
