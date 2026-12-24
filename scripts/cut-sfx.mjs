@@ -99,8 +99,8 @@ const SOUNDS = {
   pan: { hp: 100, fadeIn: 0.003, fadeOut: 0.3, cuts: [[390000, 0.245, 0.75], [390000, 1.06, 0.39]] },
   /** pánev se zvedne z linky */
   pan_pick: { hp: 150, fadeIn: 0.005, fadeOut: 0.2, cuts: [[209002, 0.745, 0.45]] },
-  /** drátěnka drhne nádobí */
-  scrub: { hp: 300, boost: 4, fadeIn: 0.02, fadeOut: 0.07, cuts: [[118613, 2.49, 0.25], [118613, 18.66, 0.22], [118613, 20.64, 0.28], [118613, 21.02, 0.34]] },
+  /** jemné tření po hrubém dřevě; bez výšek to zní jako suchý hadr na stole */
+  scrub: { hp: 200, lp: 3000, fadeIn: 0.08, fadeOut: 0.14, cuts: [[204948, 0.98, 0.31], [204948, 1.67, 0.3], [204948, 2.32, 0.38], [204948, 7.63, 0.42]] },
   /** z kohoutku teče voda do dřezu */
   tap: { loop: 0.5, hp: 150, boost: 4, cuts: [[107116, 0.5, 5]] },
   /** hodiny tiknou */

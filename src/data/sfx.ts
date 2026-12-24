@@ -57,7 +57,7 @@ export const SAMPLES = {
   drawer_close: { variants: 2, gain: 0.51 },
   lid_open: { variants: 3, gain: 0.59 },
   lid_close: { variants: 3, gain: 0.87 },
-  scrub: { variants: 4, gain: 0.47, gap: 0.5, turnGap: 0.28 },
+  scrub: { variants: 4, gain: 0.21, gap: 0.5, turnGap: 0.28 },
   cloth: { variants: 4, gain: 0.26, gap: 0.6, turnGap: 0.35 },
   pan: { variants: 2, gain: 0.85 },
   pan_pick: { variants: 1, gain: 0.39 },
