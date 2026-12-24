@@ -22,6 +22,7 @@ const PEAK = 0.89; // -1 dB
  * hp / lp: ořez hloubek (dunění mikrofonu) a výšek v Hz. fadeIn / fadeOut v sekundách.
  * boost: o kolik dB zesílit nad špičku -1 dB; ojedinělé špičky (kapky, kamínky) se zaoblí.
  * loop: délka prolnutí konce do začátku v sekundách.
+ * reverse: hotový střih se otočí, takže hraje pozpátku.
  */
 const SOUNDS = {
   /** vodní trysky v myčce aut stříkají na karoserii */
@@ -176,13 +177,13 @@ const SOUNDS = {
   /** pastelka zachrastí mezi ostatními */
   crayon: { hp: 200, boost: 6, fadeIn: 0.005, fadeOut: 0.1, cuts: [[871479, 5.82, 0.35], [871479, 20.72, 0.3], [871479, 24.47, 0.3], [871479, 29.4, 0.35]] },
   /** zip na penálu */
-  zip: { hp: 150, boost: 4, fadeIn: 0.03, fadeOut: 0.08, cuts: [[498988, 2.1, 0.78]] },
-  /** malá raketka vyletí */
-  rocket: { hp: 60, boost: 2, fadeIn: 0.02, fadeOut: 0.4, cuts: [[521377, 0, 1.2]] },
-  /** vítr zafouká a utichne */
-  wind: { hp: 90, boost: 2, fadeIn: 0.5, fadeOut: 1, cuts: [[697217, 6.8, 2.6]] },
-  /** papír se třepetá ve větru */
-  paper_fly: { hp: 250, boost: 6, fadeIn: 0.3, fadeOut: 0.6, cuts: [[389440, 1.95, 1.6]] },
+  zip: { hp: 150, boost: 4, fadeIn: 0.05, fadeOut: 0.03, cuts: [[157289, 1.65, 0.65]] },
+  /** malá raketka vyletí a zapíská */
+  rocket: { hp: 200, boost: 2, fadeIn: 0.02, fadeOut: 0.6, cuts: [[140726, 0.02, 1.3]] },
+  /** raketka přistává: stejný zvuk pozpátku */
+  rocket_land: { reverse: true, hp: 200, boost: 2, fadeIn: 0.02, fadeOut: 0.6, cuts: [[140726, 0.02, 1.3]] },
+  /** někdo jemně foukne, jako průvan */
+  puff: { hp: 150, lp: 3000, boost: 4, fadeIn: 0.15, fadeOut: 0.5, cuts: [[382667, 6.85, 1.55]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */
@@ -256,7 +257,8 @@ for (const [name, def] of Object.entries(SOUNDS)) {
       const k = (level2 * loudness(d)) / loudness(u);
       d = d.map((v, i) => v + (u[i] ?? 0) * k);
     }
-    return def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
+    const done = def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
+    return def.reverse ? done.reverse() : done;
   });
   // všechny varianty stejně nahlas; bez `boost` má nejvyšší špička -1 dB
   const level = Math.min(...variants.map((d) => (PEAK * loudness(d)) / peak(d)));

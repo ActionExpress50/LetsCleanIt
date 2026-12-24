@@ -66,6 +66,7 @@
       "type": "drag",
       "icon": "dress_hang",
       "voice": { "text": "Oblečení patří do skříně. Šaty a tričko pověs na tyč, kalhoty a svetr dej do poličky!" },
+      "sound": { "pick": false },
       "targets": [
         {
           "id": "wardrobe", "sprite": "wardrobe", "x": 1126, "y": 428, "w": 240, "h": 404, "behavior": "cupboard",

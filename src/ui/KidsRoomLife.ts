@@ -21,7 +21,7 @@ export function addBunting(scene: Phaser.Scene): void {
   scene.add.image(BUNTING.x, BUNTING.y, 'kr_bunting').setOrigin(0, 0).setDepth(1.3);
 }
 
-/** Okno s duhou: ťuknutí přivolá mráčky, zaprší, mráčky odplují a duha zase vykoukne. */
+/** Okno s duhou: ťuknutí přivolá mráčky, zaprší, mráčky odplují a duha zase vykoukne. Je to venku, takže bez zvuku. */
 export class KidsWindow {
   busy = false;
   /** Kolikrát už pršelo (testy). */
@@ -72,15 +72,11 @@ export class KidsWindow {
     this.rained++;
     const { scene, clouds } = this;
     const { x, w } = KIDSROOM.window;
-    playSample('wind');
     scene.tweens.add({ targets: clouds[0], x: x + w * 0.36, duration: 700, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: clouds[1], x: x + w * 0.72, duration: 800, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: this.dim, fillAlpha: 0.38, duration: 600 });
     scene.tweens.add({ targets: this.rainbow, alpha: 0, duration: 600 });
-    scene.time.delayedCall(650, () => {
-      this.rain.start();
-      playSample('rain', { seconds: KIDS_LIFE_MS.rain / 1000 });
-    });
+    scene.time.delayedCall(650, () => this.rain.start());
     scene.time.delayedCall(650 + KIDS_LIFE_MS.rain, () => {
       this.rain.stop();
       scene.tweens.add({ targets: clouds[0], x: x - 70, duration: 900, ease: 'Sine.easeIn' });
@@ -89,7 +85,6 @@ export class KidsWindow {
     });
     // duha zase vykoukne
     scene.time.delayedCall(650 + KIDS_LIFE_MS.rain + 600, () => {
-      sfx.ding();
       scene.tweens.add({ targets: this.rainbow, alpha: 1, duration: 700 });
       sparkleBurst(scene, x + w * 0.62, KIDSROOM.window.y + KIDSROOM.window.h - 30, 10);
     });
@@ -138,7 +133,7 @@ export class ShelfRocket {
     });
     // po chvilce se vrátí shora a jemně přistane
     scene.time.delayedCall(320 + 900 + KIDS_LIFE_MS.rocketAway, () => {
-      playSample('rocket', { level: 0.5 });
+      playSample('rocket_land');
       scene.tweens.add({
         targets: rocket,
         y: home.y,
@@ -219,7 +214,6 @@ export class PotFlowers {
           scale: { min: 0.5, max: 0.7 },
         })
         .setDepth(5.8);
-      playSample('rain', { seconds: 0.7 });
       scene.time.delayedCall(700, () => {
         rain.stop();
         scene.time.delayedCall(400, () => rain.destroy());
@@ -272,8 +266,7 @@ export class TablePaper {
     this.blown++;
     const { scene, paper } = this;
     const { x, y } = KIDSROOM.paper;
-    playSample('wind');
-    scene.time.delayedCall(500, () => playSample('paper_fly'));
+    playSample('puff');
     // Papír leží naplocho: vítr ho zvedne (narovná se k nám), proletí blíž k nám (zvětší se)
     // a třepetá se, pak se zase vzdálí a položí se naplocho na stolek (zploští se).
     const FLAT = PAPER_FLAT;
@@ -303,7 +296,6 @@ export class TablePaper {
         paper.setTexture('kr_paper').setDepth(3.5).setAngle(0).setScale(1).setPosition(x, y);
         // dosedne: malinko se rozplácne
         scene.tweens.add({ targets: paper, scaleX: 1.06, scaleY: 0.85, duration: 90, yoyo: true });
-        playSample('paper', { level: 0.6 });
         this.busy = false;
       },
     });

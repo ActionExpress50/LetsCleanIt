@@ -168,7 +168,7 @@ async function roomFlag(page: import('@playwright/test').Page, expr: string): Pr
   }, expr);
 }
 
-test('dětský pokoj zní ze zvukových souborů: postel, knížky, skříň, pastelky, raketka a vítr', async ({ page }) => {
+test('dětský pokoj zní ze zvukových souborů: postel, knížky, skříň, pastelky, raketka a průvan', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?seed=1'); // bez ?mute
   await expect.poll(() => activeScenes(page)).toEqual(['Title']);
@@ -186,15 +186,17 @@ test('dětský pokoj zní ze zvukových souborů: postel, knížky, skříň, pa
   await scrubWith(page, wall.tool, { x: wall.x, y: wall.y }, wall.w * 0.85, wall.h * 0.8);
   await expect.poll(async () => (await samplesPlayed(page)).zip ?? 0).toBe(1);
   // raketka se vrátí a skříň je zavřená: hvězdičky ťukají o dvířka
-  await expect.poll(async () => (await samplesPlayed(page)).rocket ?? 0, { timeout: 5000 }).toBe(2);
+  await expect.poll(async () => (await samplesPlayed(page)).rocket_land ?? 0, { timeout: 5000 }).toBe(1);
   await tap(page, { x: 1126, y: 300 });
   await expect.poll(async () => (await samplesPlayed(page)).block ?? 0, { timeout: 5000 }).toBe(3);
   await tap(page, { x: 590, y: 498 }); // noční lampička
 
   const played = await samplesPlayed(page);
-  // předmět zní při zvednutí a na místě
-  expect(played).toMatchObject({ sheet: 2, pillow: 2, duvet: 2, plush: 2, book: 8, hanger: 4, fabric: 4, crayon: 8, wind: 2, paper_fly: 1, paper: 1 });
-  for (const id of ['cupboard_close', 'scrub', 'rain', 'toy', 'switch']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
+  // předmět zní při zvednutí a na místě, oblečení až ve skříni
+  expect(played).toMatchObject({ sheet: 2, pillow: 2, duvet: 2, plush: 2, book: 8, hanger: 2, fabric: 2, crayon: 8, puff: 1, rocket: 1 });
+  // déšť je za oknem, uvnitř ho slyšet není
+  expect(played.rain).toBeUndefined();
+  for (const id of ['cupboard_close', 'scrub', 'toy', 'switch']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
   expect(errors).toEqual([]);
 });

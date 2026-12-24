@@ -26,7 +26,7 @@ export function validateRoom(room: RoomDef): string[] {
     ids.add(task.id);
     if (!TASK_TYPES.includes(task.type)) errors.push(`${where(task)}: neznámý typ ${task.type}`);
     if (!task.voice?.text) errors.push(`${where(task)}: chybí hlasová instrukce`);
-    for (const s of Object.values(task.sound ?? {})) if (!(s in SAMPLES)) errors.push(`${where(task)}: neznámý zvuk ${s}`);
+    for (const s of Object.values(task.sound ?? {})) if (s !== false && !(s in SAMPLES)) errors.push(`${where(task)}: neznámý zvuk ${s}`);
     for (const i of 'items' in task ? task.items : []) {
       if (i.sound !== undefined && !(i.sound in SAMPLES)) errors.push(`${where(task)}: předmět ${i.id} má neznámý zvuk ${i.sound}`);
     }

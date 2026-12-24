@@ -14,6 +14,8 @@ předmět dopadne na místo (do koše až na dně):
 { "id": "jar", "sprite": "jar", "target": "glass", "sound": "glass" }
 ```
 
+Když se má předmět zvedat potichu a zaznít až na místě (šaty na ramínku), dá se k úkolu `"sound": { "pick": false }`.
+
 Dvířka myčky, skříňka, šuplík a víka košů mají zvuk rovnou v `src/tasks/targets.ts`.
 
 Úkol bez `sound` zní jako dřív (krátké tóny ze `src/core/audio.ts`). Stejný tón zahraje i tehdy, když
@@ -36,7 +38,7 @@ obratu, `gap` pauza při dlouhém tahu jedním směrem.
 
 Všechno jsou nahrávky z Freesoundu pod licencí
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (autora není nutné uvádět, ale víme, komu
-poděkovat). Licence ověřené na stránkách zvuků 23. a 24. 12. 2026. Stříhalo se z náhledových MP3, které jdou
+poděkovat). Licence ověřené na stránkách zvuků 23. až 25. 12. 2026. Stříhalo se z náhledových MP3, které jdou
 stáhnout bez účtu.
 
 | Zvuk | Kde zní | Nahrávka |
@@ -103,14 +105,13 @@ stáhnout bez účtu.
 | `flush` | spláchnutí záchodu | [Toilet Flushing](https://freesound.org/people/lorenzgillner/sounds/274448/), lorenzgillner |
 | `window_open`, `window_close` | okno v koupelně (ťuknutí) | [opening_closing_the_window.wav](https://freesound.org/people/ondrosik/sounds/166781/), ondrosik |
 | `wings` | ptáček proletí koupelnou | [G21-05-Wing Flutter.wav](https://freesound.org/people/craigsmith/sounds/438259/), craigsmith |
-| `rain` | déšť v koupelně a v dětském pokoji | [Watering with a Watering Can.mp3](https://freesound.org/people/Bricklover/sounds/532890/), Bricklover |
+| `rain` | mráček zalévá kaktus | [Watering with a Watering Can.mp3](https://freesound.org/people/Bricklover/sounds/532890/), Bricklover |
 | `drain` | umyvadlo se vypustí | [Water Going Down the Drain and Drips.wav](https://freesound.org/people/ProductionNow/sounds/223050/), ProductionNow |
 | `sheet`, `duvet` | prostěradlo a peřina | [Thick Bed Cover Sheet Blanket Ruffle (16-44.1).wav](https://freesound.org/people/cmorris035/sounds/207274/), cmorris035 |
 | `book` | knížky do poličky | [Hardcover book hitting table](https://freesound.org/people/nyxlitten/sounds/824382/), nyxlitten |
 | `hanger` | šaty a tričko na tyči | [Coat Hangers .wav](https://freesound.org/people/sophiehall3535/sounds/248020/), sophiehall3535 |
 | `fabric` | kalhoty a svetr do poličky | [Fabric Flapping](https://freesound.org/people/IENBA/sounds/701647/), IENBA |
 | `crayon` | pastelky v penálu | [Crayons moving in Tin Box](https://freesound.org/people/wstarling/sounds/871479/), wstarling |
-| `zip` | penál se zapne | [8.PENCILCASE.wav](https://freesound.org/people/16FPanska_Urbanek_Jonas/sounds/498988/), 16FPanska_Urbanek_Jonas |
-| `rocket` | raketka na poličce (ťuknutí) | [Rocket Launch](https://freesound.org/people/Jarusca/sounds/521377/), Jarusca |
-| `wind` | vítr v dětském pokoji (ťuknutí) | [Looping Gentle Wind Ambience on an Open Desert Plain.wav](https://freesound.org/people/dhallcomposer/sounds/697217/), dhallcomposer |
-| `paper_fly` | obrázek poletuje ve větru | [Papers Flapping; Intense.wav](https://freesound.org/people/RossBell/sounds/389440/), RossBell |
+| `zip` | penál se zapne | [Zipper.wav](https://freesound.org/people/husky70/sounds/157289/), husky70 |
+| `rocket`, `rocket_land` | raketka na poličce (ťuknutí), přistává pozpátku | [tiny_rocket.wav](https://freesound.org/people/j1987/sounds/140726/), j1987 |
+| `puff` | průvan zvedne obrázek na stolku (ťuknutí) | [Man Blowing Candle Out.wav](https://freesound.org/people/bbrocer/sounds/382667/), bbrocer |

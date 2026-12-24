@@ -349,8 +349,8 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   crayon: () => sfx.pick(),
   zip: () => sfx.scrub(),
   rocket: () => sfx.sweep(),
-  wind: () => sfx.wind(),
-  paper_fly: () => undefined, // k tomu fouká vítr
+  rocket_land: () => sfx.sweep(),
+  puff: () => undefined,
 };
 
 function throttled(gap: number, play: () => void): () => void {
