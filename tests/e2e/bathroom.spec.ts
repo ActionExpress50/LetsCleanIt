@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrubWith, tap, toPage, type Pt } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, samplesPlayed, scrubWith, tap, toPage, type Pt } from './helpers';
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const BATHROOM = '/?mute&seed=1&room=bathroom';
@@ -186,4 +186,39 @@ test('uklizená koupelna: plná vana s kachničkami, ručníky na věšáku', as
       .map((o: any) => o.visible && o.alpha > 0),
   );
   expect(gel).toEqual([false]);
+});
+
+test('koupelna zní ze zvukových souborů: vana, kachničky, kartáčky, ručníky, záchod a okno', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?seed=1'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'bathroom' }));
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500); // soubory se dekódují
+
+  const { bath, ducks, brushes, towels, sink, toilet_gel: gel, toilet_brush: bowl } = (await roomInfo(page)).tasks;
+  await tap(page, { x: 290, y: 220 }); // okno
+  await tap(page, { x: 356, y: 230 }); // kaktus
+  await tap(page, { x: 700, y: 428 }); // umyvadlo
+  await hold(page, bath.control, bath.ms + 600);
+  for (const task of [ducks, brushes, towels]) for (const item of task.items) await drag(page, item, targetOf(task, item));
+  await tap(page, { x: 448, y: 460 }); // šampon do plné vany
+  await scrubWith(page, sink.tool, { x: sink.x, y: sink.y - sink.h * 0.25 }, sink.w * 0.72, sink.h * 0.26);
+  await carryAndHold(page, gel.tool, { x: gel.spots[0].x, y: gel.spots[0].y - 50 }, gel.ms + 700);
+  await expect.poll(async () => (await roomInfo(page)).tasks.toilet_gel.done).toBe(true);
+  for (let i = 0; i < 8 && !(await roomInfo(page)).tasks.toilet_brush.done; i++) {
+    await scrubWith(page, bowl.tool, { x: bowl.x, y: bowl.y }, bowl.w * 0.66, bowl.h * 0.5, 10);
+  }
+  await expect.poll(async () => (await samplesPlayed(page)).flush ?? 0).toBe(1);
+
+  const played = await samplesPlayed(page);
+  // kachnička pískne v ruce a žbluňkne do vody; kartáček a ručník zní při zvednutí i na místě
+  expect(played).toMatchObject({ duck: 3, plop: 4, toothbrush: 8, towel: 6, bath_end: 1, wings: 2, bird: 2 });
+  for (const id of ['window_open', 'window_close', 'rain', 'tap', 'drain', 'scrub', 'gel', 'toilet_brush']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
+  // voda teče souvisle, nezačíná pořád znovu
+  expect(played.bath).toBeLessThanOrEqual(2);
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
+  expect(errors).toEqual([]);
 });

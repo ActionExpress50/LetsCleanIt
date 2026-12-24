@@ -328,6 +328,19 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   curtain: () => sfx.lidOpen(),
   tv_on: () => sfx.tap(),
   tv_off: () => sfx.tap(),
+  bath: throttled(0.18, () => sfx.pour()),
+  bath_end: () => undefined,
+  plop: () => sfx.drop(),
+  toothbrush: () => sfx.pick(),
+  towel: () => sfx.pick(),
+  gel: () => sfx.pour(),
+  toilet_brush: () => sfx.scrub(),
+  flush: () => sfx.wash(1.3),
+  window_open: () => sfx.lidOpen(),
+  window_close: () => sfx.lidClose(),
+  wings: () => undefined, // ptáček k tomu zacvrliká
+  rain: (seconds) => sfx.rain(seconds),
+  drain: () => sfx.wash(0.9),
 };
 
 function throttled(gap: number, play: () => void): () => void {

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BATHROOM, TOILET_BOWL } from '../art/bathroom';
-import { sfx } from '../core/audio';
+import { playSample } from '../core/audio';
 import { bubbles, sparkleBurst } from './effects';
 
 /** Úkol štětkou (vydrhnout záchod) a místo s gelem z úkolu před ním (v `bathroom.json`). */
@@ -65,12 +65,11 @@ export class Toilet {
     this.busy = true;
     this.flushed++;
     const { scene, button, swirl, swirlBox } = this;
-    sfx.tap();
+    playSample('flush'); // páčka cvakne, pak teče voda
     const by = this.img.y - BATHROOM.toilet.h + 13;
     scene.tweens.killTweensOf(button);
     button.setY(by).setScale(1);
     scene.tweens.add({ targets: button, y: by + 4, scaleX: 0.9, duration: 100, yoyo: true, hold: 200 });
-    scene.time.delayedCall(200, () => sfx.wash(1.3));
     // vír se roztočí a zase ztratí
     scene.tweens.killTweensOf([swirl, swirlBox]);
     swirl.setAngle(0);

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BATH_CACTUS, BATH_WINDOW, BATHROOM, SHAMPOO_BASE, SHAMPOOS } from '../art/bathroom';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { bubbles, sparkleBurst } from './effects';
 import { AutoBack } from './LivingRoomLife';
 
@@ -43,12 +43,11 @@ export class BathWindow {
     this.open = true;
     this.opened++;
     const { scene } = this;
-    sfx.lidOpen();
-    scene.time.delayedCall(250, () => sfx.wind());
+    playSample('window_open');
     scene.tweens.add({ targets: this.sashes, scaleX: 0.22, duration: 520, ease: 'Sine.easeInOut' });
     scene.time.delayedCall(500, () => this.bird());
     scene.time.delayedCall(BATH_LIFE_MS.window, () => {
-      sfx.lidClose();
+      playSample('window_close');
       scene.tweens.add({
         targets: this.sashes,
         scaleX: 1,
@@ -73,7 +72,8 @@ export class BathWindow {
       loop: true,
       callback: () => b.setTexture(b.texture.key === 'bird_fly_up' ? 'bird_fly_down' : 'bird_fly_up'),
     });
-    sfx.chirp();
+    playSample('wings');
+    playSample('bird');
     const path = new Phaser.Curves.Spline([
       sx, sy,
       sx + 80, sy - 40,
@@ -107,7 +107,8 @@ export class BathWindow {
         b.destroy();
       },
     });
-    scene.time.delayedCall(1900, () => sfx.chirp());
+    scene.time.delayedCall(1900, () => playSample('bird'));
+    scene.time.delayedCall(3200, () => playSample('wings'));
   }
 }
 
@@ -155,7 +156,11 @@ export class BathCactus {
       sfx.tap();
       cloud.setX(plant.x - 50);
       scene.tweens.add({ targets: cloud, alpha: 1, x: plant.x, duration: 400, ease: 'Sine.easeOut' });
-      scene.time.delayedCall(350, () => this.watered && this.rain.start());
+      scene.time.delayedCall(350, () => {
+        if (!this.watered) return;
+        this.rain.start();
+        playSample('rain', { seconds: 1.35 });
+      });
       scene.time.delayedCall(1700, () => {
         this.rain.stop();
         if (!this.watered) return;
@@ -210,17 +215,16 @@ export class SinkTap {
     sfx.tap();
     stream.setVisible(true).setAlpha(1).setScale(0.4, 0.1);
     scene.tweens.add({ targets: stream, scaleX: 0.7, scaleY: 0.6, duration: 160 });
-    const pour = scene.time.addEvent({ delay: 180, repeat: 6, callback: () => sfx.pour() });
+    playSample('tap', { seconds: 1.3 });
     water.setAngle(0).setPosition(B.x, B.y);
     scene.tweens.add({ targets: water, alpha: 1, scaleX: 1, scaleY: 1, duration: 1300, ease: 'Sine.easeOut' });
     scene.time.delayedCall(1300, () => {
-      pour.remove();
       scene.tweens.add({ targets: stream, alpha: 0, scaleX: 0.3, duration: 160, onComplete: () => stream.setVisible(false) });
       bubbles(scene, B.x, B.y - 6, 5, 50);
     });
     // samo se vypustí: hladina klesá do výpusti a zakroutí se
     scene.time.delayedCall(1300 + BATH_LIFE_MS.sink, () => {
-      sfx.wash(0.9);
+      playSample('drain');
       scene.tweens.add({
         targets: water,
         scaleX: 0.15,
@@ -291,10 +295,10 @@ export class Shampoos {
           },
           onComplete: () => {
             if (full) {
-              sfx.drop();
+              playSample('plop');
               bubbles(scene, img.x, landY, 10, 40);
               sparkleBurst(scene, img.x, landY, 5, 'blue');
-            } else sfx.lidClose();
+            } else playSample('toy');
           },
         },
         // potopí se / zmizí ve vaně
