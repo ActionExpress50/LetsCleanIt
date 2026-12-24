@@ -647,6 +647,8 @@ export class LidTarget extends TargetView {
  */
 export class BoxTarget extends TargetView {
   static readonly CLOSE_MS = 420;
+  /** hračka vyskočí nad okraj (180 ms) a zapadne dovnitř (200 ms) */
+  override readonly landMs = 380;
   /** Truhla: čekání, věci zapadnou, víko se nakloní, dopadne, dosedne (ms). */
   static readonly CHEST_MS = { wait: 250, sink: 260, tilt: 300, fall: 170, settle: 340 } as const;
   private front: Img;
@@ -911,15 +913,19 @@ export class BoxTarget extends TargetView {
     const angle = (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
     img.setDepth(5);
     this.inside.push(img);
+    // předmět s vlastním zvukem je slyšet, až dopadne (viz landMs)
+    const fall = () => {
+      if (!img.getData('sound')) sfx.drop();
+    };
     // ovoce puštěné už uvnitř košíku (pod okrajem) jen dosedne, nevyskakuje nad okraj
     const inside = this.def.peek !== undefined && img.y > rim;
     scene.tweens.chain({
       targets: img,
       tweens: inside
-        ? [{ x, y, scale: fit, angle, duration: 260, ease: 'Sine.easeOut', onStart: () => sfx.drop() }]
+        ? [{ x, y, scale: fit, angle, duration: 260, ease: 'Sine.easeOut', onStart: fall }]
         : [
             { x, y: rim - img.height * fit * 0.6, scale: fit, angle, duration: 180, ease: 'Sine.easeOut' },
-            { y, duration: 200, ease: 'Quad.easeIn', onStart: () => sfx.drop() },
+            { y, duration: 200, ease: 'Quad.easeIn', onStart: fall },
           ],
       onComplete: () => {
         sparkleBurst(scene, x, rim, 10);

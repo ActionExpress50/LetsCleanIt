@@ -24,12 +24,12 @@
         { "id": "yellow", "sprite": "toybox_yellow", "x": 1190, "y": 700, "w": 130, "h": 120, "behavior": "box" }
       ],
       "items": [
-        { "id": "ball",  "sprite": "toy_ball",  "x": 395,  "y": 655, "target": "red",    "scale": 0.85 },
-        { "id": "car",   "sprite": "toy_car",   "x": 545,  "y": 752, "target": "red",    "scale": 0.85, "angle": -8 },
-        { "id": "block", "sprite": "toy_block", "x": 300,  "y": 760, "target": "blue",   "scale": 0.8 },
-        { "id": "bear",  "sprite": "toy_bear",  "x": 500,  "y": 640, "target": "blue",   "scale": 0.8 },
-        { "id": "duck",  "sprite": "toy_duck",  "x": 820,  "y": 600, "target": "yellow", "scale": 0.8 },
-        { "id": "star",  "sprite": "toy_star",  "x": 318,  "y": 686, "target": "yellow", "scale": 0.75, "angle": 12 }
+        { "id": "ball",  "sprite": "toy_ball",  "x": 395,  "y": 655, "target": "red",    "scale": 0.85, "sound": "ball" },
+        { "id": "car",   "sprite": "toy_car",   "x": 545,  "y": 752, "target": "red",    "scale": 0.85, "angle": -8, "sound": "toy_car" },
+        { "id": "block", "sprite": "toy_block", "x": 300,  "y": 760, "target": "blue",   "scale": 0.8, "sound": "block" },
+        { "id": "bear",  "sprite": "toy_bear",  "x": 500,  "y": 640, "target": "blue",   "scale": 0.8, "sound": "plush" },
+        { "id": "duck",  "sprite": "toy_duck",  "x": 820,  "y": 600, "target": "yellow", "scale": 0.8, "sound": "duck" },
+        { "id": "star",  "sprite": "toy_star",  "x": 318,  "y": 686, "target": "yellow", "scale": 0.75, "angle": 12, "sound": "toy" }
       ]
     },
     {
@@ -48,9 +48,9 @@
         }
       ],
       "items": [
-        { "id": "pillow1", "sprite": "pillow_pink",   "x": 235, "y": 632, "target": "sofa", "scale": 0.85, "angle": 60 },
-        { "id": "pillow2", "sprite": "pillow_purple", "x": 735, "y": 592, "target": "sofa", "scale": 0.85, "angle": -20 },
-        { "id": "pillow3", "sprite": "pillow_orange", "x": 425, "y": 752, "target": "sofa", "scale": 0.85, "angle": 12 }
+        { "id": "pillow1", "sprite": "pillow_pink",   "x": 235, "y": 632, "target": "sofa", "scale": 0.85, "angle": 60, "sound": "pillow" },
+        { "id": "pillow2", "sprite": "pillow_purple", "x": 735, "y": 592, "target": "sofa", "scale": 0.85, "angle": -20, "sound": "pillow" },
+        { "id": "pillow3", "sprite": "pillow_orange", "x": 425, "y": 752, "target": "sofa", "scale": 0.85, "angle": 12, "sound": "pillow" }
       ]
     },
     {
@@ -65,7 +65,7 @@
         }
       ],
       "items": [
-        { "id": "remote", "sprite": "remote", "x": 590, "y": 594, "target": "cabinet", "scale": 0.8, "angle": -18 }
+        { "id": "remote", "sprite": "remote", "x": 590, "y": 594, "target": "cabinet", "scale": 0.8, "angle": -18, "sound": "remote" }
       ]
     },
     {
@@ -73,6 +73,7 @@
       "type": "flatten",
       "icon": "rug_fold",
       "voice": { "text": "Koberec je shrnutý. Chytni ho za kraj a narovnej ho!" },
+      "sound": { "work": "rug_drag", "place": "rug" },
       "flap": { "sprite": "rug_flap", "x": 700, "y": 690 },
       "under": "rug_under",
       "pull": 190,
@@ -83,6 +84,7 @@
       "type": "scrub",
       "icon": "duster",
       "voice": { "text": "Na televizi je prach. Vezmi prachovku a utři ho!" },
+      "sound": { "work": "cloth" },
       "object": {
         "sprite": "tv", "x": 930, "y": 357, "w": 260, "h": 180,
         "area": { "cx": 0.5, "cy": 0.42, "rx": 0.37, "ry": 0.3 }
@@ -103,6 +105,7 @@
       "icon": "vacuum",
       "after": ["toys", "pillows", "rug"],
       "voice": { "text": "Na koberci jsou drobky. Vezmi vysavač a vysaj celý koberec!" },
+      "sound": { "work": "vacuum", "crumb": "grit" },
       "object": { "sprite": "rug", "x": 520, "y": 690, "w": 560, "h": 170 },
       "tool": {
         "sprite": "vacuum", "x": 1200, "y": 615, "origin": [0.5, 0.92], "face": -1, "turn": true, "turnSprite": "vacuum_front",

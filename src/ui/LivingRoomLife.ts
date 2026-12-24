@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CACTUS_FLOWERS, CURTAIN, LIVINGROOM, TV_ANIMALS } from '../art/livingroom';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
 
 /**
@@ -61,7 +61,7 @@ export class FloorLamp {
   toggle(): void {
     const { scene } = this;
     this.on = !this.on;
-    sfx.tap();
+    playSample('switch');
     scene.tweens.killTweensOf(this.glow);
     this.lamp.setTexture(this.on ? 'floor_lamp_on' : 'floor_lamp');
     scene.tweens.add({ targets: this.glow, alpha: this.on ? 1 : 0, duration: this.on ? 260 : 200 });
@@ -97,7 +97,7 @@ export class Curtains {
 
   toggle(): void {
     this.closed = !this.closed;
-    sfx.lidOpen();
+    playSample('curtain');
     if (this.closed) this.back.start(LIFE_MS.curtains, () => this.closed && this.toggle());
     else this.back.cancel();
     this.scene.tweens.killTweensOf(this.panels);
@@ -200,6 +200,7 @@ export class LivingTv {
     this.bob?.stop();
     this.bob = null;
     if (this.on) {
+      playSample('tv_on');
       sfx.ding();
       screen.setTexture(`tv_${TV_ANIMALS[this.shows % TV_ANIMALS.length]}`);
       this.shows++;
@@ -217,7 +218,7 @@ export class LivingTv {
       this.back.start(LIFE_MS.tv, () => this.on && this.toggle());
     } else {
       this.back.cancel();
-      sfx.tap();
+      playSample('tv_off');
       scene.tweens.chain({
         targets: screen,
         tweens: [

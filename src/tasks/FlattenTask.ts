@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { FlattenTaskDef } from '../data/types';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { MIN_TOUCH } from '../core/validate';
 import { Task, type Hint } from './Task';
 import { sparkleBurst } from '../ui/effects';
@@ -53,8 +53,9 @@ export class FlattenTask extends Task<FlattenTaskDef> {
       if (this.done || !this.dragging) return;
       this.events.onActivity();
       this.render(Phaser.Math.Clamp((p.x - this.startX) / this.def.pull, 0, 1));
+      if (this.def.sound?.work) playSample(this.def.sound.work);
       const now = this.scene.time.now;
-      if (now - this.lastSound > 160) {
+      if (!this.def.sound?.work && now - this.lastSound > 160) {
         this.lastSound = now;
         sfx.scrub();
       }
@@ -118,7 +119,9 @@ export class FlattenTask extends Task<FlattenTaskDef> {
           sparkleBurst(this.scene, x - this.flap.width / 2, y, 8);
         },
       });
-      sfx.correct();
+      const place = this.def.sound?.place;
+      if (place) playSample(place);
+      sfx.correct(place ? 0.8 : 1, place ? 0.12 : 0);
     } else {
       end();
     }

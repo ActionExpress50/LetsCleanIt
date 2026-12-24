@@ -312,6 +312,22 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   pan_pick: () => sfx.pick(),
   tap: (seconds) => sfx.wash(seconds),
   tick: () => sfx.tick(),
+  ball: () => sfx.pick(),
+  toy_car: () => sfx.pick(),
+  block: () => sfx.pick(),
+  plush: () => sfx.pick(),
+  duck: () => sfx.squeak(),
+  toy: () => sfx.pick(),
+  pillow: () => sfx.pick(),
+  remote: () => sfx.pick(),
+  rug_drag: throttled(0.16, () => sfx.scrub()),
+  rug: () => sfx.doorClose(),
+  vacuum: throttled(0.14, () => sfx.vacuum()),
+  vacuum_end: () => undefined,
+  switch: () => sfx.tap(),
+  curtain: () => sfx.lidOpen(),
+  tv_on: () => sfx.tap(),
+  tv_off: () => sfx.tap(),
 };
 
 function throttled(gap: number, play: () => void): () => void {

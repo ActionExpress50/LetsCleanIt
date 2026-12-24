@@ -106,6 +106,37 @@ const SOUNDS = {
   tap: { loop: 0.5, hp: 150, boost: 4, cuts: [[107116, 0.5, 5]] },
   /** hodiny tiknou */
   tick: { hp: 1500, fadeIn: 0.005, fadeOut: 0.03, cuts: [[442647, 0.31, 0.12], [442647, 1.32, 0.12], [442647, 2.32, 0.12], [442647, 3.32, 0.12]] },
+  /** míč dvakrát poskočí */
+  ball: { hp: 80, boost: 4, fadeIn: 0.003, fadeOut: 0.12, cuts: [[329684, 0.055, 0.58], [329684, 0.41, 0.5]] },
+  /** kolečka autíčka zadrkotají */
+  toy_car: { hp: 300, boost: 8, fadeIn: 0.03, fadeOut: 0.12, cuts: [[398516, 1.07, 0.4], [398516, 1.5, 0.45]] },
+  /** dřevěné kostky o sebe ťuknou */
+  block: { hp: 100, boost: 4, fadeIn: 0.003, fadeOut: 0.08, cuts: [[245919, 0.05, 0.16], [245919, 0.205, 0.2], [245919, 0.33, 0.3]] },
+  /** plyšák měkce dopadne */
+  plush: { hp: 60, boost: 10, fadeIn: 0.01, fadeOut: 0.12, cuts: [[872227, 0.08, 0.28], [389799, 2.62, 0.34]] },
+  /** gumová kachnička pískne */
+  duck: { hp: 500, lp: 9000, fadeIn: 0.01, fadeOut: 0.08, cuts: [[201285, 1.76, 0.44], [201285, 3.08, 0.42], [201285, 3.96, 0.4]] },
+  /** plastová hračka cvakne o ostatní */
+  toy: { hp: 150, boost: 4, fadeIn: 0.003, fadeOut: 0.08, cuts: [[233644, 0.275, 0.2], [133978, 0.18, 0.32]] },
+  /** polštář dopadne na gauč */
+  pillow: { hp: 60, boost: 6, fadeIn: 0.03, fadeOut: 0.15, cuts: [[389799, 0.55, 0.4], [389799, 1.62, 0.32], [389799, 3.38, 0.35]] },
+  /** ovladač se položí na skříňku */
+  remote: { hp: 100, boost: 6, fadeIn: 0.003, fadeOut: 0.08, cuts: [[426631, 6.16, 0.2]] },
+  /** koberec se táhne po podlaze */
+  rug_drag: { loop: 0.4, hp: 250, lp: 3500, boost: 4, cuts: [[269760, 14.3, 2.4]] },
+  /** narovnaný koberec plácne o zem */
+  rug: { hp: 50, boost: 4, fadeIn: 0.06, fadeOut: 0.2, cuts: [[83235, 0.5, 0.5]] },
+  /** vysavač */
+  vacuum: { loop: 0.5, hp: 70, boost: 2, cuts: [[146200, 7.8, 4.2]] },
+  /** motor vysavače dobíhá */
+  vacuum_end: { hp: 70, boost: 2, fadeIn: 0.03, fadeOut: 0.8, cuts: [[146200, 12.1, 1.9]] },
+  /** vypínač lampy cvakne */
+  switch: { hp: 150, boost: 4, fadeIn: 0.003, fadeOut: 0.08, cuts: [[235540, 0.34, 0.2], [235540, 4.13, 0.2], [235540, 10.22, 0.2]] },
+  /** závěsy přejedou po garnýži */
+  curtain: { hp: 200, lp: 8000, fadeIn: 0.04, fadeOut: 0.2, cuts: [[51138, 0.42, 0.75], [51138, 2.34, 0.75], [51137, 2.9, 0.75]] },
+  /** tlačítko staré televize: zapnout a vypnout */
+  tv_on: { hp: 150, boost: 4, fadeIn: 0.003, fadeOut: 0.1, cuts: [[693859, 0.03, 0.26]] },
+  tv_off: { hp: 150, boost: 4, fadeIn: 0.003, fadeOut: 0.1, cuts: [[693859, 1.09, 0.22]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */

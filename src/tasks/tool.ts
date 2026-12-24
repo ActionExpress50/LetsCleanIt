@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { ToolDef } from '../data/types';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { MIN_TOUCH } from '../core/validate';
 import { sparkleBurst } from '../ui/effects';
 
@@ -323,7 +323,7 @@ export class ToolView {
     const { scene, img } = this;
     const door = scene.add.image(into.x, into.y, into.sprite).setDepth(7).setAlpha(0).setName(`${this.def.sprite}_door`);
     img.setDepth(8);
-    sfx.doorOpen();
+    playSample('cupboard_open', { level: 0.6 });
     scene.tweens.chain({
       tweens: [
         { targets: door, alpha: 1, duration: 160 },
@@ -340,7 +340,7 @@ export class ToolView {
           alpha: 0,
           duration: 160,
           delay: 120,
-          onStart: () => sfx.doorClose(),
+          onStart: () => playSample('cupboard_close', { level: 0.6 }),
           onComplete: () => {
             door.destroy();
             img.setVisible(false);
