@@ -63,6 +63,22 @@ export const SAMPLES = {
   pan_pick: { variants: 1, gain: 0.39 },
   tap: { variants: 1, gain: 0.49, loop: 0.3 },
   tick: { variants: 4, gain: 0.54 },
+  ball: { variants: 2, gain: 0.87 },
+  toy_car: { variants: 2, gain: 0.77 },
+  block: { variants: 3, gain: 0.69 },
+  plush: { variants: 2, gain: 0.8 },
+  duck: { variants: 3, gain: 0.23 },
+  toy: { variants: 2, gain: 0.78 },
+  pillow: { variants: 3, gain: 0.54 },
+  remote: { variants: 1, gain: 0.43 },
+  rug_drag: { variants: 1, gain: 0.36, loop: 0.2 },
+  rug: { variants: 1, gain: 0.91 },
+  vacuum: { variants: 1, gain: 0.23, loop: 1, tail: 'vacuum_end' },
+  vacuum_end: { variants: 1, gain: 0.2 },
+  switch: { variants: 3, gain: 0.73 },
+  curtain: { variants: 3, gain: 0.44 },
+  tv_on: { variants: 1, gain: 0.6 },
+  tv_off: { variants: 1, gain: 0.28 },
 } as const satisfies Record<string, SampleDef>;
 
 export type SampleId = keyof typeof SAMPLES;

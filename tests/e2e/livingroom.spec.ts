@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrub, scrubWith, tap, toPage } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, samplesPlayed, scrub, scrubWith, tap, toPage } from './helpers';
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const LIVINGROOM = '/?mute&seed=1&room=livingroom';
@@ -312,5 +312,36 @@ test('efekty se po chvilce samy vrátí a televize ukáže pokaždé jiné zví�
   await tap(page, { x: 930, y: 345 });
   expect(await d('tv', 'on')).toBe(true);
   expect(await d('tv', 'animal')).not.toBe(first);
+  expect(errors).toEqual([]);
+});
+
+test('obývák zní ze zvukových souborů: hračky, polštáře, koberec, vysavač, lampa a televize', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?seed=1'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'livingroom' }));
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500); // soubory se dekódují
+
+  await tap(page, { x: 668, y: 400 }); // lampa
+  await tap(page, { x: 1174, y: 170 }); // závěsy
+  await tap(page, { x: 930, y: 345 }); // televize
+  const { toys, pillows, remote, rug, dust } = (await roomInfo(page)).tasks;
+  for (const task of [toys, pillows, remote]) for (const item of task.items) await drag(page, item, targetOf(task, item));
+  await drag(page, rug.from, rug.to);
+  await scrubWith(page, dust.tool, { x: dust.x, y: dust.y - dust.h * 0.08 }, dust.w * 0.72, dust.h * 0.58);
+  await vacuumRug(page);
+  // motor po dojetí doběhne
+  await expect.poll(async () => (await samplesPlayed(page)).vacuum_end ?? 0, { timeout: 5000 }).toBeGreaterThan(0);
+
+  const played = await samplesPlayed(page);
+  // hračka zní při zvednutí a v krabici
+  expect(played).toMatchObject({ ball: 2, toy_car: 2, block: 2, plush: 2, duck: 2, toy: 2, pillow: 6, remote: 2, rug: 1 });
+  for (const id of ['switch', 'curtain', 'tv_on', 'rug_drag', 'cloth', 'grit']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
+  // vysavač hučí souvisle, neštěká při každém tahu
+  expect(played.vacuum).toBeLessThanOrEqual(4);
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
   expect(errors).toEqual([]);
 });

@@ -135,11 +135,11 @@ export interface DragItem extends Placed {
  * Zvuky činnosti ze souborů (`src/data/sfx.ts`). Co není vyplněné, zní jako všude jinde (krátký tón).
  */
 export interface TaskSound {
-  /** práce s nástrojem: voda z hadice, tah houbičkou, zametání, zdvih pumpičky */
+  /** práce s nástrojem: voda z hadice, tah houbičkou, zametání, zdvih pumpičky; `flatten`: koberec se táhne */
   work?: SampleId;
   /** předmět se zvedne */
   pick?: SampleId;
-  /** předmět dopadne na své místo (kov cinkne) */
+  /** předmět dopadne na své místo (kov cinkne, narovnaný koberec plácne o zem) */
   place?: SampleId;
   /** nástroj sebere drobek */
   crumb?: SampleId;
