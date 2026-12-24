@@ -20,6 +20,7 @@
       "icon": "bath_icon",
       "voice": { "text": "Napustíme vanu! Podrž prst na kohoutcích, dokud nebude vana plná." },
       "ms": 5000,
+      "sound": { "work": "bath" },
       "control": {
         "sprite": "bath_tap", "x": 150, "y": 432, "w": 190, "h": 110, "anim": "turn",
         "parts": [
@@ -38,6 +39,7 @@
       "icon": "duck_yellow",
       "after": ["bath"],
       "voice": { "text": "Kachničky chtějí plavat. Dej je do vany!" },
+      "sound": { "pick": "duck", "place": "plop" },
       "targets": [
         {
           "id": "tub", "sprite": "bathtub", "x": 300, "y": 590, "w": 520, "h": 230,
@@ -63,10 +65,10 @@
         { "id": "mug", "sprite": "toothmug", "x": 884, "y": 356, "w": 90, "h": 100, "behavior": "box" }
       ],
       "items": [
-        { "id": "brush_pink",  "sprite": "toothbrush_pink",  "x": 575, "y": 772, "target": "mug", "scale": 0.8, "angle": 82 },
-        { "id": "brush_blue",  "sprite": "toothbrush_blue",  "x": 270, "y": 497, "target": "mug", "scale": 0.8, "angle": 90 },
-        { "id": "brush_green", "sprite": "toothbrush_green", "x": 925, "y": 772, "target": "mug", "scale": 0.8, "angle": -78 },
-        { "id": "paste",       "sprite": "toothpaste",       "x": 1185, "y": 772, "target": "mug", "scale": 0.8, "angle": 70 }
+        { "id": "brush_pink",  "sprite": "toothbrush_pink",  "x": 575, "y": 772, "target": "mug", "sound": "toothbrush", "scale": 0.8, "angle": 82 },
+        { "id": "brush_blue",  "sprite": "toothbrush_blue",  "x": 270, "y": 497, "target": "mug", "sound": "toothbrush", "scale": 0.8, "angle": 90 },
+        { "id": "brush_green", "sprite": "toothbrush_green", "x": 925, "y": 772, "target": "mug", "sound": "toothbrush", "scale": 0.8, "angle": -78 },
+        { "id": "paste",       "sprite": "toothpaste",       "x": 1185, "y": 772, "target": "mug", "sound": "toothbrush", "scale": 0.8, "angle": 70 }
       ]
     },
     {
@@ -85,9 +87,9 @@
         }
       ],
       "items": [
-        { "id": "towel_pink", "sprite": "towel_pink", "x": 800, "y": 730, "target": "rail", "placedSprite": "towel_pink_hang" },
-        { "id": "towel_blue", "sprite": "towel_blue", "x": 330, "y": 752, "target": "rail", "placedSprite": "towel_blue_hang" },
-        { "id": "towel_mint", "sprite": "towel_mint", "x": 600, "y": 664, "target": "rail", "placedSprite": "towel_mint_hang" }
+        { "id": "towel_pink", "sprite": "towel_pink", "x": 800, "y": 730, "target": "rail", "sound": "towel", "placedSprite": "towel_pink_hang" },
+        { "id": "towel_blue", "sprite": "towel_blue", "x": 330, "y": 752, "target": "rail", "sound": "towel", "placedSprite": "towel_blue_hang" },
+        { "id": "towel_mint", "sprite": "towel_mint", "x": 600, "y": 664, "target": "rail", "sound": "towel", "placedSprite": "towel_mint_hang" }
       ]
     },
     {
@@ -95,6 +97,7 @@
       "type": "scrub",
       "icon": "sink_bath",
       "voice": { "text": "Na umyvadle je zubní pasta. Vezmi houbičku a umyj ho!" },
+      "sound": { "work": "scrub" },
       "object": {
         "sprite": "sink_bath", "x": 700, "y": 522, "w": 250, "h": 250,
         "area": { "cx": 0.5, "cy": 0.25, "rx": 0.4, "ry": 0.15 }
@@ -113,6 +116,7 @@
       "icon": "toilet_cleaner",
       "voice": { "text": "Záchod je špinavý. Vezmi modrou lahev a nalij čisticí gel do záchodu!" },
       "ms": 2500,
+      "sound": { "work": "gel" },
       "spots": [
         { "id": "toilet_gel", "sprite": "toilet_gel_none", "x": 1160, "y": 628, "w": 160, "h": 80, "fill": "fade", "done": "toilet_gel", "depth": 15.4 }
       ],
@@ -125,6 +129,7 @@
       "icon": "toilet_icon",
       "after": ["toilet_gel"],
       "voice": { "text": "A teď vezmi štětku a záchod vydrhni!" },
+      "sound": { "work": "toilet_brush" },
       "object": {
         "sprite": "toilet_bowl", "x": 1160, "y": 628, "w": 180, "h": 80,
         "area": { "cx": 0.5, "cy": 0.5, "rx": 0.32, "ry": 0.22 }

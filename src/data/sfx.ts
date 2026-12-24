@@ -79,6 +79,19 @@ export const SAMPLES = {
   curtain: { variants: 3, gain: 0.44 },
   tv_on: { variants: 1, gain: 0.6 },
   tv_off: { variants: 1, gain: 0.28 },
+  bath: { variants: 1, gain: 0.3, loop: 0.35, tail: 'bath_end' },
+  bath_end: { variants: 1, gain: 0.19 },
+  plop: { variants: 3, gain: 0.5 },
+  toothbrush: { variants: 3, gain: 1.13 },
+  towel: { variants: 3, gain: 0.61 },
+  gel: { variants: 3, gain: 0.23, gap: 0.65 },
+  toilet_brush: { variants: 4, gain: 0.19, gap: 0.6, turnGap: 0.35 },
+  flush: { variants: 1, gain: 0.42 },
+  window_open: { variants: 1, gain: 0.4 },
+  window_close: { variants: 1, gain: 0.47 },
+  wings: { variants: 2, gain: 0.27 },
+  rain: { variants: 1, gain: 0.72, loop: 0.3 },
+  drain: { variants: 1, gain: 0.34 },
 } as const satisfies Record<string, SampleDef>;
 
 export type SampleId = keyof typeof SAMPLES;

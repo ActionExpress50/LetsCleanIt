@@ -137,6 +137,32 @@ const SOUNDS = {
   /** tlačítko staré televize: zapnout a vypnout */
   tv_on: { hp: 150, boost: 4, fadeIn: 0.003, fadeOut: 0.1, cuts: [[693859, 0.03, 0.26]] },
   tv_off: { hp: 150, boost: 4, fadeIn: 0.003, fadeOut: 0.1, cuts: [[693859, 1.09, 0.22]] },
+  /** z obou kohoutků teče voda do vany */
+  bath: { loop: 0.5, hp: 90, boost: 4, cuts: [[143245, 37, 6]] },
+  /** kohoutky se zavřou a zbytek vody doteče */
+  bath_end: { hp: 150, boost: 8, fadeIn: 0.02, fadeOut: 0.6, cuts: [[143245, 68.4, 1.6]] },
+  /** něco malého žbluňkne do vody */
+  plop: { hp: 120, boost: 8, fadeIn: 0.003, fadeOut: 0.15, cuts: [[390005, 0.285, 0.55], [364700, 0.035, 0.45], [390005, 0.465, 0.4]] },
+  /** kartáček ťukne o kelímek a o ostatní kartáčky */
+  toothbrush: { hp: 200, boost: 6, fadeIn: 0.002, fadeOut: 0.08, cuts: [[391353, 0.243, 0.18, [401773, 0.012, 0.6]], [391353, 0.468, 0.38, [401773, 0.012, 0.6]], [391353, 1.28, 0.42, [401773, 0.012, 0.6]]] },
+  /** ručník se plácnutím rozvine */
+  towel: { hp: 80, boost: 6, fadeIn: 0.01, fadeOut: 0.15, cuts: [[580967, 1.79, 0.4], [580967, 3.62, 0.5], [580967, 8.13, 0.45]] },
+  /** hustý gel se vymačkává z lahve */
+  gel: { hp: 200, lp: 7000, boost: 4, fadeIn: 0.02, fadeOut: 0.12, cuts: [[103354, 0.05, 0.4], [103354, 1.86, 0.5], [103354, 3.17, 0.4]] },
+  /** mokrý hadr čvachtá ve vodě, jako štětka v míse */
+  toilet_brush: { hp: 200, lp: 6000, boost: 8, fadeIn: 0.05, fadeOut: 0.15, cuts: [[391116, 1.66, 0.45], [391116, 12.2, 0.45], [391116, 12.62, 0.45], [391116, 16.85, 0.45]] },
+  /** páčka cvakne a záchod spláchne */
+  flush: { hp: 70, boost: 6, fadeIn: 0.01, fadeOut: 1, cuts: [[274448, 0.05, 3.3]] },
+  /** okno se otevře */
+  window_open: { hp: 80, boost: 4, fadeIn: 0.01, fadeOut: 0.2, cuts: [[166781, 1.1, 0.75]] },
+  /** okno se zavře a klika zaklapne */
+  window_close: { hp: 80, boost: 6, fadeIn: 0.05, fadeOut: 0.2, cuts: [[166781, 4.2, 0.75]] },
+  /** ptáček zatřepotá křídly */
+  wings: { hp: 200, boost: 6, fadeIn: 0.05, fadeOut: 0.2, cuts: [[438259, 7.15, 0.62], [438259, 8.95, 0.8]] },
+  /** kapky z konve, jako malý deštík */
+  rain: { loop: 0.5, hp: 250, cuts: [[532890, 3, 5]] },
+  /** voda z umyvadla odteče a zabublá v odpadu */
+  drain: { hp: 180, boost: 6, fadeIn: 0.1, fadeOut: 0.4, cuts: [[223050, 0.35, 1.8]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */

@@ -17,7 +17,7 @@ předmět dopadne na místo (do koše až na dně):
 Dvířka myčky, skříňka, šuplík a víka košů mají zvuk rovnou v `src/tasks/targets.ts`.
 
 Úkol bez `sound` zní jako dřív (krátké tóny ze `src/core/audio.ts`). Stejný tón zahraje i tehdy, když
-soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž, kuchyň a obývák (issue #47).
+soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž, kuchyň, obývák a koupelna (issue #47).
 
 ## Jak přidat nebo vyměnit zvuk
 
@@ -36,7 +36,7 @@ obratu, `gap` pauza při dlouhém tahu jedním směrem.
 
 Všechno jsou nahrávky z Freesoundu pod licencí
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (autora není nutné uvádět, ale víme, komu
-poděkovat). Licence ověřené na stránkách zvuků 23. 12. 2026. Stříhalo se z náhledových MP3, které jdou
+poděkovat). Licence ověřené na stránkách zvuků 23. a 24. 12. 2026. Stříhalo se z náhledových MP3, které jdou
 stáhnout bez účtu.
 
 | Zvuk | Kde zní | Nahrávka |
@@ -55,7 +55,7 @@ stáhnout bez účtu.
 | `garage_door` | vrata (ťuknutí) | [Garage Door Opening Manually.](https://freesound.org/people/Tom_Kaszuba/sounds/658071/), Tom_Kaszuba |
 | `garage_slam` | vrata dopadnou | [J4_Garage_Door.mp3](https://freesound.org/people/Iamgiorgio/sounds/371852/), Iamgiorgio |
 | `garage_bounce` | vrata při dovření poskočí | [Transport truck roll up door open - close edited.wav](https://freesound.org/s/403715/), douglasbruce |
-| `bird` | ptáček za vraty | [Birds Chirping 02](https://freesound.org/people/swiftoid/sounds/182502/), swiftoid |
+| `bird` | ptáček za vraty a v koupelně | [Birds Chirping 02](https://freesound.org/people/swiftoid/sounds/182502/), swiftoid |
 | `mouse` | myška v krabici (ťuknutí) | [Mouse Squeaks.wav](https://freesound.org/people/shyguy014/sounds/463789/), shyguy014 |
 | `horn` | klakson (ťuknutí na auto) | [Car Horn Honk.wav](https://freesound.org/people/DeVern/sounds/349922/), DeVern |
 | `bell` | zvonek na kole (ťuknutí) | [Traditional Bicycle Bell.wav](https://freesound.org/people/trpete/sounds/688055/), trpete |
@@ -75,8 +75,8 @@ stáhnout bez účtu.
 | `lid_close` | víko koše klapne | [Trash Can Slams Denoised 02](https://freesound.org/people/loganzsound/sounds/873435/), loganzsound |
 | `pan_pick` | zvednutí pánve | [Pots and Pans Clatter 1](https://freesound.org/people/OwlStorm/sounds/209002/), OwlStorm |
 | `pan` | pánev na háčku a v dřezu | [metal banging- high pitch](https://freesound.org/people/morganveilleux/sounds/390000/), morganveilleux |
-| `scrub` | drhnutí pánve houbičkou | [Sanding_a_Piece_Of_Wood.wav](https://freesound.org/people/CapsLok/sounds/204948/), CapsLok<br>[fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
-| `tap` | voda z kohoutku | [Water_Sink.wav](https://freesound.org/people/tec_studio/sounds/107116/), tec_studio |
+| `scrub` | drhnutí pánve a umyvadla houbičkou | [Sanding_a_Piece_Of_Wood.wav](https://freesound.org/people/CapsLok/sounds/204948/), CapsLok<br>[fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
+| `tap` | voda z kohoutku (dřez i umyvadlo) | [Water_Sink.wav](https://freesound.org/people/tec_studio/sounds/107116/), tec_studio |
 | `cloth` | utírání pánve utěrkou, prach na televizi | [fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
 | `tick` | hodiny na zdi (ťuknutí) | [Clock tick 1.mp3](https://freesound.org/people/TheHiraHira/sounds/442647/), TheHiraHira |
 | `ball` | míč | [Plastic Bouncing Ball.wav](https://freesound.org/people/Uzbazur/sounds/329684/), Uzbazur |
@@ -84,7 +84,7 @@ stáhnout bez účtu.
 | `block` | kostka | [Wooden blocks falling.wav](https://freesound.org/people/sophiehall3535/sounds/245919/), sophiehall3535 |
 | `plush` | medvídek | [Soft Impact - Pillow Hit](https://freesound.org/people/KoimeMatsuchiya/sounds/872227/), KoimeMatsuchiya<br>[Hitting Bed with Pillow.wav](https://freesound.org/people/krnash/sounds/389799/), krnash |
 | `duck` | kachnička | [Rubber duck toy squeaking.wav](https://freesound.org/people/panmaterac/sounds/201285/), panmaterac |
-| `toy` | plastová hvězdička | [LEGO Brick Fall 9](https://freesound.org/people/rioforce/sounds/233644/), rioforce<br>[Item Falling (Plastic).mp3](https://freesound.org/people/EchoCinematics/sounds/133978/), EchoCinematics |
+| `toy` | plastová hvězdička, šampon v prázdné vaně | [LEGO Brick Fall 9](https://freesound.org/people/rioforce/sounds/233644/), rioforce<br>[Item Falling (Plastic).mp3](https://freesound.org/people/EchoCinematics/sounds/133978/), EchoCinematics |
 | `pillow` | polštáře na gauč | [Hitting Bed with Pillow.wav](https://freesound.org/people/krnash/sounds/389799/), krnash |
 | `remote` | ovladač na skříňku | [Picking up and Putting Down Object.wav](https://freesound.org/people/mrh4hn/sounds/426631/), mrh4hn |
 | `rug_drag` | koberec se narovnává | [Clothing Rubbing Foley Sound](https://freesound.org/people/ALLANZ10D/sounds/269760/), ALLANZ10D |
@@ -93,3 +93,15 @@ stáhnout bez účtu.
 | `switch` | lampa (ťuknutí) | [lamp click_on_off.wav](https://freesound.org/people/simosco/sounds/235540/), simosco |
 | `curtain` | závěsy (ťuknutí) | [Curtains Opening or Closing 2.wav](https://freesound.org/people/RutgerMuller/sounds/51138/), RutgerMuller<br>[Curtains Opening or Closing.wav](https://freesound.org/people/RutgerMuller/sounds/51137/), RutgerMuller |
 | `tv_on`, `tv_off` | televize (ťuknutí) | [On/Off Button](https://freesound.org/people/Fission9/sounds/693859/), Fission9 |
+| `bath` | voda teče do vany | [pouring water into the bath (both water taps).wav](https://freesound.org/people/Zabuhailo/sounds/143245/), Zabuhailo |
+| `bath_end` | voda z kohoutků doteče | [pouring water into the bath (both water taps).wav](https://freesound.org/people/Zabuhailo/sounds/143245/), Zabuhailo |
+| `plop` | kachnička nebo šampon žbluňkne do vany | [water splash- small](https://freesound.org/people/morganveilleux/sounds/390005/), morganveilleux<br>[Water Splash](https://freesound.org/people/alegemaate/sounds/364700/), alegemaate |
+| `toothbrush` | kartáčky a pasta v kelímku | [Pen and Pencil Falling on the Floor](https://freesound.org/people/VithorMoraes/sounds/391353/), VithorMoraes<br>[Plastic cup dropping](https://freesound.org/people/oztrum/sounds/401773/), oztrum |
+| `towel` | ručníky na věšáku | [Fabric flaps](https://freesound.org/people/PelicanPolice/sounds/580967/), PelicanPolice |
+| `gel` | čisticí gel do záchodu | [squirting bottle.wav](https://freesound.org/people/cognito%20perceptu/sounds/103354/), cognito perceptu |
+| `toilet_brush` | drhnutí štětkou | [Sponge and cloth.wav](https://freesound.org/people/Alexbuk/sounds/391116/), Alexbuk |
+| `flush` | spláchnutí záchodu | [Toilet Flushing](https://freesound.org/people/lorenzgillner/sounds/274448/), lorenzgillner |
+| `window_open`, `window_close` | okno v koupelně (ťuknutí) | [opening_closing_the_window.wav](https://freesound.org/people/ondrosik/sounds/166781/), ondrosik |
+| `wings` | ptáček proletí koupelnou | [G21-05-Wing Flutter.wav](https://freesound.org/people/craigsmith/sounds/438259/), craigsmith |
+| `rain` | mráček zalévá kaktus | [Watering with a Watering Can.mp3](https://freesound.org/people/Bricklover/sounds/532890/), Bricklover |
+| `drain` | umyvadlo se vypustí | [Water Going Down the Drain and Drips.wav](https://freesound.org/people/ProductionNow/sounds/223050/), ProductionNow |
