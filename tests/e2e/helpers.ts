@@ -91,6 +91,10 @@ export async function roomInfo(page: Page): Promise<RoomInfo> {
   });
 }
 
+/** Kolikrát zazněl který zvuk ze souboru. */
+export const samplesPlayed = (page: Page) =>
+  page.evaluate(() => ({ ...window.__pomocnicek!.sampleStats.played }) as Record<string, number>);
+
 export async function activeScenes(page: Page): Promise<string[]> {
   return page.evaluate(() => window.__pomocnicek!.game.scene.getScenes(true).map((s) => s.scene.key));
 }

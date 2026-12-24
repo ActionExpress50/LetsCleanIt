@@ -28,14 +28,14 @@
         }
       ],
       "items": [
-        { "id": "plate1", "sprite": "plate", "x": 568, "y": 414, "target": "lower", "scale": 0.9, "then": "shelf_low" },
-        { "id": "plate2", "sprite": "plate", "x": 650, "y": 408, "target": "lower", "scale": 0.9, "then": "shelf_low" },
-        { "id": "plate3", "sprite": "plate", "x": 330, "y": 414, "target": "lower", "scale": 0.9, "then": "shelf_low" },
-        { "id": "cup1",   "sprite": "cup",   "x": 215, "y": 392, "target": "upper", "scale": 0.6, "then": "cup_rail" },
-        { "id": "cup2",   "sprite": "cup",   "x": 196, "y": 748, "target": "upper", "scale": 0.6, "angle": -75, "then": "cup_rail" },
-        { "id": "bowl1",  "sprite": "bowl",  "x": 95,  "y": 398, "target": "upper", "scale": 0.65, "then": "shelf_top" },
-        { "id": "fork1",  "sprite": "fork",  "x": 492, "y": 412, "target": "cutlery", "scale": 0.65, "angle": 90, "then": "forks" },
-        { "id": "spoon1", "sprite": "spoon", "x": 330, "y": 742, "target": "cutlery", "scale": 0.65, "angle": 70, "then": "spoons" }
+        { "id": "plate1", "sprite": "plate", "x": 568, "y": 414, "target": "lower", "scale": 0.9, "then": "shelf_low", "sound": "plate" },
+        { "id": "plate2", "sprite": "plate", "x": 650, "y": 408, "target": "lower", "scale": 0.9, "then": "shelf_low", "sound": "plate" },
+        { "id": "plate3", "sprite": "plate", "x": 330, "y": 414, "target": "lower", "scale": 0.9, "then": "shelf_low", "sound": "plate" },
+        { "id": "cup1",   "sprite": "cup",   "x": 215, "y": 392, "target": "upper", "scale": 0.6, "then": "cup_rail", "sound": "cup" },
+        { "id": "cup2",   "sprite": "cup",   "x": 196, "y": 748, "target": "upper", "scale": 0.6, "angle": -75, "then": "cup_rail", "sound": "cup" },
+        { "id": "bowl1",  "sprite": "bowl",  "x": 95,  "y": 398, "target": "upper", "scale": 0.65, "then": "shelf_top", "sound": "plate" },
+        { "id": "fork1",  "sprite": "fork",  "x": 492, "y": 412, "target": "cutlery", "scale": 0.65, "angle": 90, "then": "forks", "sound": "cutlery" },
+        { "id": "spoon1", "sprite": "spoon", "x": 330, "y": 742, "target": "cutlery", "scale": 0.65, "angle": 70, "then": "spoons", "sound": "cutlery" }
       ],
       "then": {
         "voice": { "text": "Nádobí je čisté! Ukliď ho. Talíře a misku do skříňky, hrnky na háčky a příbory do šuplíku." },
@@ -70,6 +70,7 @@
       "type": "wash",
       "icon": "pan",
       "voice": { "text": "Pánev do myčky nesmí. Vezmi houbičku a umyj ji!" },
+      "sound": { "work": "scrub", "rinse": "tap", "wipe": "cloth", "pick": "pan_pick", "place": "pan" },
       "object": {
         "sprite": "pan", "x": 860, "y": 404, "w": 230, "h": 96,
         "area": { "cx": 0.348, "cy": 0.448, "rx": 0.261, "ry": 0.24 }
@@ -105,13 +106,13 @@
         { "id": "glass",   "sprite": "bin_glass",   "x": 1198, "y": 700, "w": 130, "h": 150, "behavior": "lid" }
       ],
       "items": [
-        { "id": "bottle",    "sprite": "bottle",    "x": 610, "y": 742, "target": "plastic", "scale": 0.75, "angle": 80 },
-        { "id": "yogurt",    "sprite": "yogurt",    "x": 410, "y": 396, "target": "plastic", "scale": 0.6 },
-        { "id": "newspaper", "sprite": "newspaper", "x": 470, "y": 738, "target": "paper", "scale": 0.8 },
-        { "id": "box",       "sprite": "box",       "x": 735, "y": 722, "target": "paper", "scale": 0.8 },
-        { "id": "bag",       "sprite": "bag",       "x": 72,  "y": 744, "target": "plastic", "scale": 0.7 },
-        { "id": "glassbottle", "sprite": "glass_bottle", "x": 830, "y": 738, "target": "glass", "scale": 0.7, "angle": -12 },
-        { "id": "jar",       "sprite": "jar",       "x": 150, "y": 402, "target": "glass", "scale": 0.6 }
+        { "id": "bottle",    "sprite": "bottle",    "x": 610, "y": 742, "target": "plastic", "scale": 0.75, "angle": 80, "sound": "plastic" },
+        { "id": "yogurt",    "sprite": "yogurt",    "x": 410, "y": 396, "target": "plastic", "scale": 0.6, "sound": "plastic" },
+        { "id": "newspaper", "sprite": "newspaper", "x": 470, "y": 738, "target": "paper", "scale": 0.8, "sound": "paper" },
+        { "id": "box",       "sprite": "box",       "x": 735, "y": 722, "target": "paper", "scale": 0.8, "sound": "cardboard" },
+        { "id": "bag",       "sprite": "bag",       "x": 72,  "y": 744, "target": "plastic", "scale": 0.7, "sound": "bag" },
+        { "id": "glassbottle", "sprite": "glass_bottle", "x": 830, "y": 738, "target": "glass", "scale": 0.7, "angle": -12, "sound": "glass" },
+        { "id": "jar",       "sprite": "jar",       "x": 150, "y": 402, "target": "glass", "scale": 0.6, "sound": "glass" }
       ]
     }
   ],

@@ -27,6 +27,9 @@ export function validateRoom(room: RoomDef): string[] {
     if (!TASK_TYPES.includes(task.type)) errors.push(`${where(task)}: neznámý typ ${task.type}`);
     if (!task.voice?.text) errors.push(`${where(task)}: chybí hlasová instrukce`);
     for (const s of Object.values(task.sound ?? {})) if (!(s in SAMPLES)) errors.push(`${where(task)}: neznámý zvuk ${s}`);
+    for (const i of 'items' in task ? task.items : []) {
+      if (i.sound !== undefined && !(i.sound in SAMPLES)) errors.push(`${where(task)}: předmět ${i.id} má neznámý zvuk ${i.sound}`);
+    }
     // čekat jde jen na úkol, který je v liště dřív (nápověda jde popořadě a nesmí se zaseknout)
     for (const a of task.after ?? []) {
       if (!ids.has(a) || a === task.id) errors.push(`${where(task)}: after míří na ${a}, který není mezi předchozími úkoly`);

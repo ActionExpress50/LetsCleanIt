@@ -28,6 +28,7 @@ describe('herní data', () => {
     const dw = broken.tasks.find((t) => t.id === 'dishwasher')!;
     if (dw.type === 'drag') {
       dw.items[0].then = 'neexistuje';
+      dw.items[1].sound = 'fanfára' as never;
       dw.then!.targets[0].behavior = 'kouzlo' as never;
     }
     const pan = broken.tasks.find((t) => t.type === 'wash')!;
@@ -38,6 +39,7 @@ describe('herní data', () => {
     }
     const errors = validateRoom(broken);
     expect(errors.some((e) => e.includes('neexistující cíl neexistuje'))).toBe(true);
+    expect(errors.some((e) => e.includes('plate2 má neznámý zvuk fanfára'))).toBe(true);
     expect(errors.some((e) => e.includes('neznámé chování kouzlo'))).toBe(true);
     expect(errors.some((e) => e.includes('kohoutek'))).toBe(true);
     expect(errors.some((e) => e.includes('origin'))).toBe(true);

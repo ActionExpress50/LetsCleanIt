@@ -7,8 +7,17 @@ je v `src/data/sfx.ts`. Úkol si je vybírá v JSONu místnosti:
 "sound": { "work": "broom", "crumb": "grit" }
 ```
 
+Předměty v tažení mohou mít každý svůj zvuk podle toho, z čeho jsou. Zazní tiše při zvednutí a naplno, když
+předmět dopadne na místo (do koše až na dně):
+
+```json
+{ "id": "jar", "sprite": "jar", "target": "glass", "sound": "glass" }
+```
+
+Dvířka myčky, skříňka, šuplík a víka košů mají zvuk rovnou v `src/tasks/targets.ts`.
+
 Úkol bez `sound` zní jako dřív (krátké tóny ze `src/core/audio.ts`). Stejný tón zahraje i tehdy, když
-soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky jen garáž (issue #47).
+soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž a kuchyň (issue #47).
 
 ## Jak přidat nebo vyměnit zvuk
 
@@ -50,3 +59,23 @@ stáhnout bez účtu.
 | `mouse` | myška v krabici (ťuknutí) | [Mouse Squeaks.wav](https://freesound.org/people/shyguy014/sounds/463789/), shyguy014 |
 | `horn` | klakson (ťuknutí na auto) | [Car Horn Honk.wav](https://freesound.org/people/DeVern/sounds/349922/), DeVern |
 | `bell` | zvonek na kole (ťuknutí) | [Traditional Bicycle Bell.wav](https://freesound.org/people/trpete/sounds/688055/), trpete |
+| `plate` | talíře a miska | [Plates Set Down.wav](https://freesound.org/people/davjanus/sounds/420440/), davjanus |
+| `cup` | hrnky | [Ceramic Plate Set Down.wav](https://freesound.org/people/bbrocer/sounds/382643/), bbrocer |
+| `cutlery` | vidlička a lžíce | [Silverware / Cutlery Clinking Sound](https://freesound.org/people/olehenriksen/sounds/771253/), olehenriksen |
+| `plastic` | plastová láhev a kelímek od jogurtu | [crushing empty plastic water bottle by hand - 3](https://freesound.org/people/FOSSarts/sounds/762416/), FOSSarts |
+| `bag` | igelitový sáček | [Crumpling Plastic](https://freesound.org/people/OwlStorm/sounds/151216/), OwlStorm |
+| `paper` | noviny | [newspaper_rustle.wav](https://freesound.org/people/rambler52/sounds/332109/), rambler52 |
+| `cardboard` | papírová krabice | [foley_Cardboard Box Drop.wav](https://freesound.org/people/ittou/sounds/465451/), ittou |
+| `glass` | skleněná láhev a sklenice | [Beer bottles clinking inside a box](https://freesound.org/people/jmayoff/sounds/253338/), jmayoff |
+| `dw_open`, `dw_close` | dvířka myčky | [Dishwasher Door.wav](https://freesound.org/people/RutgerMuller/sounds/50705/), RutgerMuller |
+| `dw_run` | myčka myje | [Dishwasher in use - Recorded stereo at 5 cm](https://freesound.org/people/Lowtr/sounds/734818/), Lowtr |
+| `cupboard_open`, `cupboard_close` | skříňka v kuchyni a skříň v dětském pokoji | [big cabinet doors open and close.wav](https://freesound.org/people/lartti/sounds/511934/), lartti |
+| `drawer_open`, `drawer_close` | šuplík na příbory | [Wooden Drawer Opening/Closing.mp3](https://freesound.org/people/bmusic92/sounds/232933/), bmusic92 |
+| `lid_open` | víko koše se zvedne | [Trash Can Slams Denoised 01](https://freesound.org/people/loganzsound/sounds/873434/), loganzsound |
+| `lid_close` | víko koše klapne | [Trash Can Slams Denoised 02](https://freesound.org/people/loganzsound/sounds/873435/), loganzsound |
+| `pan_pick` | zvednutí pánve | [Pots and Pans Clatter 1](https://freesound.org/people/OwlStorm/sounds/209002/), OwlStorm |
+| `pan` | pánev na háčku a v dřezu | [metal banging- high pitch](https://freesound.org/people/morganveilleux/sounds/390000/), morganveilleux |
+| `scrub` | drhnutí pánve houbičkou | [Sanding_a_Piece_Of_Wood.wav](https://freesound.org/people/CapsLok/sounds/204948/), CapsLok<br>[fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
+| `tap` | voda z kohoutku | [Water_Sink.wav](https://freesound.org/people/tec_studio/sounds/107116/), tec_studio |
+| `cloth` | utírání pánve utěrkou | [fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
+| `tick` | hodiny na zdi (ťuknutí) | [Clock tick 1.mp3](https://freesound.org/people/TheHiraHira/sounds/442647/), TheHiraHira |

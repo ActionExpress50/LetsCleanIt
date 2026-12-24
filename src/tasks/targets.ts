@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { DropTarget, DropZone } from '../data/types';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { BIN_HINGE, BIN_SCALE } from '../art/objects';
 import { CUPBOARD_FRAME, DW_DOOR } from '../art/kitchen';
 import { BOX_RIM } from '../art/livingroom';
@@ -18,6 +18,9 @@ type Img = Phaser.GameObjects.Image;
  * se liší tím, jak předmět "uloží" a co se stane, když je úkol hotový.
  */
 export abstract class TargetView {
+  /** Za jak dlouho po puštění předmět dopadne (ms): tehdy je slyšet. */
+  readonly landMs: number = 0;
+
   constructor(
     protected readonly scene: Phaser.Scene,
     readonly def: DropTarget,
@@ -307,7 +310,7 @@ export class ApplianceTarget extends ZonedTarget {
     const runAt = closeAt + 420;
 
     scene.time.delayedCall(closeAt, () => {
-      sfx.doorClose();
+      playSample('dw_close');
       if (flap) scene.tweens.add({ targets: flap, scaleY: 0, duration: 300, ease: 'Cubic.easeIn' });
       scene.tweens.add({
         targets: door,
@@ -324,7 +327,7 @@ export class ApplianceTarget extends ZonedTarget {
     });
 
     scene.time.delayedCall(runAt, () => {
-      sfx.wash(ApplianceTarget.RUN_MS / 1000);
+      playSample('dw_run', { seconds: ApplianceTarget.RUN_MS / 1000 });
       led.setAlpha(1);
       scene.tweens.add({ targets: led, alpha: 0.25, duration: 260, yoyo: true, repeat: -1 });
       bar.setAlpha(1);
@@ -351,6 +354,7 @@ export class ApplianceTarget extends ZonedTarget {
     // Po umytí se dvířka sklopí, vyvalí se pára a ukáže se čisté nádobí.
     const openAt = runAt + ApplianceTarget.RUN_MS + ApplianceTarget.OPEN_DELAY_MS;
     scene.time.delayedCall(openAt, () => {
+      playSample('dw_open');
       scene.tweens.add({ targets: [led, bar], alpha: 0, duration: 120 });
       if (flap) scene.tweens.add({ targets: flap, scaleY: 1, duration: ApplianceTarget.OPEN_MS, ease: 'Cubic.easeOut' });
       scene.tweens.add({
@@ -368,7 +372,6 @@ export class ApplianceTarget extends ZonedTarget {
           door.destroy();
           led.destroy();
           bar.destroy();
-          sfx.doorOpen();
           steam(scene, x, top + 20);
         },
       });
@@ -450,8 +453,8 @@ export class CupboardTarget extends ZonedTarget {
         ],
       });
     }
-    if (open) sfx.doorOpen();
-    else scene.time.delayedCall(CupboardTarget.OPEN_MS * 0.8, () => sfx.doorClose());
+    if (open) playSample('cupboard_open');
+    else scene.time.delayedCall(CupboardTarget.OPEN_MS * 0.8, () => playSample('cupboard_close'));
   }
 
   open(): void {
@@ -495,7 +498,7 @@ export class DrawerTarget extends ZonedTarget {
 
   open(): void {
     const { scene } = this;
-    sfx.doorOpen();
+    playSample('drawer_open');
     // vysunuté čelo je blíž k nám, takže je o kousek větší
     scene.tweens.add({ targets: this.img, y: this.openY, scale: DrawerTarget.OPEN_SCALE, duration: DrawerTarget.SLIDE_MS, ease: 'Back.easeOut' });
     scene.tweens.add({ targets: this.tray, scaleY: 1, duration: DrawerTarget.SLIDE_MS, ease: 'Back.easeOut' });
@@ -506,6 +509,7 @@ export class DrawerTarget extends ZonedTarget {
     this.hover(false);
     const { scene } = this;
     scene.time.delayedCall(450, () => {
+      playSample('drawer_close'); // zajíždí a na konci dorazí
       scene.tweens.add({
         targets: this.img,
         y: this.closedY,
@@ -517,10 +521,7 @@ export class DrawerTarget extends ZonedTarget {
           const top = this.img.y - this.img.height / 2;
           for (const p of this.placed) if (p.y > top) p.setVisible(false);
         },
-        onComplete: () => {
-          this.placed.forEach((p) => p.setVisible(false));
-          sfx.doorClose();
-        },
+        onComplete: () => this.placed.forEach((p) => p.setVisible(false)),
       });
       scene.tweens.add({ targets: this.tray, scaleY: 0, duration: DrawerTarget.SLIDE_MS, ease: 'Cubic.easeIn' });
     });
@@ -542,6 +543,10 @@ export class LidTarget extends TargetView {
   /** Kolik předmětů právě padá dovnitř – do té doby víko zůstane otevřené. */
   private falling = 0;
   static readonly OPEN_ANGLE = -38;
+  /** předmět poskočí nad otvor (HOP_MS) a propadne na dno (FALL_MS) */
+  static readonly HOP_MS = 200;
+  static readonly FALL_MS = 230;
+  override readonly landMs = LidTarget.HOP_MS + LidTarget.FALL_MS;
   private readonly outline: ShapeOutline;
 
   constructor(scene: Phaser.Scene, def: DropTarget) {
@@ -563,7 +568,7 @@ export class LidTarget extends TargetView {
     this.lidOpen = open;
     this.scene.tweens.killTweensOf(this.lid);
     if (open) {
-      sfx.lidOpen();
+      playSample('lid_open');
       this.scene.tweens.add({ targets: this.lid, angle: LidTarget.OPEN_ANGLE, duration: 160, ease: 'Back.easeOut' });
     } else {
       this.scene.tweens.add({
@@ -571,8 +576,9 @@ export class LidTarget extends TargetView {
         angle: 0,
         duration: 260,
         ease: 'Bounce.easeOut',
-        onComplete: () => sfx.lidClose(),
       });
+      // víko klapne při prvním dopadu (Bounce.easeOut se dotkne v 1/2.75 délky)
+      this.scene.time.delayedCall(260 / 2.75, () => this.lidOpen || playSample('lid_close'));
     }
   }
 
@@ -611,14 +617,13 @@ export class LidTarget extends TargetView {
     scene.tweens.chain({
       targets: img,
       tweens: [
-        { x: this.def.x, y: top - 10, scale: base * 0.75, angle: 0, duration: 200, ease: 'Sine.easeOut' },
+        { x: this.def.x, y: top - 10, scale: base * 0.75, angle: 0, duration: LidTarget.HOP_MS, ease: 'Sine.easeOut' },
         {
           y: top + 90 * BIN_SCALE,
           scale: base * 0.6,
           angle: (Math.random() - 0.5) * 40,
-          duration: 230,
+          duration: LidTarget.FALL_MS,
           ease: 'Quad.easeIn',
-          onStart: () => sfx.drop(),
         },
       ],
       onComplete: () => {

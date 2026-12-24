@@ -17,7 +17,8 @@ const LOOP_PAD = 0.1;
 const PEAK = 0.89; // -1 dB
 
 /**
- * cuts: [číslo nahrávky, začátek, délka] v sekundách, každý střih = jedna varianta.
+ * cuts: [číslo nahrávky, začátek, délka] v sekundách, každý střih = jedna varianta. Čtvrtá položka je
+ *   druhá vrstva pod zvukem: [číslo nahrávky, začátek, hlasitost vůči první].
  * hp / lp: ořez hloubek (dunění mikrofonu) a výšek v Hz. fadeIn / fadeOut v sekundách.
  * boost: o kolik dB zesílit nad špičku -1 dB; ojedinělé špičky (kapky, kamínky) se zaoblí.
  * loop: délka prolnutí konce do začátku v sekundách.
@@ -59,6 +60,52 @@ const SOUNDS = {
   horn: { hp: 100, fadeIn: 0.005, fadeOut: 0.06, cuts: [[349922, 1.45, 0.56]] },
   /** zvonek na kole, dvakrát */
   bell: { hp: 200, fadeIn: 0.003, fadeOut: 0.6, cuts: [[688055, 19.52, 1.7]] },
+  /** talíř se položí na dřevo */
+  plate: { hp: 80, boost: 6, fadeIn: 0.003, fadeOut: 0.15, cuts: [[420440, 5.21, 0.4], [420440, 7.72, 0.4], [420440, 12.42, 0.45], [420440, 21.07, 0.45], [420440, 33.64, 0.45]] },
+  /** menší keramika (hrnek, miska) cinkne výš */
+  cup: { hp: 150, boost: 4, fadeIn: 0.003, fadeOut: 0.12, cuts: [[382643, 4.03, 0.3], [382643, 10.6, 0.3], [382643, 12.275, 0.4], [382643, 22.54, 0.3]] },
+  /** příbor cinkne o ostatní */
+  cutlery: { hp: 200, fadeIn: 0.003, fadeOut: 0.1, cuts: [[771253, 7.63, 0.35], [771253, 9.22, 0.22], [771253, 20.17, 0.35], [771253, 22.2, 0.3]] },
+  /** prázdná plastová láhev se promáčkne */
+  plastic: { hp: 150, boost: 6, fadeIn: 0.003, fadeOut: 0.08, cuts: [[762416, 0.17, 0.47], [762416, 1.31, 0.3], [762416, 1.54, 0.42]] },
+  /** igelitový sáček zašustí */
+  bag: { hp: 300, boost: 6, fadeIn: 0.03, fadeOut: 0.12, cuts: [[151216, 0.36, 0.5], [151216, 0.86, 0.55]] },
+  /** noviny zašustí */
+  paper: { hp: 250, boost: 6, fadeIn: 0.02, fadeOut: 0.12, cuts: [[332109, 0.18, 0.4], [332109, 2.52, 0.5], [332109, 2.8, 0.6]] },
+  /** papírová krabice dopadne */
+  cardboard: { hp: 70, boost: 4, fadeIn: 0.003, fadeOut: 0.12, cuts: [[465451, 3.57, 0.3], [465451, 5.93, 0.45], [465451, 8.56, 0.4]] },
+  /** láhve cinknou v bedně */
+  glass: { hp: 150, fadeIn: 0.003, fadeOut: 0.15, cuts: [[253338, 14.1, 0.45], [253338, 15.86, 0.45], [253338, 16.84, 0.4], [253338, 19.54, 0.55]] },
+  /** západka myčky povolí a dvířka se sklopí */
+  dw_open: { hp: 70, boost: 6, fadeIn: 0.01, fadeOut: 0.2, cuts: [[50705, 22.74, 0.5], [50705, 28.2, 0.55]] },
+  /** dvířka myčky zaklapnou */
+  dw_close: { hp: 70, boost: 8, fadeIn: 0.005, fadeOut: 0.2, cuts: [[50705, 21.81, 0.5], [50705, 26.7, 0.5]] },
+  /** myčka uvnitř stříká vodu na nádobí */
+  dw_run: { loop: 0.5, hp: 80, boost: 4, cuts: [[734818, 1, 6]] },
+  /** dvoukřídlá skříňka se otevře */
+  cupboard_open: { hp: 120, fadeIn: 0.005, fadeOut: 0.2, cuts: [[511934, 1.605, 1]] },
+  /** dvířka skříňky zaklapnou */
+  cupboard_close: { hp: 90, fadeIn: 0.005, fadeOut: 0.2, cuts: [[511934, 5.475, 0.6]] },
+  /** dřevěný šuplík se vysune */
+  drawer_open: { hp: 100, fadeIn: 0.005, fadeOut: 0.12, cuts: [[232933, 0.23, 0.36], [232933, 5.85, 0.4]] },
+  /** šuplík zajede a dorazí */
+  drawer_close: { hp: 80, boost: 6, fadeIn: 0.02, fadeOut: 0.15, cuts: [[232933, 0.99, 0.6], [232933, 3.66, 0.6]] },
+  /** víko plastové popelnice se zvedne */
+  lid_open: { hp: 80, fadeIn: 0.005, fadeOut: 0.08, cuts: [[873434, 12.8, 0.18], [873434, 13.42, 0.2], [873434, 13.94, 0.2]] },
+  /** víko plastové popelnice klapne */
+  lid_close: { hp: 70, boost: 4, fadeIn: 0.003, fadeOut: 0.1, cuts: [[873435, 0.02, 0.25], [873435, 1.02, 0.25], [873435, 2.11, 0.27]] },
+  /** ruka přejede po látce */
+  cloth: { hp: 250, lp: 6000, fadeIn: 0.05, fadeOut: 0.12, cuts: [[554561, 3.42, 0.5], [554561, 5.92, 0.5], [554561, 8.35, 0.5], [554561, 11.72, 0.45]] },
+  /** pánev cinkne o háček */
+  pan: { hp: 100, fadeIn: 0.003, fadeOut: 0.3, cuts: [[390000, 0.245, 0.75], [390000, 1.06, 0.39]] },
+  /** pánev se zvedne z linky */
+  pan_pick: { hp: 150, fadeIn: 0.005, fadeOut: 0.2, cuts: [[209002, 0.745, 0.45]] },
+  /** jemné tření po hrubém dřevě a po látce; bez výšek to zní jako suchý hadr na stole */
+  scrub: { hp: 200, lp: 3500, fadeIn: 0.08, fadeOut: 0.15, cuts: [[204948, 0.98, 0.31, [554561, 25.7, 1.2]], [204948, 1.67, 0.3, [554561, 28.8, 1.2]], [204948, 2.32, 0.38, [554561, 31.4, 1.2]], [204948, 7.63, 0.42, [554561, 0.95, 1.2]]] },
+  /** z kohoutku teče voda do dřezu */
+  tap: { loop: 0.5, hp: 150, boost: 4, cuts: [[107116, 0.5, 5]] },
+  /** hodiny tiknou */
+  tick: { hp: 1500, fadeIn: 0.005, fadeOut: 0.03, cuts: [[442647, 0.31, 0.12], [442647, 1.32, 0.12], [442647, 2.32, 0.12], [442647, 3.32, 0.12]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */
@@ -124,8 +171,14 @@ function recording(id) {
 mkdirSync(OUT, { recursive: true });
 for (const [name, def] of Object.entries(SOUNDS)) {
   if (only.length && !only.includes(name)) continue;
-  const variants = def.cuts.map(([id, start, length]) => {
-    const d = cut(recording(id), start, length, def);
+  const variants = def.cuts.map(([id, start, length, under]) => {
+    let d = cut(recording(id), start, length, def);
+    if (under) {
+      const [id2, start2, level2] = under;
+      const u = cut(recording(id2), start2, length, def);
+      const k = (level2 * loudness(d)) / loudness(u);
+      d = d.map((v, i) => v + (u[i] ?? 0) * k);
+    }
     return def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
   });
   // všechny varianty stejně nahlas; bez `boost` má nejvyšší špička -1 dB

@@ -29,6 +29,8 @@ interface ItemState {
 const HIT_PADDING = 20;
 /** šířka dotykové plochy nádobí v myčce (stojí natěsno vedle sebe) */
 const PACKED_TOUCH = 40;
+/** Zvednutí předmětu je slyšet tišeji než jeho dopad. */
+const PICK_LEVEL = 0.5;
 
 /**
  * `drag` i `sort`: předměty se přetahují na cíl, kam patří.
@@ -157,7 +159,8 @@ export class DragTask extends Task<DragTaskDef> {
       if (this.phase === 0 && s.def.carrySprite) img.setTexture(s.def.carrySprite);
       const base = (img.getData('scale') as number) ?? s.scale;
       img.setDepth(100).setScale(base * 1.15).setAngle(0);
-      if (this.def.sound?.pick) playSample(this.def.sound.pick);
+      if (s.def.sound) playSample(s.def.sound, { level: PICK_LEVEL });
+      else if (this.def.sound?.pick) playSample(this.def.sound.pick);
       else sfx.pick();
     });
     img.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
@@ -224,10 +227,12 @@ export class DragTask extends Task<DragTaskDef> {
   private place(s: ItemState, target: TargetView, zone: string): void {
     s.placed = true;
     s.img.disableInteractive();
-    if (this.def.sound?.place) {
+    const landing = s.def.sound ?? this.def.sound?.place;
+    if (landing) {
       // slyšet je hlavně předmět, „správně“ zazní tišeji po něm
-      playSample(this.def.sound.place);
-      sfx.correct(0.8, 0.12);
+      if (target.landMs) this.scene.time.delayedCall(target.landMs, () => playSample(landing));
+      else playSample(landing);
+      sfx.correct(0.8, 0.12 + target.landMs / 1000);
     } else sfx.correct();
     // uložený předmět může vypadat jinak (ručník na háčku visí); má pak svou velikost
     const look = this.phase === 0 ? s.def.placedSprite : s.def.thenSprite;

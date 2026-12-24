@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CLOCK_HAND_PIVOT, KITCHEN_CLOCK } from '../art/backdrops';
 import { clockAngles } from '../core/clock';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
 
 /** Jak dlouho trvá, než se ručičky protočí o 12 hodin dokola. */
@@ -42,7 +42,7 @@ export function addWallClock(scene: Phaser.Scene, x: number, y: number): void {
     scene.data.inc('clockSpins');
     sfx.tap();
     // tolik "tiků", kolik hodin uběhne
-    for (let i = 1; i <= 12; i++) scene.time.delayedCall((CLOCK_SPIN_MS * i) / 13, () => sfx.tick());
+    for (let i = 1; i <= 12; i++) scene.time.delayedCall((CLOCK_SPIN_MS * i) / 13, () => playSample('tick'));
     const a = clockAngles(new Date(Date.now() + CLOCK_SPIN_MS));
     const ease = 'Cubic.easeInOut';
     scene.tweens.add({ targets: minute, angle: minute.angle + 360 * 12, duration: CLOCK_SPIN_MS, ease });

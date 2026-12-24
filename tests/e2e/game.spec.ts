@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrub, scrubWith, tap } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, samplesPlayed, scrub, scrubWith, tap } from './helpers';
 import voiceManifest from '../../src/data/voice-manifest.json' with { type: 'json' };
 import kitchen from '../../src/data/rooms/kitchen.json' with { type: 'json' };
 
@@ -290,6 +290,41 @@ test('odpadky propadnou do koše, myčka se zavře, umyje a otevře, nádobí se
   // zavřený šuplík schová příbory
   const final = (await roomInfo(page)).tasks.dishwasher.items;
   expect(final.filter((d: { then: string }) => ['forks', 'spoons'].includes(d.then)).every((d: { visible: boolean }) => !d.visible)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('kuchyň zní ze zvukových souborů: nádobí, myčka, koše i pánev', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?seed=1'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'kitchen' }));
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500); // soubory se dekódují
+
+  // každý odpadek zní podle toho, z čeho je: při zvednutí a na dně koše
+  const { trash, dishwasher } = (await roomInfo(page)).tasks;
+  for (const item of trash.items) await drag(page, item, zoneOf(trash, item));
+  await expect.poll(async () => (await samplesPlayed(page)).glass ?? 0).toBe(4);
+  const bins = await samplesPlayed(page);
+  expect(bins).toMatchObject({ plastic: 4, bag: 2, paper: 2, cardboard: 2 });
+  expect(bins.lid_open).toBeGreaterThan(0);
+  await expect.poll(async () => (await samplesPlayed(page)).lid_close ?? 0).toBeGreaterThan(0);
+
+  await washPan(page);
+  for (const item of dishwasher.items) await drag(page, item, zoneOf(dishwasher, item));
+  await putDishesAway(page);
+  await expect.poll(async () => (await samplesPlayed(page)).cupboard_close ?? 0).toBe(1);
+  const played = await samplesPlayed(page);
+  for (const id of ['scrub', 'cloth']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
+  // tekoucí voda a mytí jsou jedna souvislá smyčka; pánev cinkne v dřezu a na háčku
+  expect(played).toMatchObject({
+    tap: 1, pan_pick: 2, pan: 2,
+    plate: 16, cup: 8, cutlery: 8,
+    dw_close: 1, dw_run: 1, dw_open: 1, cupboard_open: 1, drawer_open: 1, drawer_close: 1,
+  });
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
   expect(errors).toEqual([]);
 });
 

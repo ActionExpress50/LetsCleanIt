@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { ScrubTaskDef, WashTaskDef } from '../data/types';
+import type { SampleId } from '../data/sfx';
 import { playSample, sfx } from '../core/audio';
 import { HandStrokes } from '../core/handStrokes';
 import { CoverageGrid } from '../core/coverage';
@@ -187,7 +188,7 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
     if (!touched) return;
 
     const now = this.scene.time.now;
-    const work = this.def.sound?.work;
+    const work = this.workSound();
     if (work) playSample(work, { turn: this.hand.move(x, y, now) });
     if (now - this.lastSound > 120) {
       if (!work) sfx.scrub();
@@ -197,6 +198,11 @@ export class ScrubTask<D extends ScrubTaskDef | WashTaskDef = ScrubTaskDef> exte
       if (this.rng() < 0.25) sparkleBurst(this.scene, x, y, 2, this.dusty ? 'white' : 'blue');
     }
     if (ratio >= this.def.threshold) this.finish();
+  }
+
+  /** Jak zní tah nástrojem (bez zvuku ze souboru krátký tón). */
+  protected workSound(): SampleId | undefined {
+    return this.def.sound?.work;
   }
 
   /** Ještě to nejde (auto od bláta): nic se neumyje, ozve se „hm“ a ukáže se, co je potřeba dřív. */

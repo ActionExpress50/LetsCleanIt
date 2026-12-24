@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Voice, WashTaskDef } from '../data/types';
-import { sfx, speak } from '../core/audio';
+import type { SampleId } from '../data/sfx';
+import { playSample, sfx, speak } from '../core/audio';
 import { CoverageGrid } from '../core/coverage';
 import { bubbles, sparkleBurst } from '../ui/effects';
 import { outlineRect } from '../ui/outline';
@@ -97,6 +98,10 @@ export class WashTask extends ScrubTask<WashTaskDef> {
     super.scrubAt(x, y);
   }
 
+  protected workSound(): SampleId | undefined {
+    return this.wiping ? this.def.sound?.wipe : super.workSound();
+  }
+
   private wipe(x: number, y: number): void {
     if (this.stage !== 'dry') return;
     this.wiping = true;
@@ -140,7 +145,7 @@ export class WashTask extends ScrubTask<WashTaskDef> {
     this.busy = true;
     this.object.disableInteractive();
     this.sinkGlow.clear();
-    sfx.correct();
+    this.clank(0.6);
     // vnitřek pánve přesně pod kohoutek
     const x = spout.x - (area.cx - 0.5) * o.w;
     const y = sink.y - (area.cy - 0.5) * o.h;
@@ -151,7 +156,8 @@ export class WashTask extends ScrubTask<WashTaskDef> {
       this.water.setVisible(true).setScale(1, 0);
       scene.tweens.add({ targets: this.water, scaleY: fall / this.water.height, duration: 180, ease: 'Sine.easeIn' });
       scene.tweens.add({ targets: this.water, scaleX: 0.85, duration: 120, yoyo: true, repeat: -1 });
-      sfx.wash(WashTask.RINSE_MS / 1000);
+      if (this.def.sound?.rinse) playSample(this.def.sound.rinse, { seconds: WashTask.RINSE_MS / 1000 });
+      else sfx.wash(WashTask.RINSE_MS / 1000);
       if (this.layer) scene.tweens.add({ targets: this.layer, alpha: 0, duration: WashTask.RINSE_MS * 0.8, delay: 200 });
       const timer = scene.time.addEvent({
         delay: 130,
@@ -260,8 +266,15 @@ export class WashTask extends ScrubTask<WashTaskDef> {
     if (this.scene.textures.exists(hangKey)) this.object.setTexture(hangKey);
     this.object.disableInteractive().setScale(1).setAngle(0);
     this.hook.accept(this.object, this.def.store.target.id);
-    sfx.correct();
+    this.clank();
     this.complete();
+  }
+
+  /** Pánev dosedne (na háček, do dřezu): cinkne a tišeji po ní zazní „správně“. */
+  private clank(level = 1): void {
+    const place = this.def.sound?.place;
+    if (place) playSample(place, { level });
+    sfx.correct(place ? 0.8 : 1, place ? 0.12 : 0);
   }
 
   // ---------- tažení pánve ----------
@@ -274,7 +287,8 @@ export class WashTask extends ScrubTask<WashTaskDef> {
       this.events.onActivity();
       this.scene.tweens.killTweensOf(p);
       p.setDepth(60).setScale(1.08).setAngle(0);
-      sfx.pick();
+      if (this.def.sound?.pick) playSample(this.def.sound.pick);
+      else sfx.pick();
     });
     p.on('drag', (_ptr: Phaser.Input.Pointer, x: number, y: number) => {
       p.setPosition(x, y);
