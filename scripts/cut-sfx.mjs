@@ -17,7 +17,8 @@ const LOOP_PAD = 0.1;
 const PEAK = 0.89; // -1 dB
 
 /**
- * cuts: [číslo nahrávky, začátek, délka] v sekundách, každý střih = jedna varianta.
+ * cuts: [číslo nahrávky, začátek, délka] v sekundách, každý střih = jedna varianta. Čtvrtá položka je
+ *   druhá vrstva pod zvukem: [číslo nahrávky, začátek, hlasitost vůči první].
  * hp / lp: ořez hloubek (dunění mikrofonu) a výšek v Hz. fadeIn / fadeOut v sekundách.
  * boost: o kolik dB zesílit nad špičku -1 dB; ojedinělé špičky (kapky, kamínky) se zaoblí.
  * loop: délka prolnutí konce do začátku v sekundách.
@@ -99,8 +100,8 @@ const SOUNDS = {
   pan: { hp: 100, fadeIn: 0.003, fadeOut: 0.3, cuts: [[390000, 0.245, 0.75], [390000, 1.06, 0.39]] },
   /** pánev se zvedne z linky */
   pan_pick: { hp: 150, fadeIn: 0.005, fadeOut: 0.2, cuts: [[209002, 0.745, 0.45]] },
-  /** jemné tření po hrubém dřevě; bez výšek to zní jako suchý hadr na stole */
-  scrub: { hp: 200, lp: 3000, fadeIn: 0.08, fadeOut: 0.14, cuts: [[204948, 0.98, 0.31], [204948, 1.67, 0.3], [204948, 2.32, 0.38], [204948, 7.63, 0.42]] },
+  /** jemné tření po hrubém dřevě a po látce; bez výšek to zní jako suchý hadr na stole */
+  scrub: { hp: 200, lp: 3500, fadeIn: 0.08, fadeOut: 0.15, cuts: [[204948, 0.98, 0.31, [554561, 25.7, 1.2]], [204948, 1.67, 0.3, [554561, 28.8, 1.2]], [204948, 2.32, 0.38, [554561, 31.4, 1.2]], [204948, 7.63, 0.42, [554561, 0.95, 1.2]]] },
   /** z kohoutku teče voda do dřezu */
   tap: { loop: 0.5, hp: 150, boost: 4, cuts: [[107116, 0.5, 5]] },
   /** hodiny tiknou */
@@ -170,8 +171,14 @@ function recording(id) {
 mkdirSync(OUT, { recursive: true });
 for (const [name, def] of Object.entries(SOUNDS)) {
   if (only.length && !only.includes(name)) continue;
-  const variants = def.cuts.map(([id, start, length]) => {
-    const d = cut(recording(id), start, length, def);
+  const variants = def.cuts.map(([id, start, length, under]) => {
+    let d = cut(recording(id), start, length, def);
+    if (under) {
+      const [id2, start2, level2] = under;
+      const u = cut(recording(id2), start2, length, def);
+      const k = (level2 * loudness(d)) / loudness(u);
+      d = d.map((v, i) => v + (u[i] ?? 0) * k);
+    }
     return def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
   });
   // všechny varianty stejně nahlas; bez `boost` má nejvyšší špička -1 dB

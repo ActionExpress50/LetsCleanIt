@@ -75,7 +75,7 @@ stáhnout bez účtu.
 | `lid_close` | víko koše klapne | [Trash Can Slams Denoised 02](https://freesound.org/people/loganzsound/sounds/873435/), loganzsound |
 | `pan_pick` | zvednutí pánve | [Pots and Pans Clatter 1](https://freesound.org/people/OwlStorm/sounds/209002/), OwlStorm |
 | `pan` | pánev na háčku a v dřezu | [metal banging- high pitch](https://freesound.org/people/morganveilleux/sounds/390000/), morganveilleux |
-| `scrub` | drhnutí pánve houbičkou | [Sanding_a_Piece_Of_Wood.wav](https://freesound.org/people/CapsLok/sounds/204948/), CapsLok |
+| `scrub` | drhnutí pánve houbičkou | [Sanding_a_Piece_Of_Wood.wav](https://freesound.org/people/CapsLok/sounds/204948/), CapsLok<br>[fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
 | `tap` | voda z kohoutku | [Water_Sink.wav](https://freesound.org/people/tec_studio/sounds/107116/), tec_studio |
 | `cloth` | utírání pánve utěrkou | [fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
 | `tick` | hodiny na zdi (ťuknutí) | [Clock tick 1.mp3](https://freesound.org/people/TheHiraHira/sounds/442647/), TheHiraHira |
