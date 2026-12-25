@@ -137,8 +137,8 @@ export interface DragItem extends Placed {
 export interface TaskSound {
   /** práce s nástrojem: voda z hadice, tah houbičkou, zametání, zdvih pumpičky; `flatten`: koberec se táhne */
   work?: SampleId;
-  /** předmět se zvedne */
-  pick?: SampleId;
+  /** předmět se zvedne; `false` = potichu, i když má předmět vlastní zvuk (ten zazní až na místě) */
+  pick?: SampleId | false;
   /** předmět dopadne na své místo (kov cinkne, narovnaný koberec plácne o zem) */
   place?: SampleId;
   /** nástroj sebere drobek */

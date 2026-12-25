@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
 import { sparkleBurst } from './effects';
 
@@ -44,7 +44,7 @@ export class NightLamp {
     const { scene } = this;
     this.on = !this.on;
     this.offTimer?.remove();
-    sfx.tap();
+    playSample('switch');
     scene.tweens.killTweensOf([this.dark, ...this.stars]);
     if (this.on) {
       this.lit++;

@@ -22,6 +22,7 @@ const PEAK = 0.89; // -1 dB
  * hp / lp: ořez hloubek (dunění mikrofonu) a výšek v Hz. fadeIn / fadeOut v sekundách.
  * boost: o kolik dB zesílit nad špičku -1 dB; ojedinělé špičky (kapky, kamínky) se zaoblí.
  * loop: délka prolnutí konce do začátku v sekundách.
+ * reverse: hotový střih se otočí, takže hraje pozpátku.
  */
 const SOUNDS = {
   /** vodní trysky v myčce aut stříkají na karoserii */
@@ -163,6 +164,28 @@ const SOUNDS = {
   rain: { loop: 0.5, hp: 250, cuts: [[532890, 3, 5]] },
   /** voda z umyvadla odteče a zabublá v odpadu */
   drain: { hp: 180, boost: 6, fadeIn: 0.1, fadeOut: 0.4, cuts: [[223050, 0.35, 1.8]] },
+  /** prostěradlo se rozprostře po posteli */
+  sheet: { hp: 200, lp: 9000, boost: 6, fadeIn: 0.12, fadeOut: 0.25, cuts: [[207274, 0.4, 0.95], [207274, 2.15, 0.7]] },
+  /** peřina měkce žuchne na postel */
+  duvet: { hp: 80, lp: 8000, boost: 8, fadeIn: 0.05, fadeOut: 0.25, cuts: [[207274, 10.02, 0.75], [207274, 12.55, 0.65]] },
+  /** knížka ťukne o dřevo */
+  book: { hp: 70, boost: 6, fadeIn: 0.003, fadeOut: 0.12, cuts: [[824382, 1.425, 0.3], [824382, 7.49, 0.3], [824382, 10.535, 0.3]] },
+  /** ramínko cinkne na tyči */
+  hanger: { hp: 200, boost: 4, fadeIn: 0.003, fadeOut: 0.12, cuts: [[248020, 1.875, 0.35], [248020, 2.82, 0.42], [248020, 3.665, 0.35]] },
+  /** oblečení se složí */
+  fabric: { hp: 100, lp: 9000, boost: 6, fadeIn: 0.05, fadeOut: 0.2, cuts: [[701647, 9.86, 0.5], [701647, 12.25, 0.55]] },
+  /** pastelka zachrastí mezi ostatními */
+  crayon: { hp: 200, boost: 6, fadeIn: 0.005, fadeOut: 0.1, cuts: [[871479, 5.82, 0.35], [871479, 20.72, 0.3], [871479, 24.47, 0.3], [871479, 29.4, 0.35]] },
+  /** zip na penálu */
+  zip: { hp: 150, boost: 4, fadeIn: 0.05, fadeOut: 0.03, cuts: [[157289, 1.65, 0.65]] },
+  /** malá raketka vyletí a zapíská */
+  rocket: { hp: 200, boost: 2, fadeIn: 0.02, fadeOut: 0.6, cuts: [[140726, 0.02, 1.3]] },
+  /** raketka přistává: stejný zvuk pozpátku */
+  rocket_land: { reverse: true, hp: 200, boost: 2, fadeIn: 0.02, fadeOut: 0.6, cuts: [[140726, 0.02, 1.3]] },
+  /** vánek se zvedne a zase utichne */
+  puff: { hp: 150, lp: 1500, fadeIn: 0.6, fadeOut: 1, cuts: [[369698, 3, 2.4]] },
+  /** déšť bubnuje venku na sklo; bez výšek zní tlumeně, jako za zavřeným oknem */
+  rain_window: { loop: 0.5, hp: 120, lp: 1500, boost: 4, cuts: [[616530, 20.3, 5]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */
@@ -236,7 +259,8 @@ for (const [name, def] of Object.entries(SOUNDS)) {
       const k = (level2 * loudness(d)) / loudness(u);
       d = d.map((v, i) => v + (u[i] ?? 0) * k);
     }
-    return def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
+    const done = def.loop ? seamless(d, def.loop) : fade(d, def.fadeIn, def.fadeOut);
+    return def.reverse ? done.reverse() : done;
   });
   // všechny varianty stejně nahlas; bez `boost` má nejvyšší špička -1 dB
   const level = Math.min(...variants.map((d) => (PEAK * loudness(d)) / peak(d)));

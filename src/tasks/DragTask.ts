@@ -159,8 +159,11 @@ export class DragTask extends Task<DragTaskDef> {
       if (this.phase === 0 && s.def.carrySprite) img.setTexture(s.def.carrySprite);
       const base = (img.getData('scale') as number) ?? s.scale;
       img.setDepth(100).setScale(base * 1.15).setAngle(0);
-      if (s.def.sound) playSample(s.def.sound, { level: PICK_LEVEL });
-      else if (this.def.sound?.pick) playSample(this.def.sound.pick);
+      const pick = this.def.sound?.pick;
+      if (pick === false) {
+        // zvedá se potichu (šaty ze země), slyšet je až na místě
+      } else if (s.def.sound) playSample(s.def.sound, { level: PICK_LEVEL });
+      else if (pick) playSample(pick);
       else sfx.pick();
     });
     img.on('drag', (_p: Phaser.Input.Pointer, x: number, y: number) => {
