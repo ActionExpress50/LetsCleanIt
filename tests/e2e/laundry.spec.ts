@@ -183,8 +183,14 @@ test('prádelna zní ze zvukových souborů: prášek, pračka, šňůra, ponož
   await expect.poll(() => activeScenes(page)).toEqual(['Room']);
   await page.waitForTimeout(1500); // soubory se dekódují
   const count = async (id: string) => (await samplesPlayed(page))[id] ?? 0;
+  /** okénko přivolá další počasí, až když se vyjasní to předchozí */
+  const nextWeather = async () => {
+    const busy = () => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('window').busy);
+    await expect.poll(busy, { timeout: 8000 }).toBe(false);
+    await tap(page, { x: 560, y: 230 });
+  };
 
-  await tap(page, { x: 560, y: 230 }); // okénko: sluníčko
+  await nextWeather(); // sluníčko
   await tap(page, { x: 195, y: 285 }); // kuličky: 3× dopadnou, 3× vyskočí a 3× jsou zpátky
   await tap(page, { x: 113, y: 262 }); // aviváž: zakolébá se, spadne, postaví se
   await tap(page, { x: 1000, y: 120 }); // světlo
@@ -195,13 +201,13 @@ test('prádelna zní ze zvukových souborů: prášek, pračka, šňůra, ponož
   const { wash, socks } = (await roomInfo(page)).tasks;
   await pourPowder(page);
   for (const item of wash.items as Item[]) await drag(page, item, targetOf(wash, item.target));
-  await tap(page, { x: 560, y: 230 }); // okénko: déšť
+  await nextWeather(); // déšť
   for (const item of socks.items as Item[]) await drag(page, item, targetOf(socks, item.target));
   await expect.poll(async () => (await roomInfo(page)).tasks.wash.phase, { timeout: 10_000 }).toBe(1);
   // prádlo ze země a z pračky se zvedá potichu, slyšet je v bubnu
   expect(await samplesPlayed(page)).toMatchObject({ fabric: 4, cloth: 3, drawer_close: 1, washer_close: 1, washer_run: 1, washer_open: 1, gel: 1, meow: 1, rain_window: 1 });
 
-  await tap(page, { x: 560, y: 230 }); // okénko: bouřka
+  await nextWeather(); // bouřka
   const washed = (await roomInfo(page)).tasks.wash;
   for (const item of washed.items as Item[]) await drag(page, item, targetOf(washed, item.then!));
   expect(await count('towel')).toBe(4);
