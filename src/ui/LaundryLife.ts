@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { LAUNDRY } from '../art/laundry';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { dustPuff, sparkleBurst } from './effects';
 
 /**
@@ -14,6 +14,9 @@ import { dustPuff, sparkleBurst } from './effects';
 
 /** Jak dlouho efekty trvají (ms). */
 export const LAUNDRY_LIFE_MS = { weather: 3200, ballsDown: 1400, spilled: 1600, lampOn: 6000 } as const;
+
+/** `Bounce.easeOut` poprvé dopadne po 1/2,75 délky animace: tehdy je slyšet úder. */
+const BOUNCE_HIT = 1 / 2.75;
 
 /** Koš na prádlo: zadní díl za prádlem, přední přes něj (prádlo z koše kouká). */
 export function addHamper(scene: Phaser.Scene): void {
@@ -93,15 +96,15 @@ export class LaundryWindow {
       );
     } else {
       // mráček připluje, zatáhne se a zaprší; při bouřce je tma a blýská se
+      // (je to venku: déšť i hrom zní jen tlumeně)
       const storm = w === 'storm';
-      sfx.wind();
       this.cloud.clearTint();
       if (storm) this.cloud.setTint(0x7d8799);
       scene.tweens.add({ targets: this.cloud, x: x - 4, duration: 700, ease: 'Sine.easeOut' });
       scene.tweens.add({ targets: this.dim, fillAlpha: storm ? 0.55 : 0.25, duration: 600 });
       scene.time.delayedCall(650, () => {
         this.rain.start();
-        sfx.wash(hold / 1000);
+        playSample('rain_window', { seconds: hold / 1000 });
       });
       if (storm) {
         for (const at of [900, 2100]) scene.time.delayedCall(at, () => this.lightning());
@@ -120,7 +123,7 @@ export class LaundryWindow {
   /** Blesk: bílý záblesk, klikatý blesk a zahřmění. */
   private lightning(): void {
     const { scene } = this;
-    sfx.drop();
+    playSample('thunder');
     scene.tweens.add({ targets: this.flash, fillAlpha: 0.85, duration: 60, yoyo: true, repeat: 1 });
     this.bolt.setAlpha(1).setScale(0.6);
     scene.tweens.add({ targets: this.bolt, scale: 1, duration: 120 });
@@ -155,7 +158,6 @@ export class ShelfBalls {
     this.fell++;
     const { scene } = this;
     const washerTop = LAUNDRY.washer.y - LAUNDRY.washer.h / 2 + 4;
-    sfx.tap();
     this.balls.forEach((b, i) => {
       const [hx, hy] = LAUNDRY.balls[i];
       const landX = hx - 30 + i * 34;
@@ -165,12 +167,12 @@ export class ShelfBalls {
         targets: b,
         tweens: [
           { x: hx + 6, angle: 90, duration: 120 + i * 60, ease: 'Sine.easeIn' },
-          { x: landX, y: washerTop - 9, angle: 300, duration: 420, ease: 'Bounce.easeOut', onComplete: () => sfx.pop() },
+          { x: landX, y: washerTop - 9, angle: 300, duration: 420, ease: 'Bounce.easeOut', onStart: () => scene.time.delayedCall(BOUNCE_HIT * 420, () => playSample('dryer_ball')) },
         ],
       });
       // a zase vyskáčou zpátky na poličku
       scene.time.delayedCall(700 + LAUNDRY_LIFE_MS.ballsDown + i * 220, () => {
-        sfx.squeak();
+        playSample('dryer_ball', { level: 0.6 });
         scene.tweens.addCounter({
           from: 0,
           to: 1,
@@ -184,6 +186,7 @@ export class ShelfBalls {
           },
           onComplete: () => {
             b.setPosition(hx, hy).setAngle(0).setDepth(5.5);
+            playSample('dryer_ball', { level: 0.4 });
             dustPuff(scene, hx, hy + 8, 1, 8);
             if (i === this.balls.length - 1) this.busy = false;
           },
@@ -221,19 +224,19 @@ export class SpillBottle {
     this.spilled++;
     const { scene, bottle } = this;
     const B = LAUNDRY.bottle;
-    sfx.tap();
+    playSample('toy', { level: 0.4 });
     // zakolébá se a překotí doleva
     scene.tweens.chain({
       targets: bottle,
       tweens: [
         { angle: 8, duration: 120, ease: 'Sine.easeOut' },
         // lehne si na poličku (hrdlem doleva, celá na poličce)
-        { angle: -90, x: B.x + B.h - 10, duration: 340, ease: 'Bounce.easeOut', onComplete: () => sfx.drop() },
+        { angle: -90, x: B.x + B.h - 10, duration: 340, ease: 'Bounce.easeOut', onStart: () => scene.time.delayedCall(BOUNCE_HIT * 340, () => playSample('toy')) },
       ],
     });
     // z víčka kape aviváž: loužička na poličce a pár kapek dolů
     scene.time.delayedCall(500, () => {
-      sfx.pour();
+      playSample('gel');
       scene.tweens.add({ targets: this.puddle, scaleX: 0.45, duration: 600, ease: 'Sine.easeOut' });
       // pár kapek steče přes kraj poličky
       const edge = LAUNDRY.shelf.x + 4;
@@ -252,8 +255,7 @@ export class SpillBottle {
     });
     // sama se postaví a loužička se ztratí v třpytkách
     scene.time.delayedCall(820 + LAUNDRY_LIFE_MS.spilled, () => {
-      sfx.squeak();
-      scene.tweens.add({ targets: bottle, angle: 0, x: B.x, duration: 420, ease: 'Back.easeOut' });
+      scene.tweens.add({ targets: bottle, angle: 0, x: B.x, duration: 420, ease: 'Back.easeOut', onComplete: () => playSample('toy', { level: 0.5 }) });
       scene.tweens.add({ targets: this.puddle, scaleX: 0, alpha: 0, duration: 500, onComplete: () => this.puddle.setAlpha(1) });
       sparkleBurst(scene, B.x - 40, B.y - 6, 8, 'white');
       scene.time.delayedCall(520, () => {
@@ -296,7 +298,7 @@ export class CeilingLamp {
   private switchOn(): void {
     this.on = true;
     this.lit++;
-    sfx.tick();
+    playSample('switch');
     this.lamp.setTexture('lw_lamp_on');
     this.scene.tweens.killTweensOf([this.light, this.glow]);
     this.scene.tweens.add({ targets: this.light, alpha: 1, duration: 200 });
@@ -309,7 +311,7 @@ export class CeilingLamp {
     this.on = false;
     this.offTimer?.remove();
     this.offTimer = null;
-    sfx.tick();
+    playSample('switch');
     this.lamp.setTexture('lw_lamp');
     this.scene.tweens.killTweensOf([this.light, this.glow]);
     this.scene.tweens.add({ targets: this.light, alpha: 0, duration: 250 });

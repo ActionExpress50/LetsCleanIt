@@ -946,6 +946,8 @@ export class BoxTarget extends TargetView {
  */
 export class WasherTarget extends TargetView {
   static readonly RUN_MS = 2800;
+  /** prádlo je slyšet, až dopadne do bubnu */
+  override readonly landMs = 200;
   /** jak moc jsou otevřená dvířka vidět (natočená k nám, zrcadlově doleva) */
   static readonly AJAR = -0.4;
   private readonly img: Img;
@@ -1041,7 +1043,6 @@ export class WasherTarget extends TargetView {
       angle: (Math.random() - 0.5) * 60,
       duration: 260,
       ease: 'Quad.easeIn',
-      onStart: () => sfx.drop(),
       onComplete: () => sparkleBurst(scene, x, y, 8),
     });
   }
@@ -1066,13 +1067,13 @@ export class WasherTarget extends TargetView {
     scene.time.delayedCall(closeAt, () => {
       this.swing(false);
       scene.time.delayedCall(260, () => {
-        sfx.doorClose();
+        playSample('washer_close');
         this.placed.forEach((p) => p.setVisible(false));
         this.swirl.setAlpha(1);
       });
     });
     scene.time.delayedCall(runAt, () => {
-      sfx.wash(WasherTarget.RUN_MS / 1000);
+      playSample('washer_run', { seconds: WasherTarget.RUN_MS / 1000 });
       scene.tweens.add({ targets: this.swirl, angle: 360 * 4, duration: WasherTarget.RUN_MS, ease: 'Sine.easeInOut' });
       scene.tweens.add({
         targets: [this.img, this.swirl],
@@ -1094,7 +1095,7 @@ export class WasherTarget extends TargetView {
     });
     scene.time.delayedCall(openAt, () => {
       this.swing(true);
-      sfx.doorOpen();
+      playSample('washer_open');
       scene.tweens.add({ targets: this.swirl, alpha: 0, duration: 200 });
       for (const p of this.placed) {
         const clean = `${p.texture.key}_clean`;

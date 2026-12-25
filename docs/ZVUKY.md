@@ -19,7 +19,7 @@ Když se má předmět zvedat potichu a zaznít až na místě (šaty na ramínk
 Dvířka myčky, skříňka, šuplík a víka košů mají zvuk rovnou v `src/tasks/targets.ts`.
 
 Úkol bez `sound` zní jako dřív (krátké tóny ze `src/core/audio.ts`). Stejný tón zahraje i tehdy, když
-soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž, kuchyň, obývák, koupelna a dětský pokoj (issue #47).
+soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž, kuchyň, obývák, koupelna, dětský pokoj a prádelna (issue #47).
 
 ## Jak přidat nebo vyměnit zvuk
 
@@ -115,4 +115,12 @@ stáhnout bez účtu.
 | `zip` | penál se zapne | [Zipper.wav](https://freesound.org/people/husky70/sounds/157289/), husky70 |
 | `rocket`, `rocket_land` | raketka na poličce (ťuknutí), přistává pozpátku | [tiny_rocket.wav](https://freesound.org/people/j1987/sounds/140726/), j1987 |
 | `puff` | vánek zvedne obrázek na stolku (ťuknutí) | [Whoosh.wav](https://freesound.org/people/crackles04/sounds/369698/), crackles04 |
-| `rain_window` | tlumený déšť za zavřeným oknem (ťuknutí) | [120503 Rain on skylight window, interior (2012).wav](https://freesound.org/people/TRP/sounds/616530/), TRP |
+| `rain_window` | tlumený déšť za zavřeným oknem v dětském pokoji a v prádelně (ťuknutí) | [120503 Rain on skylight window, interior (2012).wav](https://freesound.org/people/TRP/sounds/616530/), TRP |
+| `powder` | prací prášek do šuplíku | [Rice Pour](https://freesound.org/people/thedapperdan/sounds/199930/), thedapperdan |
+| `washer_close`, `washer_open` | dvířka pračky | [Opening_and_Closing_Washing_Machine_01.flac](https://freesound.org/people/wwstudioswastaken/sounds/616287/), wwstudioswastaken |
+| `washer_run` | pračka pere | [Operate a washing machine](https://freesound.org/people/edhutschek/sounds/218199/), edhutschek |
+| `iron` | žehlení | [Steam.wav](https://freesound.org/people/sniperous/sounds/365071/), sniperous, [Ironer Steam](https://freesound.org/people/BEDEEN/sounds/425046/), BEDEEN, a látka z `cloth` |
+| `iron_board` | žehlicí prkno se sklapne | [Heatpress squeaking and creaking.wav](https://freesound.org/people/lolamadeus/sounds/161222/), lolamadeus |
+| `meow` | kočička v košíku (ťuknutí) | [Cat Meow](https://freesound.org/people/Mafon2/sounds/436541/), Mafon2, [Cat Meow1.wav](https://freesound.org/people/steffcaffrey/sounds/262312/), steffcaffrey |
+| `thunder` | tlumený hrom za oknem (ťuknutí) | [Distant Thunder.wav](https://freesound.org/people/sarson/sounds/195522/), sarson |
+| `dryer_ball` | sušicí kuličky (ťuknutí) | [bola de tenis caindo.wav](https://freesound.org/people/Negraovictor/sounds/394355/), Negraovictor |

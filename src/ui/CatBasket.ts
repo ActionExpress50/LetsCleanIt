@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { sfx } from '../core/audio';
+import { playSample } from '../core/audio';
 
 /**
  * Kočička v košíku v prádelně. Spí stočená do klubíčka a občas jí z hlavy vyletí „z“.
@@ -45,7 +45,7 @@ export class CatBasket {
     const { scene } = this;
     this.sleepTimer?.remove();
     this.woke++;
-    sfx.meow();
+    playSample('meow');
     if (!this.awake) {
       this.awake = true;
       this.img.setTexture('cat_basket_awake');

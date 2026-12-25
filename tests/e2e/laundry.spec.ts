@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrubWith, tap, toPage, type Pt } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, samplesPlayed, scrubWith, tap, toPage, type Pt } from './helpers';
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const LAUNDRY = '/?mute&seed=1&room=laundry';
@@ -170,5 +170,53 @@ test('okénko, kuličky, lahvička a světlo na ťuknutí ožijí a samy se vrá
   await tap(page, { x: 1000, y: 120 });
   await expect.poll(() => life('lamp', 'on')).toBe(true);
   await expect.poll(() => life('lamp', 'on'), { timeout: 9000 }).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('prádelna zní ze zvukových souborů: prášek, pračka, šňůra, ponožky, žehlení a věci na ťuknutí', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?seed=1'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'laundry' }));
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500); // soubory se dekódují
+  const count = async (id: string) => (await samplesPlayed(page))[id] ?? 0;
+  /** okénko přivolá další počasí, až když se vyjasní to předchozí */
+  const nextWeather = async () => {
+    const busy = () => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Room') as any).data.get('window').busy);
+    await expect.poll(busy, { timeout: 8000 }).toBe(false);
+    await tap(page, { x: 560, y: 230 });
+  };
+
+  await nextWeather(); // sluníčko
+  await tap(page, { x: 195, y: 285 }); // kuličky: 3× dopadnou, 3× vyskočí a 3× jsou zpátky
+  await tap(page, { x: 113, y: 262 }); // aviváž: zakolébá se, spadne, postaví se
+  await tap(page, { x: 1000, y: 120 }); // světlo
+  await tap(page, { x: 1168, y: 704 }); // kočička
+  await expect.poll(() => count('dryer_ball'), { timeout: 6000 }).toBe(9);
+  await expect.poll(() => count('toy'), { timeout: 6000 }).toBe(3);
+
+  const { wash, socks } = (await roomInfo(page)).tasks;
+  await pourPowder(page);
+  for (const item of wash.items as Item[]) await drag(page, item, targetOf(wash, item.target));
+  await nextWeather(); // déšť
+  for (const item of socks.items as Item[]) await drag(page, item, targetOf(socks, item.target));
+  await expect.poll(async () => (await roomInfo(page)).tasks.wash.phase, { timeout: 10_000 }).toBe(1);
+  // prádlo ze země a z pračky se zvedá potichu, slyšet je v bubnu
+  expect(await samplesPlayed(page)).toMatchObject({ fabric: 4, cloth: 3, drawer_close: 1, washer_close: 1, washer_run: 1, washer_open: 1, gel: 1, meow: 1, rain_window: 1 });
+
+  await nextWeather(); // bouřka
+  const washed = (await roomInfo(page)).tasks.wash;
+  for (const item of washed.items as Item[]) await drag(page, item, targetOf(washed, item.then!));
+  expect(await count('towel')).toBe(4);
+  await ironShirt(page);
+  // košile se složí na poličku a prkno se sklapne
+  await expect.poll(() => count('iron_board'), { timeout: 6000 }).toBe(1);
+  expect(await count('fabric')).toBe(5);
+  await expect.poll(() => count('thunder'), { timeout: 6000 }).toBe(2);
+  for (const id of ['powder', 'iron', 'switch']) expect(await count(id), id).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
   expect(errors).toEqual([]);
 });

@@ -633,7 +633,8 @@ export class HoldTask extends Task<HoldTaskDef> {
       return;
     }
     this.scene.time.delayedCall(700, () => {
-      sfx.lidClose();
+      if (this.def.sound?.place) playSample(this.def.sound.place);
+      else sfx.lidClose();
       for (const i of imgs) {
         this.scene.tweens.killTweensOf(i);
         this.scene.tweens.add({

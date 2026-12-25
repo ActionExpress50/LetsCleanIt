@@ -30,6 +30,11 @@ export function validateRoom(room: RoomDef): string[] {
     for (const i of 'items' in task ? task.items : []) {
       if (i.sound !== undefined && !(i.sound in SAMPLES)) errors.push(`${where(task)}: předmět ${i.id} má neznámý zvuk ${i.sound}`);
     }
+    const landings = [
+      'then' in task ? task.then?.sound : undefined,
+      ...(task.type === 'cover' ? [task.putAway?.sound, ...(task.props ?? []).map((p) => p.putAway?.sound)] : []),
+    ];
+    for (const s of landings) if (s !== undefined && !(s in SAMPLES)) errors.push(`${where(task)}: neznámý zvuk ${s}`);
     // čekat jde jen na úkol, který je v liště dřív (nápověda jde popořadě a nesmí se zaseknout)
     for (const a of task.after ?? []) {
       if (!ids.has(a) || a === task.id) errors.push(`${where(task)}: after míří na ${a}, který není mezi předchozími úkoly`);

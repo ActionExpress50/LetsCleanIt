@@ -352,6 +352,15 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   rocket_land: () => sfx.sweep(),
   puff: () => undefined,
   rain_window: () => undefined,
+  powder: throttled(0.18, () => sfx.pour()),
+  washer_close: () => sfx.doorClose(),
+  washer_open: () => sfx.doorOpen(),
+  washer_run: (seconds) => sfx.wash(seconds),
+  iron: () => sfx.hiss(),
+  iron_board: () => sfx.drop(),
+  meow: () => sfx.meow(),
+  thunder: () => undefined,
+  dryer_ball: () => sfx.pop(),
 };
 
 function throttled(gap: number, play: () => void): () => void {

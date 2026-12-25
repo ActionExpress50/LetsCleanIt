@@ -139,7 +139,7 @@ export interface TaskSound {
   work?: SampleId;
   /** předmět se zvedne; `false` = potichu, i když má předmět vlastní zvuk (ten zazní až na místě) */
   pick?: SampleId | false;
-  /** předmět dopadne na své místo (kov cinkne, narovnaný koberec plácne o zem) */
+  /** předmět dopadne na své místo (kov cinkne, narovnaný koberec plácne o zem); `hold`: šuplík zajede (`close`) */
   place?: SampleId;
   /** nástroj sebere drobek */
   crumb?: SampleId;
@@ -190,7 +190,8 @@ export interface DragTaskDef extends TaskBase {
    * Úkol je hotový, jakmile jich je tolik; zbylé zůstanou ležet. Cíl ukazuje puntíky, kolik ještě.
    */
   count?: number;
-  then?: { voice: Voice; targets: DropTarget[] };
+  /** `sound`: jak předmět dopadne na místo ve druhé fázi (mokré prádlo plácne na šňůře); bez něj jako v první. */
+  then?: { voice: Voice; targets: DropTarget[]; sound?: SampleId };
 }
 
 /**
@@ -359,6 +360,8 @@ export interface PutAway {
   depth?: number;
   /** za kolik ms po splnění úkolu se věc vydá na místo (ať se uklízí popořadě) */
   delay?: number;
+  /** jak věc na místě dosedne; bez něj krátké tóny při zvednutí i dosednutí */
+  sound?: SampleId;
 }
 
 /**
