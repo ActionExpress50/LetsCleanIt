@@ -357,7 +357,7 @@ export class CoverTask extends Task<CoverTaskDef> {
     const fly = 650;
     scene.time.delayedCall(delay, () => {
       scene.tweens.killTweensOf(img);
-      sfx.pick();
+      if (!to.sound) sfx.pick();
       // složí se: zmáčkne se do sebe a zatřpytí
       scene.tweens.add({
         targets: img,
@@ -385,7 +385,8 @@ export class CoverTask extends Task<CoverTaskDef> {
             },
             onComplete: () => {
               done();
-              sfx.drop();
+              if (to.sound) playSample(to.sound);
+              else sfx.drop();
               sparkleBurst(scene, to.x, to.y, 8);
             },
           });

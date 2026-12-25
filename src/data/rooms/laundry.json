@@ -24,13 +24,15 @@
         { "id": "drawer", "sprite": "washer_drawer", "x": 129, "y": 389, "w": 100, "h": 80, "fill": "fade", "done": "washer_drawer_full", "close": true }
       ],
       "tool": { "sprite": "detergent", "x": 265, "y": 201, "origin": [0.3, 0.05] },
-      "pour": "powder"
+      "pour": "powder",
+      "sound": { "work": "powder", "place": "drawer_close" }
     },
     {
       "id": "wash",
       "type": "drag",
       "icon": "wash_icon",
       "finishAfter": ["powder"],
+      "sound": { "pick": false, "place": "fabric" },
       "voice": { "text": "Dej špinavé prádlo z koše a ze země do pračky!" },
       "waitVoice": { "text": "Prádlo je v pračce. Ještě nasypat prací prášek a můžeme prát!" },
       "targets": [
@@ -44,6 +46,7 @@
       ],
       "then": {
         "voice": { "text": "Prádlo je vyprané! Pověs ho na šňůru, ať uschne." },
+        "sound": "towel",
         "targets": [
           {
             "id": "line", "sprite": "clothesline", "x": 975, "y": 300, "w": 560, "h": 200,
@@ -61,6 +64,7 @@
       "id": "socks",
       "type": "sort",
       "icon": "sock_icon",
+      "sound": { "pick": false, "place": "cloth" },
       "voice": { "text": "Ponožky se rozběhly! Najdi každé ponožce její kamarádku na lavičce." },
       "targets": [
         { "id": "red",   "sprite": "sock_red",   "x": 950,  "y": 518, "w": 104, "h": 90, "slots": [{ "x": 958,  "y": 515, "scale": 1 }] },
@@ -77,13 +81,14 @@
       "id": "iron",
       "type": "cover",
       "icon": "iron",
+      "sound": { "work": "iron" },
       "voice": { "text": "Košile je celá zmačkaná. Vezmi žehličku a vyžehli ji. Pozor, syčí!" },
       "object": { "sprite": "shirt_iron", "x": 655, "y": 562, "w": 230, "h": 112 },
       "tool": { "sprite": "iron", "x": 832, "y": 566, "origin": [0.45, 0.85], "stow": { "x": 672, "y": 421 } },
       "props": [
-        { "sprite": "iron_board", "x": 668, "y": 636, "depth": 1.5, "putAway": { "x": 406, "y": 404, "sprite": "iron_board_folded", "depth": 1.4, "delay": 1900 } }
+        { "sprite": "iron_board", "x": 668, "y": 636, "depth": 1.5, "putAway": { "x": 406, "y": 404, "sprite": "iron_board_folded", "depth": 1.4, "delay": 1900, "sound": "iron_board" } }
       ],
-      "putAway": { "x": 560, "y": 402, "sprite": "shirt_folded", "depth": 2, "delay": 1100 },
+      "putAway": { "x": 560, "y": 402, "sprite": "shirt_folded", "depth": 2, "delay": 1100, "sound": "fabric" },
       "threshold": 0.85,
       "brushRadius": 34,
       "crumbs": 0,

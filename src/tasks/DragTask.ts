@@ -230,7 +230,7 @@ export class DragTask extends Task<DragTaskDef> {
   private place(s: ItemState, target: TargetView, zone: string): void {
     s.placed = true;
     s.img.disableInteractive();
-    const landing = s.def.sound ?? this.def.sound?.place;
+    const landing = (this.phase === 1 ? this.def.then?.sound : undefined) ?? s.def.sound ?? this.def.sound?.place;
     if (landing) {
       // slyšet je hlavně předmět, „správně“ zazní tišeji po něm
       if (target.landMs) this.scene.time.delayedCall(target.landMs, () => playSample(landing));

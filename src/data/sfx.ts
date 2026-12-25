@@ -103,6 +103,15 @@ export const SAMPLES = {
   rocket_land: { variants: 1, gain: 0.14 },
   puff: { variants: 1, gain: 0.19 },
   rain_window: { variants: 1, gain: 0.19, loop: 0.3 },
+  powder: { variants: 1, gain: 0.22, loop: 0.3 },
+  washer_close: { variants: 3, gain: 0.49 },
+  washer_open: { variants: 2, gain: 0.61 },
+  washer_run: { variants: 1, gain: 0.27, loop: 0.3 },
+  iron: { variants: 3, gain: 0.23, gap: 0.9, turnGap: 0.6 },
+  iron_board: { variants: 1, gain: 0.37 },
+  meow: { variants: 2, gain: 0.24 },
+  thunder: { variants: 2, gain: 0.27 },
+  dryer_ball: { variants: 3, gain: 0.67 },
 } as const satisfies Record<string, SampleDef>;
 
 export type SampleId = keyof typeof SAMPLES;

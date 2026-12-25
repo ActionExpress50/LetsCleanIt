@@ -186,6 +186,24 @@ const SOUNDS = {
   puff: { hp: 150, lp: 1500, fadeIn: 0.6, fadeOut: 1, cuts: [[369698, 3, 2.4]] },
   /** déšť bubnuje venku na sklo; bez výšek zní tlumeně, jako za zavřeným oknem */
   rain_window: { loop: 0.5, hp: 120, lp: 1500, boost: 4, cuts: [[616530, 20.3, 5]] },
+  /** prací prášek se sype do šuplíku */
+  powder: { loop: 0.4, hp: 400, lp: 7000, boost: 4, cuts: [[199930, 1.5, 3]] },
+  /** dvířka pračky zaklapnou */
+  washer_close: { hp: 70, boost: 6, fadeIn: 0.01, fadeOut: 0.2, cuts: [[616287, 1.3, 0.5], [616287, 4.57, 0.5], [616287, 8.32, 0.5]] },
+  /** západka povolí a dvířka pračky se otevřou */
+  washer_open: { hp: 80, boost: 4, fadeIn: 0.01, fadeOut: 0.2, cuts: [[616287, 2.84, 0.5], [616287, 7.215, 0.45]] },
+  /** pračka pere, prádlo se převaluje v bubnu */
+  washer_run: { loop: 0.5, hp: 90, lp: 7000, boost: 6, cuts: [[218199, 154.4, 3.8]] },
+  /** žehlička přejede po látce a sykne pára */
+  iron: { hp: 300, lp: 7000, fadeIn: 0.2, fadeOut: 0.4, cuts: [[365071, 0.5, 0.9, [554561, 3.42, 0.7]], [425046, 3.6, 0.85, [554561, 5.92, 0.7]], [425046, 21, 0.9, [554561, 8.35, 0.7]]] },
+  /** žehlicí prkno se sklapne a cvakne */
+  iron_board: { hp: 80, boost: 6, fadeIn: 0.003, fadeOut: 0.2, cuts: [[161222, 7.97, 0.75]] },
+  /** kočička krátce mňoukne */
+  meow: { hp: 200, fadeIn: 0.01, fadeOut: 0.1, cuts: [[436541, 0.01, 0.55], [262312, 0.02, 0.55]] },
+  /** hrom v dálce, tlumeně za zavřeným oknem */
+  thunder: { hp: 60, lp: 1200, boost: 8, fadeIn: 0.05, fadeOut: 0.9, cuts: [[195522, 5.66, 1.6], [195522, 7.2, 1.6]] },
+  /** sušicí kulička měkce poskočí */
+  dryer_ball: { hp: 80, boost: 6, fadeIn: 0.003, fadeOut: 0.1, cuts: [[394355, 2.365, 0.25], [394355, 3.05, 0.25], [394355, 3.55, 0.22]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */
