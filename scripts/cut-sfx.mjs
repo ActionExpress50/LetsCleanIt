@@ -204,6 +204,26 @@ const SOUNDS = {
   thunder: { hp: 60, lp: 1200, boost: 8, fadeIn: 0.05, fadeOut: 0.9, cuts: [[195522, 5.66, 1.6], [195522, 7.2, 1.6]] },
   /** sušicí kulička měkce poskočí */
   dryer_ball: { hp: 80, boost: 6, fadeIn: 0.003, fadeOut: 0.1, cuts: [[394355, 2.365, 0.25], [394355, 3.05, 0.25], [394355, 3.55, 0.22]] },
+  /** voda z konve kropí záhon */
+  watering: { loop: 0.5, hp: 200, boost: 4, cuts: [[532890, 4.2, 4]] },
+  /** stopka jablka křupne a listí na větvi zašustí */
+  apple_pick: { hp: 300, lp: 8000, boost: 8, fadeIn: 0.003, fadeOut: 0.2, cuts: [[322413, 0.23, 0.42, [437356, 5.38, 0.7]], [552006, 3.07, 0.42, [437356, 2.6, 0.7]], [552006, 13.93, 0.42, [437356, 5.45, 0.7]]] },
+  /** jablko dopadne do proutěného košíku */
+  apple: { hp: 70, boost: 6, fadeIn: 0.003, fadeOut: 0.12, cuts: [[209012, 0.108, 0.3], [209012, 0.108, 0.3, [465451, 5.93, 0.35]], [209012, 0.108, 0.3, [465451, 8.56, 0.35]]] },
+  /** hrábě ženou suché listí po trávě */
+  rake: { hp: 400, lp: 8000, fadeIn: 0.15, fadeOut: 0.2, cuts: [[445261, 5.75, 0.6], [445261, 6.4, 0.45], [445261, 7.08, 0.6], [445261, 7.78, 0.55]] },
+  /** pár lístků zašustí */
+  leaf: { hp: 400, lp: 9000, boost: 6, fadeIn: 0.03, fadeOut: 0.12, cuts: [[347557, 2.27, 0.26], [347557, 11.45, 0.26], [347557, 4.9, 0.28]] },
+  /** listí na větvi nebo na hromádce se zatřese */
+  leaves: { hp: 300, lp: 9000, boost: 4, fadeIn: 0.05, fadeOut: 0.35, cuts: [[437356, 5.3, 0.9], [437356, 2.45, 0.9]] },
+  /** mrkvička křupne a žvýká se */
+  crunch: { hp: 150, lp: 10000, boost: 10, fadeIn: 0.005, fadeOut: 0.12, cuts: [[106392, 0.025, 0.35], [405629, 2.57, 0.42], [405629, 4.26, 0.4]] },
+  /** ježek čenichá */
+  sniff: { hp: 700, lp: 9000, boost: 6, fadeIn: 0.02, fadeOut: 0.1, cuts: [[643733, 5.5, 0.62], [643733, 6.04, 0.62]] },
+  /** koník zařehtá */
+  neigh: { hp: 200, lp: 7000, boost: 2, fadeIn: 0.05, fadeOut: 0.5, cuts: [[347036, 1.35, 2.3]] },
+  /** kopyto dopadne do trávy; bez výšek je to jen měkké ťuknutí */
+  hoof: { hp: 100, lp: 1800, boost: 6, fadeIn: 0.003, fadeOut: 0.06, cuts: [[481917, 117.515, 0.13], [481917, 118.04, 0.14], [481917, 118.425, 0.14], [481917, 118.865, 0.14]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */

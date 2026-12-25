@@ -82,7 +82,7 @@ export class DragTask extends Task<DragTaskDef> {
       // velikost v klidu: cíle podle ní předmět zmenší (krabice) nebo postaví (gauč)
       img.setData('scale', scale);
       // cíl podle id najde místo určené jen pro tenhle předmět (polštář na posteli)
-      img.setData('itemId', item.id).setData('sound', item.sound);
+      img.setData('itemId', item.id).setData('sound', item.sound ?? this.def.sound?.place);
       this.makeDraggable(img, scale);
       const shadow = this.scene.add.image(home.x, home.y, 'shadow').setDepth(19);
       const state: ItemState = {

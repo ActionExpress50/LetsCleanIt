@@ -1158,7 +1158,6 @@ export class EatTarget extends TargetView {
     this.hops++;
     const { scene } = this;
     const y = this.def.y;
-    sfx.boing();
     this.img.setTexture(`${this.def.sprite}_munch`);
     scene.tweens.add({ targets: this.img, scaleX: 1.08, scaleY: 0.9, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
     scene.tweens.add({
@@ -1170,6 +1169,7 @@ export class EatTarget extends TargetView {
       ease: 'Sine.easeOut',
       onComplete: () => {
         this.img.setY(y);
+        playSample('plush');
         sparkleBurst(scene, this.def.x, y + this.def.h / 2 - 10, 5, 'white');
         scene.time.delayedCall(250, () => {
           if (!this.hovered) this.img.setTexture(this.def.sprite);
@@ -1216,7 +1216,7 @@ export class EatTarget extends TargetView {
       ease: 'Quad.easeIn',
       onComplete: () => {
         img.setVisible(false).setAlpha(1);
-        sfx.munch();
+        playSample('crunch');
         this.img.setTexture(`${this.def.sprite}_munch`);
         scene.tweens.add({ targets: this.img, scaleY: 0.94, scaleX: 1.04, duration: 90, yoyo: true, repeat: 2 });
         scene.time.delayedCall(560, () => !this.hovered && this.img.setTexture(this.def.sprite));

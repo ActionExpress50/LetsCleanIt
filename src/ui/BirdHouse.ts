@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { sfx } from '../core/audio';
+import { playSample } from '../core/audio';
 import { sparkleBurst } from './effects';
 
 /**
@@ -29,7 +29,8 @@ export class BirdHouse {
     this.busy = true;
     this.chirped++;
     const { scene } = this;
-    sfx.chirp();
+    playSample('bird');
+    playSample('wings', { level: 0.6 });
     scene.tweens.add({ targets: house, angle: { from: -4, to: 4 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => house.setAngle(0) });
     bird.setVisible(true).setPosition(hole.x, hole.y).setScale(0.2).setDepth(3.1).setFlipX(false);
     // ven z dírky, kolečko kolem budky a zpátky
@@ -56,7 +57,6 @@ export class BirdHouse {
         lastX = pt.x;
       },
       onComplete: () => {
-        sfx.chirp();
         sparkleBurst(scene, hole.x, hole.y - 20, 6);
         scene.tweens.add({
           targets: bird,
@@ -69,6 +69,6 @@ export class BirdHouse {
         });
       },
     });
-    scene.time.delayedCall(1100, () => sfx.chirp());
+    scene.time.delayedCall(1300, () => playSample('bird', { level: 0.7 }));
   }
 }

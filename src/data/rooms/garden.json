@@ -20,6 +20,7 @@
       "id": "water",
       "type": "hold",
       "icon": "watering_can",
+      "sound": { "work": "watering" },
       "voice": { "text": "Kytičky mají žízeň. Vezmi konvičku a podrž ji nad každou kytičkou, než rozkvete!" },
       "ms": 2200,
       "spots": [
@@ -33,6 +34,7 @@
       "id": "harvest",
       "type": "sort",
       "icon": "apple",
+      "sound": { "pick": "apple_pick", "place": "apple" },
       "voice": { "text": "Dozrálo ovoce! Jablíčka natrhej do košíku a jahody dej do misky." },
       "targets": [
         { "id": "basket", "sprite": "apple_basket", "x": 190, "y": 640, "w": 170, "h": 120, "behavior": "box", "peek": 0.45 },
@@ -43,15 +45,16 @@
         { "id": "apple2", "sprite": "apple",      "x": 215, "y": 122, "target": "basket" },
         { "id": "apple3", "sprite": "apple",      "x": 285, "y": 215, "target": "basket" },
         { "id": "apple4", "sprite": "apple",      "x": 160, "y": 285, "target": "basket" },
-        { "id": "berry1", "sprite": "strawberry", "x": 405, "y": 522, "target": "bowl" },
-        { "id": "berry2", "sprite": "strawberry", "x": 472, "y": 542, "target": "bowl" },
-        { "id": "berry3", "sprite": "strawberry", "x": 540, "y": 520, "target": "bowl" }
+        { "id": "berry1", "sprite": "strawberry", "x": 405, "y": 522, "target": "bowl", "sound": "plush" },
+        { "id": "berry2", "sprite": "strawberry", "x": 472, "y": 542, "target": "bowl", "sound": "plush" },
+        { "id": "berry3", "sprite": "strawberry", "x": 540, "y": 520, "target": "bowl", "sound": "plush" }
       ]
     },
     {
       "id": "leaves",
       "type": "cover",
       "icon": "rake_icon",
+      "sound": { "work": "rake", "crumb": "leaf" },
       "voice": { "text": "Na trávníku je spousta listí. Vezmi hrábě a shrabej ho na hromádku!" },
       "object": { "sprite": "lawn", "x": 520, "y": 748, "w": 760, "h": 90 },
       "tool": { "sprite": "rake", "x": 262, "y": 566, "angle": -12, "origin": [0.5, 0.98], "sweep": true, "stow": { "x": 262, "y": 566, "angle": -12 } },
@@ -66,6 +69,7 @@
       "id": "rabbit",
       "type": "count",
       "icon": "carrot",
+      "sound": { "pick": "leaf" },
       "voice": { "text": "Králíček má hlad. Dej mu tři mrkvičky! Jedna, dvě, tři." },
       "count": 3,
       "targets": [

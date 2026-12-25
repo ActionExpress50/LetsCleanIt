@@ -361,6 +361,16 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   meow: () => sfx.meow(),
   thunder: () => undefined,
   dryer_ball: () => sfx.pop(),
+  watering: throttled(0.18, () => sfx.pour()),
+  apple_pick: () => sfx.pick(),
+  apple: () => sfx.drop(),
+  rake: () => sfx.sweep(),
+  leaf: () => sfx.pick(),
+  leaves: () => sfx.sweep(),
+  crunch: () => sfx.munch(),
+  sniff: () => sfx.sniff(),
+  neigh: () => sfx.neigh(),
+  hoof: () => sfx.hoof(),
 };
 
 function throttled(gap: number, play: () => void): () => void {
