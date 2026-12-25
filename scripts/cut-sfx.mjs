@@ -182,8 +182,10 @@ const SOUNDS = {
   rocket: { hp: 200, boost: 2, fadeIn: 0.02, fadeOut: 0.6, cuts: [[140726, 0.02, 1.3]] },
   /** raketka přistává: stejný zvuk pozpátku */
   rocket_land: { reverse: true, hp: 200, boost: 2, fadeIn: 0.02, fadeOut: 0.6, cuts: [[140726, 0.02, 1.3]] },
-  /** někdo jemně foukne, jako průvan */
-  puff: { hp: 150, lp: 3000, boost: 4, fadeIn: 0.15, fadeOut: 0.5, cuts: [[382667, 6.85, 1.55]] },
+  /** vánek se zvedne a zase utichne */
+  puff: { hp: 150, lp: 1500, fadeIn: 0.6, fadeOut: 1, cuts: [[369698, 3, 2.4]] },
+  /** déšť bubnuje venku na sklo; bez výšek zní tlumeně, jako za zavřeným oknem */
+  rain_window: { loop: 0.5, hp: 120, lp: 1500, boost: 4, cuts: [[616530, 20.3, 5]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */

@@ -114,4 +114,5 @@ stáhnout bez účtu.
 | `crayon` | pastelky v penálu | [Crayons moving in Tin Box](https://freesound.org/people/wstarling/sounds/871479/), wstarling |
 | `zip` | penál se zapne | [Zipper.wav](https://freesound.org/people/husky70/sounds/157289/), husky70 |
 | `rocket`, `rocket_land` | raketka na poličce (ťuknutí), přistává pozpátku | [tiny_rocket.wav](https://freesound.org/people/j1987/sounds/140726/), j1987 |
-| `puff` | průvan zvedne obrázek na stolku (ťuknutí) | [Man Blowing Candle Out.wav](https://freesound.org/people/bbrocer/sounds/382667/), bbrocer |
+| `puff` | vánek zvedne obrázek na stolku (ťuknutí) | [Whoosh.wav](https://freesound.org/people/crackles04/sounds/369698/), crackles04 |
+| `rain_window` | tlumený déšť za zavřeným oknem (ťuknutí) | [120503 Rain on skylight window, interior (2012).wav](https://freesound.org/people/TRP/sounds/616530/), TRP |

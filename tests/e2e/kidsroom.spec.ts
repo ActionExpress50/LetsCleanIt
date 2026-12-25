@@ -194,7 +194,8 @@ test('dětský pokoj zní ze zvukových souborů: postel, knížky, skříň, pa
   const played = await samplesPlayed(page);
   // předmět zní při zvednutí a na místě, oblečení až ve skříni
   expect(played).toMatchObject({ sheet: 2, pillow: 2, duvet: 2, plush: 2, book: 8, hanger: 2, fabric: 2, crayon: 8, puff: 1, rocket: 1 });
-  // déšť je za oknem, uvnitř ho slyšet není
+  // déšť je za oknem, uvnitř zní jen tlumeně
+  expect(played.rain_window).toBe(1);
   expect(played.rain).toBeUndefined();
   for (const id of ['cupboard_close', 'scrub', 'toy', 'switch']) expect(played[id] ?? 0, id).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);

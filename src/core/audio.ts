@@ -351,6 +351,7 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   rocket: () => sfx.sweep(),
   rocket_land: () => sfx.sweep(),
   puff: () => undefined,
+  rain_window: () => undefined,
 };
 
 function throttled(gap: number, play: () => void): () => void {

@@ -21,7 +21,7 @@ export function addBunting(scene: Phaser.Scene): void {
   scene.add.image(BUNTING.x, BUNTING.y, 'kr_bunting').setOrigin(0, 0).setDepth(1.3);
 }
 
-/** Okno s duhou: ťuknutí přivolá mráčky, zaprší, mráčky odplují a duha zase vykoukne. Je to venku, takže bez zvuku. */
+/** Okno s duhou: ťuknutí přivolá mráčky, zaprší, mráčky odplují a duha zase vykoukne. Déšť je venku, takže zní jen tlumeně. */
 export class KidsWindow {
   busy = false;
   /** Kolikrát už pršelo (testy). */
@@ -76,7 +76,10 @@ export class KidsWindow {
     scene.tweens.add({ targets: clouds[1], x: x + w * 0.72, duration: 800, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: this.dim, fillAlpha: 0.38, duration: 600 });
     scene.tweens.add({ targets: this.rainbow, alpha: 0, duration: 600 });
-    scene.time.delayedCall(650, () => this.rain.start());
+    scene.time.delayedCall(650, () => {
+      this.rain.start();
+      playSample('rain_window', { seconds: KIDS_LIFE_MS.rain / 1000 });
+    });
     scene.time.delayedCall(650 + KIDS_LIFE_MS.rain, () => {
       this.rain.stop();
       scene.tweens.add({ targets: clouds[0], x: x - 70, duration: 900, ease: 'Sine.easeIn' });
@@ -85,6 +88,7 @@ export class KidsWindow {
     });
     // duha zase vykoukne
     scene.time.delayedCall(650 + KIDS_LIFE_MS.rain + 600, () => {
+      sfx.ding();
       scene.tweens.add({ targets: this.rainbow, alpha: 1, duration: 700 });
       sparkleBurst(scene, x + w * 0.62, KIDSROOM.window.y + KIDSROOM.window.h - 30, 10);
     });

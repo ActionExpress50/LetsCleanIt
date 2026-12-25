@@ -101,7 +101,8 @@ export const SAMPLES = {
   zip: { variants: 1, gain: 0.18 },
   rocket: { variants: 1, gain: 0.16 },
   rocket_land: { variants: 1, gain: 0.14 },
-  puff: { variants: 1, gain: 0.11 },
+  puff: { variants: 1, gain: 0.19 },
+  rain_window: { variants: 1, gain: 0.19, loop: 0.3 },
 } as const satisfies Record<string, SampleDef>;
 
 export type SampleId = keyof typeof SAMPLES;
