@@ -1169,7 +1169,6 @@ export class EatTarget extends TargetView {
       ease: 'Sine.easeOut',
       onComplete: () => {
         this.img.setY(y);
-        playSample('plush');
         sparkleBurst(scene, this.def.x, y + this.def.h / 2 - 10, 5, 'white');
         scene.time.delayedCall(250, () => {
           if (!this.hovered) this.img.setTexture(this.def.sprite);

@@ -45,9 +45,9 @@
         { "id": "apple2", "sprite": "apple",      "x": 215, "y": 122, "target": "basket" },
         { "id": "apple3", "sprite": "apple",      "x": 285, "y": 215, "target": "basket" },
         { "id": "apple4", "sprite": "apple",      "x": 160, "y": 285, "target": "basket" },
-        { "id": "berry1", "sprite": "strawberry", "x": 405, "y": 522, "target": "bowl", "sound": "plush" },
-        { "id": "berry2", "sprite": "strawberry", "x": 472, "y": 542, "target": "bowl", "sound": "plush" },
-        { "id": "berry3", "sprite": "strawberry", "x": 540, "y": 520, "target": "bowl", "sound": "plush" }
+        { "id": "berry1", "sprite": "strawberry", "x": 405, "y": 522, "target": "bowl", "sound": "berry" },
+        { "id": "berry2", "sprite": "strawberry", "x": 472, "y": 542, "target": "bowl", "sound": "berry" },
+        { "id": "berry3", "sprite": "strawberry", "x": 540, "y": 520, "target": "bowl", "sound": "berry" }
       ]
     },
     {

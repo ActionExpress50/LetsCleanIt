@@ -320,11 +320,14 @@ test('zahrada zní ze zvukových souborů: konev, jablka, jahody, hrabání, kr�
   await expect.poll(() => count('bird'), { timeout: 5000 }).toBe(3);
 
   await waterFlowers(page);
-  await tap(page, { x: 860, y: 440 }); // motýlek
+  // motýlek i poskočení králíčka jsou bez zvuku
+  const wings = await count('wings');
+  await tap(page, { x: 860, y: 440 });
+  await tap(page, { x: 1150, y: 640 });
   const { harvest, leaves } = (await roomInfo(page)).tasks;
   for (const item of harvest.items as Item[]) await drag(page, item, targetOf(harvest, item.target));
   // jablko křupne na větvi a dopadne do košíku, jahoda zní měkce při sebrání i v misce
-  expect(await samplesPlayed(page)).toMatchObject({ apple_pick: 4, apple: 4, plush: 6 });
+  expect(await samplesPlayed(page)).toMatchObject({ apple_pick: 4, apple: 4, berry: 6 });
 
   for (let i = 0; i < 5 && !(await roomInfo(page)).tasks.leaves.done; i++) {
     await scrubWith(page, leaves.tool, { x: leaves.x, y: leaves.y }, leaves.w * 0.88, leaves.h * 0.75, 22);
@@ -337,7 +340,9 @@ test('zahrada zní ze zvukových souborů: konev, jablka, jahody, hrabání, kr�
   await expect.poll(() => count('crunch')).toBe(3);
   // zbylé dvě mrkvičky schroupe myška a pak vykoukne
   await expect.poll(() => count('mouse'), { timeout: 15_000 }).toBe(1);
-  for (const id of ['watering', 'hoof', 'wings', 'rake', 'leaf', 'leaves']) expect(await count(id), id).toBeGreaterThan(0);
+  expect(await count('wings')).toBe(wings);
+  expect(await count('plush')).toBe(0);
+  for (const id of ['watering', 'hoof', 'rake', 'leaf', 'leaves']) expect(await count(id), id).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
   expect(errors).toEqual([]);
 });

@@ -208,10 +208,12 @@ const SOUNDS = {
   watering: { loop: 0.5, hp: 200, boost: 4, cuts: [[532890, 4.2, 4]] },
   /** stopka jablka křupne a listí na větvi zašustí */
   apple_pick: { hp: 300, lp: 8000, boost: 8, fadeIn: 0.003, fadeOut: 0.2, cuts: [[322413, 0.23, 0.42, [437356, 5.38, 0.7]], [552006, 3.07, 0.42, [437356, 2.6, 0.7]], [552006, 13.93, 0.42, [437356, 5.45, 0.7]]] },
-  /** jablko dopadne do proutěného košíku */
-  apple: { hp: 70, boost: 6, fadeIn: 0.003, fadeOut: 0.12, cuts: [[209012, 0.108, 0.3], [209012, 0.108, 0.3, [465451, 5.93, 0.35]], [209012, 0.108, 0.3, [465451, 8.56, 0.35]]] },
+  /** jablko lehce ťukne a proutí košíku zapraská; bez hloubek, ať to nezní jako buben */
+  apple: { hp: 400, lp: 7000, boost: 6, fadeIn: 0.004, fadeOut: 0.15, cuts: [[209012, 0.108, 0.3, [202965, 3.25, 0.9]], [209012, 0.108, 0.3, [202965, 3.5, 0.9]], [209012, 0.108, 0.3, [202965, 5.05, 0.9]]] },
+  /** jahoda měkce dosedne mezi ostatní */
+  berry: { hp: 250, lp: 5000, boost: 4, fadeIn: 0.02, fadeOut: 0.1, cuts: [[151235, 0.13, 0.2], [151229, 0.07, 0.12]] },
   /** hrábě ženou suché listí po trávě */
-  rake: { hp: 400, lp: 8000, fadeIn: 0.15, fadeOut: 0.2, cuts: [[445261, 5.75, 0.6], [445261, 6.4, 0.45], [445261, 7.08, 0.6], [445261, 7.78, 0.55]] },
+  rake: { hp: 300, lp: 7000, boost: 4, fadeIn: 0.12, fadeOut: 0.2, cuts: [[347557, 10.2, 0.55], [347557, 11.2, 0.55], [347557, 7.6, 0.55]] },
   /** pár lístků zašustí */
   leaf: { hp: 400, lp: 9000, boost: 6, fadeIn: 0.03, fadeOut: 0.12, cuts: [[347557, 2.27, 0.26], [347557, 11.45, 0.26], [347557, 4.9, 0.28]] },
   /** listí na větvi nebo na hromádce se zatřese */

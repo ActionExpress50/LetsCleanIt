@@ -226,7 +226,6 @@ export class FlowerButterfly {
     const ids = ['pink', 'yellow', 'purple'];
     const flower = scene.children.getByName(ids[i]) as Phaser.GameObjects.Image | null;
     if (flower) swayFromFoot(scene, flower, 7);
-    playSample('wings', { level: 0.4 });
     const from = this.head(i);
     const land = this.head((i + 1 + Math.floor(Math.random() * 2)) % 3);
     fly.setVisible(true).setPosition(from.x, from.y).setScale(0.3).setAngle(0).setTexture('butterfly');

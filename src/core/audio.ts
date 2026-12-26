@@ -364,6 +364,7 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   watering: throttled(0.18, () => sfx.pour()),
   apple_pick: () => sfx.pick(),
   apple: () => sfx.drop(),
+  berry: () => sfx.pick(),
   rake: () => sfx.sweep(),
   leaf: () => sfx.pick(),
   leaves: () => sfx.sweep(),
