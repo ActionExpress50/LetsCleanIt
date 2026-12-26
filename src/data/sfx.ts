@@ -112,6 +112,17 @@ export const SAMPLES = {
   meow: { variants: 2, gain: 0.24 },
   thunder: { variants: 2, gain: 0.27 },
   dryer_ball: { variants: 3, gain: 0.67 },
+  watering: { variants: 1, gain: 0.73, loop: 0.3 },
+  apple_pick: { variants: 3, gain: 0.34 },
+  apple: { variants: 3, gain: 0.28 },
+  berry: { variants: 2, gain: 0.2 },
+  rake: { variants: 3, gain: 0.52, gap: 0.8, turnGap: 0.45 },
+  leaf: { variants: 3, gain: 0.21, gap: 0.05 },
+  leaves: { variants: 2, gain: 0.23 },
+  crunch: { variants: 3, gain: 0.46 },
+  sniff: { variants: 2, gain: 0.18 },
+  neigh: { variants: 1, gain: 0.15 },
+  hoof: { variants: 4, gain: 0.29 },
 } as const satisfies Record<string, SampleDef>;
 
 export type SampleId = keyof typeof SAMPLES;

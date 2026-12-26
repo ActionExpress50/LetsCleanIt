@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GARDEN, FRONT_GRASS } from '../art/garden';
 import type { DragTask } from '../tasks/DragTask';
-import { sfx } from '../core/audio';
+import { playSample, sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
 
 /**
@@ -77,14 +77,13 @@ export class SunShower {
     this.rained++;
     const { scene, cloud, rain } = this;
     const M = GARDEN_LIFE_MS;
-    sfx.wind();
     // slunce mrkne, mráček přijede zprava a zakryje kus slunce
     this.sun.setTexture('garden_sun_blink');
     scene.time.delayedCall(260, () => this.sun.setTexture('garden_sun'));
     scene.tweens.add({ targets: cloud, x: this.x + 30, y: this.y + 10, duration: M.cloudIn, ease: 'Sine.easeOut' });
     scene.time.delayedCall(M.cloudIn, () => {
       rain.setPosition(cloud.x, cloud.y + 30).start();
-      sfx.rain(M.rain / 1000);
+      playSample('rain', { seconds: M.rain / 1000 });
       scene.tweens.add({ targets: cloud, angle: { from: -2, to: 2 }, duration: 300, yoyo: true, repeat: 2, onComplete: () => cloud.setAngle(0) });
     });
     scene.time.delayedCall(M.cloudIn + M.rain, () => {
@@ -152,13 +151,13 @@ export class LeafHedgehog {
     this.peeked++;
     const { scene, hog } = this;
     const pile = scene.children.getByName('leaf_pile') as Phaser.GameObjects.Image | null;
-    sfx.sweep();
+    playSample('leaves');
     if (pile) scene.tweens.add({ targets: pile, scaleX: 1.06, scaleY: 0.94, duration: 90, yoyo: true, repeat: 2, onComplete: () => pile.setScale(1) });
     hog.setVisible(true).setPosition(this.hidden.x, this.hidden.y).setTexture('hedgehog').setAngle(0);
     // hlavička vykoukne z boku hromádky, čumáček napřed
     scene.tweens.add({ targets: hog, x: this.out.x, duration: 520, delay: 250, ease: 'Sine.easeOut' });
     scene.time.delayedCall(800, () => {
-      sfx.sniff();
+      playSample('sniff');
       scene.tweens.add({ targets: hog, angle: { from: 0, to: -8 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => hog.setAngle(0) });
     });
     scene.time.delayedCall(1350, () => hog.setTexture('hedgehog_blink'));
@@ -227,7 +226,6 @@ export class FlowerButterfly {
     const ids = ['pink', 'yellow', 'purple'];
     const flower = scene.children.getByName(ids[i]) as Phaser.GameObjects.Image | null;
     if (flower) swayFromFoot(scene, flower, 7);
-    sfx.pop();
     const from = this.head(i);
     const land = this.head((i + 1 + Math.floor(Math.random() * 2)) % 3);
     fly.setVisible(true).setPosition(from.x, from.y).setScale(0.3).setAngle(0).setTexture('butterfly');
@@ -317,14 +315,14 @@ export class FencePony {
     const { scene, pony } = this;
     const y = FRONT_GRASS - 4;
     pony.setVisible(true).setPosition(-140, y).setTexture('pony');
-    sfx.neigh();
+    playSample('neigh');
     const gallop = scene.time.addEvent({
       delay: 140,
       loop: true,
       callback: () => {
         pony.setTexture(pony.texture.key === 'pony' ? 'pony_run' : 'pony');
         pony.y = pony.texture.key === 'pony_run' ? y - 8 : y;
-        sfx.hoof();
+        playSample('hoof');
       },
     });
     scene.tweens.add({
@@ -407,10 +405,10 @@ export class CarrotMouse {
     shape.fillStyle(0xffffff).fillRect(c.x - 80, foot - 300, 160, 300);
     c.setMask(shape.createGeometryMask());
     const angle = c.angle;
-    sfx.squeak();
+    playSample('leaf');
     scene.tweens.add({ targets: c, angle: { from: angle - 8, to: angle + 8 }, duration: 75, yoyo: true, repeat: 2, onComplete: () => c.setAngle(angle) });
     scene.time.delayedCall(M.wiggle, () => {
-      sfx.munch();
+      playSample('crunch', { level: 0.5 });
       scene.tweens.add({ targets: c, x: c.x + 2, duration: 50, yoyo: true, repeat: Math.floor(M.sink / 100) });
       scene.tweens.add({
         targets: c,
@@ -432,12 +430,12 @@ export class CarrotMouse {
     const { scene, mouse, hole } = this;
     const H = CarrotMouse.HOLE;
     const up = H.y - 20;
-    sfx.pop();
+    playSample('mouse');
     scene.tweens.add({ targets: hole, alpha: 1, duration: 200 });
     mouse.setVisible(true).setY(H.y + 40).setTexture('g_mouse');
     scene.tweens.add({ targets: mouse, y: up, duration: 320, delay: 150, ease: 'Back.easeOut' });
     scene.time.delayedCall(600, () => {
-      sfx.munch();
+      playSample('crunch', { level: 0.5 });
       scene.tweens.add({ targets: mouse, scaleX: 1.06, scaleY: 0.94, duration: 90, yoyo: true, repeat: 2 });
     });
     scene.time.delayedCall(1050, () => mouse.setTexture('g_mouse_blink'));
@@ -543,7 +541,7 @@ export class TreeBird {
     if (side < 0) this.mask.fillRect(at.x - 200, at.y - 100, 206, 200);
     else this.mask.fillRect(at.x - 6, at.y - 100, 206, 200);
     // chomáček listí se zašustí
-    sfx.sweep();
+    playSample('leaves');
     clump.setVisible(true).setPosition(at.x, at.y).setScale(0.2).setAngle(0);
     scene.tweens.add({ targets: clump, scale: 1, duration: 220, ease: 'Back.easeOut' });
     scene.tweens.add({ targets: clump, scaleX: 1.06, scaleY: 0.94, duration: 90, yoyo: true, repeat: 2, delay: 240 });
@@ -551,10 +549,9 @@ export class TreeBird {
     bird.setVisible(true).setPosition(hidden, y).setFlipX(side > 0).setAngle(0);
     scene.tweens.add({ targets: bird, x: out, duration: 480, delay: 450, ease: 'Sine.easeOut' });
     scene.time.delayedCall(1000, () => {
-      sfx.chirp();
+      playSample('bird');
       scene.tweens.add({ targets: bird, angle: { from: 0, to: side * 10 }, duration: 110, yoyo: true, repeat: 2, onComplete: () => bird.setAngle(0) });
     });
-    scene.time.delayedCall(1550, () => sfx.chirp());
     scene.time.delayedCall(GARDEN_LIFE_MS.treeBird - 450, () => {
       scene.tweens.add({ targets: bird, x: hidden, duration: 380, ease: 'Quad.easeIn', onComplete: () => bird.setVisible(false) });
       scene.tweens.add({

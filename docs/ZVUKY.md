@@ -19,7 +19,7 @@ Když se má předmět zvedat potichu a zaznít až na místě (šaty na ramínk
 Dvířka myčky, skříňka, šuplík a víka košů mají zvuk rovnou v `src/tasks/targets.ts`.
 
 Úkol bez `sound` zní jako dřív (krátké tóny ze `src/core/audio.ts`). Stejný tón zahraje i tehdy, když
-soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž, kuchyň, obývák, koupelna, dětský pokoj a prádelna (issue #47).
+soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž, kuchyň, obývák, koupelna, dětský pokoj, prádelna a zahrada (issue #47).
 
 ## Jak přidat nebo vyměnit zvuk
 
@@ -124,3 +124,14 @@ stáhnout bez účtu.
 | `meow` | kočička v košíku (ťuknutí) | [Cat Meow](https://freesound.org/people/Mafon2/sounds/436541/), Mafon2, [Cat Meow1.wav](https://freesound.org/people/steffcaffrey/sounds/262312/), steffcaffrey |
 | `thunder` | tlumený hrom za oknem (ťuknutí) | [Distant Thunder.wav](https://freesound.org/people/sarson/sounds/195522/), sarson |
 | `dryer_ball` | sušicí kuličky (ťuknutí) | [bola de tenis caindo.wav](https://freesound.org/people/Negraovictor/sounds/394355/), Negraovictor |
+| `watering` | zalévání kytek konví | [Watering with a Watering Can.mp3](https://freesound.org/people/Bricklover/sounds/532890/), Bricklover |
+| `apple_pick` | jablko se utrhne | [Twig Snap 02.wav](https://freesound.org/people/Glitchedtones/sounds/322413/), Glitchedtones, [Twig being snapped (multiple takes)](https://freesound.org/people/ZoshP/sounds/552006/), ZoshP, a listí z `leaves` |
+| `apple` | jablko do košíku | [Fruit Impact 1](https://freesound.org/people/OwlStorm/sounds/209012/), OwlStorm, [Basket Creak](https://freesound.org/people/sheepfilms/sounds/202965/), sheepfilms |
+| `berry` | jahoda do misky | [Grassy Footstep 4](https://freesound.org/people/OwlStorm/sounds/151235/), [Grassy Footstep 2](https://freesound.org/people/OwlStorm/sounds/151229/), OwlStorm |
+| `rake` | hrabání listí | [Rustling leaves](https://freesound.org/people/Kinoton/sounds/347557/), Kinoton |
+| `leaf` | lístek na hromádku, mrkvička se zvedne | [Rustling leaves](https://freesound.org/people/Kinoton/sounds/347557/), Kinoton |
+| `leaves` | ptáček v jabloni a ježek v listí (ťuknutí) | [Rustling leaves](https://freesound.org/people/giddster/sounds/437356/), giddster |
+| `crunch` | králíček a myška chroupou mrkvičku | [carrotnom.wav](https://freesound.org/people/j1987/sounds/106392/), j1987, [Apple crunch.wav](https://freesound.org/people/pallen33/sounds/405629/), pallen33 |
+| `sniff` | ježek čenichá (ťuknutí) | [Sniffing.mp3](https://freesound.org/people/SnowFightStudios/sounds/643733/), SnowFightStudios |
+| `neigh` | koník za plotem (ťuknutí) | [horse's whinny](https://freesound.org/people/Kubuzz/sounds/347036/), Kubuzz |
+| `hoof` | koník za plotem (ťuknutí) | [R26-18-Foley Horse Hooves Walking.wav](https://freesound.org/people/craigsmith/sounds/481917/), craigsmith |
