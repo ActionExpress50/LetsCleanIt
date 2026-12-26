@@ -191,6 +191,8 @@ export const sfx = {
   tune: (notes: number[], step = 0.16) => {
     notes.forEach((f, i) => f > 0 && tone(f, i * step, step * 1.6, 'triangle', 0.13));
   },
+  /** hrací skříňka: vlastní ukolébavka (Hz; 0 = pauza) */
+  lullaby: () => sfx.tune([784, 659, 784, 659, 698, 587, 523, 0, 587, 659, 698, 784, 880, 784, 659], 0.5),
   /** ohňostroj: raketka vyletí ("fíí") */
   rocket: () => {
     sweep(320, 1400, 0, 0.45, 'triangle', 0.05);
@@ -372,6 +374,16 @@ const synth: Record<SampleId, (seconds: number) => void> = {
   sniff: () => sfx.sniff(),
   neigh: () => sfx.neigh(),
   hoof: () => sfx.hoof(),
+  duster: () => sfx.sweep(),
+  brush: () => sfx.scrub(),
+  carpet: () => sfx.sweep(),
+  chest_creak: () => sfx.creak(),
+  chest_close: () => sfx.lidClose(),
+  bed: () => sfx.boing(),
+  rocking: () => sfx.creak(),
+  music_open: () => sfx.tap(),
+  music_close: () => sfx.lidClose(),
+  music_box: throttled(8, () => sfx.lullaby()),
 };
 
 function throttled(gap: number, play: () => void): () => void {

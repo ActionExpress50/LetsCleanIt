@@ -254,8 +254,9 @@ export class CoverTask extends Task<CoverTaskDef> {
     for (const c of [...this.crumbs]) {
       if (Math.abs(c.x - x) > reach || Math.abs(c.y - y) > reach * 0.75) continue;
       this.crumbs.splice(this.crumbs.indexOf(c), 1);
-      if (this.def.sound?.crumb) playSample(this.def.sound.crumb);
-      else sfx.pick();
+      const crumb = this.def.sound?.crumb;
+      if (crumb) playSample(crumb);
+      else if (crumb !== false) sfx.pick();
       if (this.pile) {
         this.toPile(c);
         continue;

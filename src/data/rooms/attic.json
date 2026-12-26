@@ -16,6 +16,7 @@
       "id": "spiders",
       "type": "drag",
       "icon": "spider_icon",
+      "sound": { "pick": false },
       "voice": { "text": "V pavučinách bydlí pavoučci. Než pavučiny ometeme, odnes každého pavoučka k okýnku, ať si venku najdou nový domeček!" },
       "targets": [
         {
@@ -39,6 +40,7 @@
       "icon": "web_icon",
       "after": ["spiders"],
       "voice": { "text": "Pavoučci jsou venku. Teď vezmi prachovku na tyči a ometej všechny pavučiny, i tu pod stolem!" },
+      "sound": { "work": "duster" },
       "ms": 1400,
       "rub": true,
       "spots": [
@@ -53,23 +55,25 @@
       "id": "stuff",
       "type": "sort",
       "icon": "chest_icon",
+      "sound": { "pick": false },
       "voice": { "text": "Všude se válí staré věci. Hračky a klobouk ulož do truhly. Zaprášené prostěradlo z křesla a šálu dej do koše na prádlo, ať se vyperou!" },
       "targets": [
         { "id": "chest",  "sprite": "a_chest",  "x": 460, "y": 560, "w": 220, "h": 150, "behavior": "box" },
         { "id": "basket", "sprite": "a_basket", "x": 140, "y": 728, "w": 140, "h": 130, "behavior": "box" }
       ],
       "items": [
-        { "id": "sheet", "sprite": "a_sheet", "x": 1160, "y": 584, "target": "basket", "placedSprite": "a_sheet_bundle", "carrySprite": "a_sheet_bundle" },
-        { "id": "scarf", "sprite": "a_scarf", "x": 232,  "y": 614, "target": "basket", "angle": -3 },
-        { "id": "teddy", "sprite": "a_teddy", "x": 540,  "y": 690, "target": "chest", "scale": 0.9 },
-        { "id": "horse", "sprite": "a_horse", "x": 770,  "y": 704, "target": "chest", "scale": 0.9 },
-        { "id": "hat",   "sprite": "a_hat",   "x": 878,  "y": 428, "target": "chest", "scale": 0.85 }
+        { "id": "sheet", "sprite": "a_sheet", "x": 1160, "y": 584, "target": "basket", "sound": "sheet", "placedSprite": "a_sheet_bundle", "carrySprite": "a_sheet_bundle" },
+        { "id": "scarf", "sprite": "a_scarf", "x": 232,  "y": 614, "target": "basket", "sound": "fabric", "angle": -3 },
+        { "id": "teddy", "sprite": "a_teddy", "x": 540,  "y": 690, "target": "chest", "sound": "plush", "scale": 0.9 },
+        { "id": "horse", "sprite": "a_horse", "x": 770,  "y": 704, "target": "chest", "sound": "block", "scale": 0.9 },
+        { "id": "hat",   "sprite": "a_hat",   "x": 878,  "y": 428, "target": "chest", "sound": "fabric", "scale": 0.85 }
       ]
     },
     {
       "id": "table",
       "type": "scrub",
       "icon": "table_icon",
+      "sound": { "work": "scrub" },
       "after": ["stuff"],
       "voice": { "text": "Na starém stole je spousta prachu. Vezmi hadřík a utři ho do čista!" },
       "object": {
@@ -88,6 +92,7 @@
       "id": "chest",
       "type": "scrub",
       "icon": "brush_icon",
+      "sound": { "work": "brush" },
       "after": ["stuff"],
       "appearAfter": "stuff",
       "voice": { "text": "Na víku truhly je prach. Vezmi smetáček a smeť ho!" },
@@ -107,6 +112,7 @@
       "id": "rug",
       "type": "cover",
       "icon": "smetak_icon",
+      "sound": { "work": "carpet", "crumb": false },
       "after": ["webs", "stuff"],
       "voice": { "text": "Z pavučin napadal prach na koberec. Vezmi smeták a pořádně ho zameť!" },
       "object": { "sprite": "a_rug", "x": 640, "y": 700, "w": 540, "h": 130 },

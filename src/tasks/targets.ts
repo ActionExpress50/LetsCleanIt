@@ -755,7 +755,7 @@ export class BoxTarget extends TargetView {
         delay: T.sink,
         duration: T.tilt,
         ease: 'Sine.easeIn',
-        onStart: () => sfx.creak(),
+        onStart: () => playSample('chest_creak'),
         onUpdate: () => {
           // vnitřní strana víka se odklání: zkracuje se k pantu a tmavne
           lidOpen.setScale(1, 1 - shade.t);
@@ -777,7 +777,7 @@ export class BoxTarget extends TargetView {
             },
             onComplete: () => {
               lid.clearTint();
-              sfx.lidClose();
+              playSample('chest_close');
               // bouchnutí: truhla se přikrčí, víko jednou maličko odskočí a dosedne
               scene.tweens.chain({
                 targets: lid,

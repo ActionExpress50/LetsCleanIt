@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activeScenes, collectErrors, drag, roomInfo, scrubWith, tap, toPage } from './helpers';
+import { activeScenes, collectErrors, drag, roomInfo, samplesPlayed, scrubWith, tap, toPage } from './helpers';
 
 // ?mute = bez zvuku, ?seed = vždy stejné rozmístění nepořádku
 const ATTIC = '/?mute&seed=1&room=attic';
@@ -173,7 +173,7 @@ test('podkroví žije: ptáček na okénku, postel péruje, hrací skříňka hr
   await expect.poll(async () => (await live(page, 'musicbox', 'plays'))).toBe(1);
   // všechno se samo vrátí, ať jde pustit znovu
   await expect
-    .poll(async () => [(await live(page, 'atticWindow', 'busy')), (await live(page, 'bed', 'busy')), (await live(page, 'musicbox', 'busy'))], { timeout: 8000 })
+    .poll(async () => [(await live(page, 'atticWindow', 'busy')), (await live(page, 'bed', 'busy')), (await live(page, 'musicbox', 'busy'))], { timeout: 12_000 })
     .toEqual([false, false, false]);
   expect(errors).toEqual([]);
 });
@@ -203,5 +203,46 @@ test('po zahradě se odemkne podkroví a po něm přijde velká oslava', async (
   await expect
     .poll(() => page.evaluate(() => (window.__pomocnicek!.game.scene.getScene('Map') as any).finales))
     .toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('podkroví zní ze zvukových souborů: ometání, věci do truhly, smetáček, smeták a věci na ťuknutí', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?seed=1'); // bez ?mute
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  await tap(page, { x: 640, y: 540 }); // ▶ odemkne zvuk
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'attic' }));
+  await expect.poll(() => activeScenes(page)).toEqual(['Room']);
+  await page.waitForTimeout(1500); // soubory se dekódují
+  const count = async (id: string) => (await samplesPlayed(page))[id] ?? 0;
+
+  await tap(page, { x: 650, y: 370 }); // ptáček na okénku
+  await tap(page, { x: 120, y: 640 }); // postel
+  await tap(page, { x: 975, y: 420 }); // hrací skříňka
+  expect(await samplesPlayed(page)).toMatchObject({ bed: 1, music_open: 1 });
+  await expect.poll(() => count('bird'), { timeout: 5000 }).toBe(1);
+  // melodie hraje vcelku, dokud se nezavře víčko
+  await expect.poll(() => count('music_close'), { timeout: 12_000 }).toBe(1);
+  expect(await count('music_box')).toBe(1);
+
+  await carrySpiders(page);
+  await sweepWebs(page);
+  await expect.poll(async () => (await roomInfo(page)).tasks.webs.done).toBe(true);
+  await tidyStuff(page);
+  await expect.poll(() => count('chest_close'), { timeout: 5000 }).toBe(1);
+  // věci se zvedají potichu a zazní, až dopadnou
+  expect(await samplesPlayed(page)).toMatchObject({ sheet: 1, fabric: 2, plush: 1, block: 1, chest_creak: 1 });
+  await tap(page, { x: 1160, y: 590 }); // houpací křeslo
+  await expect.poll(() => count('rocking'), { timeout: 5000 }).toBeGreaterThan(3);
+
+  await expect.poll(async () => (await roomInfo(page)).tasks.chest.hidden).toBe(false);
+  const { chest, table, rug } = (await roomInfo(page)).tasks;
+  await scrubWith(page, chest.tool, { x: chest.x, y: chest.y - chest.h * 0.05 }, chest.w * 0.8, chest.h * 0.3, 10);
+  await scrubWith(page, table.tool, { x: table.x - table.w * 0.12, y: table.y - table.h * 0.23 }, table.w * 0.6, table.h * 0.24, 10);
+  await scrubWith(page, rug.tool, { x: rug.x, y: rug.y }, rug.w * 0.9, rug.h * 0.8, 20);
+  for (const id of ['duster', 'brush', 'scrub', 'carpet']) expect(await count(id), id).toBeGreaterThan(0);
+  expect(await count('grit')).toBe(0);
+  expect(await page.evaluate(() => window.__pomocnicek!.sampleStats.synth)).toBe(0);
   expect(errors).toEqual([]);
 });

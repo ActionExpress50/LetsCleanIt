@@ -141,8 +141,8 @@ export interface TaskSound {
   pick?: SampleId | false;
   /** předmět dopadne na své místo (kov cinkne, narovnaný koberec plácne o zem); `hold`: šuplík zajede (`close`) */
   place?: SampleId;
-  /** nástroj sebere drobek */
-  crumb?: SampleId;
+  /** nástroj sebere drobek; `false` = potichu (prach) */
+  crumb?: SampleId | false;
   /** špína se objeví (`appearAfter`: voda steče na zem) */
   appear?: SampleId;
   /** nasadí se hadička (`hoseSwitch`) */
