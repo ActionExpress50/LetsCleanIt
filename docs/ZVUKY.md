@@ -19,7 +19,7 @@ Když se má předmět zvedat potichu a zaznít až na místě (šaty na ramínk
 Dvířka myčky, skříňka, šuplík a víka košů mají zvuk rovnou v `src/tasks/targets.ts`.
 
 Úkol bez `sound` zní jako dřív (krátké tóny ze `src/core/audio.ts`). Stejný tón zahraje i tehdy, když
-soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zatím má zvuky garáž, kuchyň, obývák, koupelna, dětský pokoj, prádelna a zahrada (issue #47).
+soubor chybí nebo se ještě nenačetl, takže hra kvůli zvuku nikdy nespadne. Zvuky mají všechny místnosti (issue #47).
 
 ## Jak přidat nebo vyměnit zvuk
 
@@ -38,7 +38,7 @@ obratu, `gap` pauza při dlouhém tahu jedním směrem.
 
 Všechno jsou nahrávky z Freesoundu pod licencí
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (autora není nutné uvádět, ale víme, komu
-poděkovat). Licence ověřené na stránkách zvuků 23. až 25. 12. 2026. Stříhalo se z náhledových MP3, které jdou
+poděkovat). Licence ověřené na stránkách zvuků 23. až 26. 12. 2026. Stříhalo se z náhledových MP3, které jdou
 stáhnout bez účtu.
 
 | Zvuk | Kde zní | Nahrávka |
@@ -57,7 +57,7 @@ stáhnout bez účtu.
 | `garage_door` | vrata (ťuknutí) | [Garage Door Opening Manually.](https://freesound.org/people/Tom_Kaszuba/sounds/658071/), Tom_Kaszuba |
 | `garage_slam` | vrata dopadnou | [J4_Garage_Door.mp3](https://freesound.org/people/Iamgiorgio/sounds/371852/), Iamgiorgio |
 | `garage_bounce` | vrata při dovření poskočí | [Transport truck roll up door open - close edited.wav](https://freesound.org/s/403715/), douglasbruce |
-| `bird` | ptáček za vraty a v koupelně | [Birds Chirping 02](https://freesound.org/people/swiftoid/sounds/182502/), swiftoid |
+| `bird` | ptáček za vraty, v koupelně, na zahradě a na okénku v podkroví | [Birds Chirping 02](https://freesound.org/people/swiftoid/sounds/182502/), swiftoid |
 | `mouse` | myška v krabici (ťuknutí) | [Mouse Squeaks.wav](https://freesound.org/people/shyguy014/sounds/463789/), shyguy014 |
 | `horn` | klakson (ťuknutí na auto) | [Car Horn Honk.wav](https://freesound.org/people/DeVern/sounds/349922/), DeVern |
 | `bell` | zvonek na kole (ťuknutí) | [Traditional Bicycle Bell.wav](https://freesound.org/people/trpete/sounds/688055/), trpete |
@@ -77,7 +77,7 @@ stáhnout bez účtu.
 | `lid_close` | víko koše klapne | [Trash Can Slams Denoised 02](https://freesound.org/people/loganzsound/sounds/873435/), loganzsound |
 | `pan_pick` | zvednutí pánve | [Pots and Pans Clatter 1](https://freesound.org/people/OwlStorm/sounds/209002/), OwlStorm |
 | `pan` | pánev na háčku a v dřezu | [metal banging- high pitch](https://freesound.org/people/morganveilleux/sounds/390000/), morganveilleux |
-| `scrub` | drhnutí pánve, umyvadla a zdi houbičkou | [Sanding_a_Piece_Of_Wood.wav](https://freesound.org/people/CapsLok/sounds/204948/), CapsLok<br>[fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
+| `scrub` | drhnutí pánve, umyvadla a zdi houbičkou, utírání starého stolu v podkroví | [Sanding_a_Piece_Of_Wood.wav](https://freesound.org/people/CapsLok/sounds/204948/), CapsLok<br>[fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
 | `tap` | voda z kohoutku (dřez i umyvadlo) | [Water_Sink.wav](https://freesound.org/people/tec_studio/sounds/107116/), tec_studio |
 | `cloth` | utírání pánve utěrkou, prach na televizi | [fabric rubbing / pulling](https://freesound.org/people/dynamique/sounds/554561/), dynamique |
 | `tick` | hodiny na zdi (ťuknutí) | [Clock tick 1.mp3](https://freesound.org/people/TheHiraHira/sounds/442647/), TheHiraHira |
@@ -135,3 +135,12 @@ stáhnout bez účtu.
 | `sniff` | ježek čenichá (ťuknutí) | [Sniffing.mp3](https://freesound.org/people/SnowFightStudios/sounds/643733/), SnowFightStudios |
 | `neigh` | koník za plotem (ťuknutí) | [horse's whinny](https://freesound.org/people/Kubuzz/sounds/347036/), Kubuzz |
 | `hoof` | koník za plotem (ťuknutí) | [R26-18-Foley Horse Hooves Walking.wav](https://freesound.org/people/craigsmith/sounds/481917/), craigsmith |
+| `duster` | ometání pavučin prachovkou | [Broom 02.wav](https://freesound.org/people/lyndseymel/sounds/241350/), lyndseymel |
+| `brush` | smetáček na víku truhly | [normal paint strokes_1-2.aif](https://freesound.org/people/acrober/sounds/86113/), acrober |
+| `carpet` | smeták na koberci v podkroví | [Broom 1.mp3](https://freesound.org/people/Hope-Sounds/sounds/500023/), Hope-Sounds |
+| `chest_creak` | víko truhly zavrže | [Creaking Wood 12.wav](https://freesound.org/people/Greg_Surr/sounds/590147/), Greg_Surr |
+| `chest_close` | víko truhly dopadne | [Opening Antique Trunk - Latches and Opening.wav](https://freesound.org/people/OverlookHotelRecords/sounds/271378/), OverlookHotelRecords, [Wooden Chest Lid latches Close_01.wav](https://freesound.org/people/The_Frisbee_of_Peace/sounds/573650/), The_Frisbee_of_Peace |
+| `bed` | stará postel zapéruje (ťuknutí) | [bed creaking.WAV](https://freesound.org/people/krb21/sounds/118605/), krb21 |
+| `rocking` | houpací křeslo (ťuknutí) | [antique-rocking-chair.aif](https://freesound.org/people/alienistcog/sounds/124972/), alienistcog |
+| `music_open`, `music_close` | víčko hrací skříňky (ťuknutí) | [Wooden jewellery box](https://freesound.org/people/randbsoundbites/sounds/795444/), randbsoundbites |
+| `music_box` | hrací skříňka hraje Brahmsovu ukolébavku | [Music Box.wav](https://freesound.org/people/Rickbrewin/sounds/158206/), Rickbrewin |

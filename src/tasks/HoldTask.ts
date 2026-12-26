@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { HoldSpot, HoldTaskDef } from '../data/types';
 import { playSample, sfx } from '../core/audio';
+import { HandStrokes } from '../core/handStrokes';
 import { MIN_TOUCH } from '../core/validate';
 import { Task, type Hint } from './Task';
 import { ToolView } from './tool';
@@ -68,6 +69,7 @@ export class HoldTask extends Task<HoldTaskDef> {
   private needle: Phaser.GameObjects.Image | null = null;
   /** ometání (`rub`): kdy se nástroj naposledy pohnul */
   private lastRub = -Infinity;
+  private readonly hand = new HandStrokes();
   /** kdy naposledy zaznělo „ještě ne“ (úkol čeká na jiný) */
   private lastRefuse = -Infinity;
 
@@ -504,10 +506,12 @@ export class HoldTask extends Task<HoldTaskDef> {
     this.render(s);
     this.events.onActivity();
     const now = this.scene.time.now;
+    const work = this.def.sound?.work;
+    // ometání zní s každým tahem ruky, ostatní (voda, pumpička) podle hodin
+    if (work && this.def.rub) playSample(work, { turn: this.hand.move(fx, fy, now) });
     if (now - this.lastFx > FX_EVERY) {
       this.lastFx = now;
-      const work = this.def.sound?.work;
-      if (work) playSample(work);
+      if (work && !this.def.rub) playSample(work);
       if (this.def.control?.anim === 'pump') {
         if (!work) sfx.pump();
       } else if (this.def.rub) {

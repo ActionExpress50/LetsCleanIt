@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ATTIC } from '../art/attic';
 import { OUTDOOR_TREE } from '../art/backdrops';
-import { sfx } from '../core/audio';
+import { playSample } from '../core/audio';
 import { dustPuff, sparkleBurst } from './effects';
 
 /**
@@ -15,13 +15,10 @@ import { dustPuff, sparkleBurst } from './effects';
  */
 
 /** Jak dlouho efekty trvají (ms). */
-export const ATTIC_LIFE_MS = { bird: 3800, rock: 2800, bounce: 650, music: 3600, spiders: 2200 } as const;
+export const ATTIC_LIFE_MS = { bird: 3800, rock: 2800, bounce: 650, music: 7700, spiders: 2200 } as const;
 
 /** Kam se pavoučci venku usadí (do pavučinky v levém horním rohu okénka), vůči středu okénka. */
 const SPIDER_HOME: readonly [number, number][] = [[-30, -34], [-14, -44], [-20, -22]];
-
-/** Melodie hrací skříňky (vlastní ukolébavka, Hz; 0 = pauza). */
-const LULLABY = [784, 659, 784, 659, 698, 587, 523, 0, 587, 659, 698, 784, 880, 784, 659];
 
 /** Kulaté okénko: venku obloha a koruna stromu, přes ně rám s otevřeným křídlem. */
 export class AtticWindow {
@@ -106,10 +103,10 @@ export class AtticWindow {
           onComplete: () => {
             flap.paused = true;
             b.setTexture('a_bird_sit').setScale(0.5);
-            sfx.chirp();
+            playSample('bird', { level: 0.7 }); // je venku, tak tišeji
           },
         },
-        { y: seat.y - 10, duration: 160, yoyo: true, repeat: 2, ease: 'Sine.easeOut', delay: 500, onStart: () => sfx.chirp() },
+        { y: seat.y - 10, duration: 160, yoyo: true, repeat: 2, ease: 'Sine.easeOut', delay: 500 },
         {
           x: x - r - 50,
           y: y - 50,
@@ -202,7 +199,7 @@ export class AtticBed {
     this.busy = true;
     this.bounces++;
     const { scene, img } = this;
-    sfx.boing();
+    playSample('bed');
     dustPuff(scene, img.x + 20, img.y - 110, 3, 60);
     // co leží na posteli (šála), nadskočí s ní
     const { w, h } = ATTIC.bed;
@@ -267,7 +264,7 @@ export class Rocker {
         const k = Math.sin(t * Math.PI * 6) * (1 - t);
         img.setScale(1 + 0.025 * k, 1 - 0.06 * Math.abs(k));
         const side = Math.sign(Math.cos(t * Math.PI * 6));
-        if (side !== lastSide && t < 0.8) sfx.creak();
+        if (side !== lastSide && t < 0.8) playSample('rocking', { level: 1 - 0.6 * t });
         lastSide = side;
       },
       onComplete: () => {
@@ -306,14 +303,20 @@ export class MusicBox {
     this.busy = true;
     this.plays++;
     const { scene, lid, dancer, d } = this;
-    sfx.tap();
+    playSample('music_open');
     scene.tweens.add({ targets: lid, angle: -105, duration: 260, ease: 'Back.easeOut' });
     scene.tweens.add({ targets: dancer, scaleY: 1, duration: 300, delay: 120, ease: 'Back.easeOut' });
-    sfx.tune(LULLABY, 0.2);
+    // melodie se prodlužuje po kouscích: když dítě odejde z místnosti, hned ztichne
+    const melody = scene.time.addEvent({
+      delay: 150,
+      startAt: 0,
+      loop: true,
+      callback: () => playSample('music_box'),
+    });
     const spin = scene.tweens.add({ targets: dancer, scaleX: -1, duration: 260, yoyo: true, repeat: -1, delay: 420, ease: 'Sine.easeInOut' });
     const notes = scene.time.addEvent({
       delay: 500,
-      repeat: 5,
+      repeat: 13,
       callback: () => {
         const n = scene.add.image(d.x + (Math.random() - 0.5) * 30, d.y - 60, 'music_note').setScale(0.45).setDepth(17);
         scene.tweens.add({
@@ -330,6 +333,7 @@ export class MusicBox {
     scene.time.delayedCall(ATTIC_LIFE_MS.music, () => {
       spin.stop();
       notes.remove();
+      melody.remove();
       dancer.setScale(1, 1);
       scene.tweens.add({ targets: dancer, scaleY: 0, duration: 200, ease: 'Sine.easeIn' });
       scene.tweens.add({
@@ -339,7 +343,7 @@ export class MusicBox {
         duration: 300,
         ease: 'Bounce.easeOut',
         onComplete: () => {
-          sfx.lidClose();
+          playSample('music_close');
           this.busy = false;
         },
       });

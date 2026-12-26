@@ -226,6 +226,25 @@ const SOUNDS = {
   neigh: { hp: 200, lp: 7000, boost: 2, fadeIn: 0.05, fadeOut: 0.5, cuts: [[347036, 1.35, 2.3]] },
   /** kopyto dopadne do trávy; bez výšek je to jen měkké ťuknutí */
   hoof: { hp: 100, lp: 1800, boost: 6, fadeIn: 0.003, fadeOut: 0.06, cuts: [[481917, 117.515, 0.13], [481917, 118.04, 0.14], [481917, 118.425, 0.14], [481917, 118.865, 0.14]] },
+  /** prachovka na tyči ometá pavučinu: měkký smeták bez výšek, jen vánek */
+  duster: { hp: 300, lp: 4500, boost: 4, fadeIn: 0.1, fadeOut: 0.16, cuts: [[241350, 4.12, 0.36], [241350, 5.02, 0.4], [241350, 6.87, 0.36], [241350, 8.62, 0.38]] },
+  /** smetáček přejede víko truhly, krátce tam a zpátky */
+  brush: { hp: 500, lp: 8000, boost: 2, fadeIn: 0.05, fadeOut: 0.08, cuts: [[86113, 0.07, 0.3], [86113, 0.25, 0.28], [86113, 0.42, 0.26], [86113, 0.72, 0.25]] },
+  /** smeták na koberci: tahy koštětem bez výšek, vlákna je ztlumí */
+  carpet: { hp: 150, lp: 2800, boost: 4, fadeIn: 0.05, fadeOut: 0.14, cuts: [[500023, 0.28, 0.42], [500023, 1.27, 0.45], [500023, 2.26, 0.42], [500023, 3.17, 0.42]] },
+  /** víko truhly zavrže v pantech */
+  chest_creak: { hp: 250, lp: 6000, boost: 2, fadeIn: 0.06, fadeOut: 0.12, cuts: [[590147, 0.32, 0.5]] },
+  /** víko truhly dopadne a petlice cvakne */
+  chest_close: { hp: 90, lp: 8000, boost: 6, fadeIn: 0.003, fadeOut: 0.15, cuts: [[271378, 4.66, 0.35, [573650, 1.87, 0.4]]] },
+  /** pružiny staré postele */
+  bed: { hp: 150, lp: 7000, boost: 6, fadeIn: 0.02, fadeOut: 0.12, cuts: [[118605, 11.95, 0.5], [118605, 13.99, 0.66]] },
+  /** houpací křeslo zavrže, jedno zhoupnutí */
+  rocking: { hp: 200, lp: 7000, boost: 6, fadeIn: 0.03, fadeOut: 0.12, cuts: [[124972, 1.18, 0.4], [124972, 2.72, 0.46], [124972, 4.05, 0.42], [124972, 7.55, 0.46]] },
+  /** víčko hrací skříňky */
+  music_open: { hp: 150, lp: 9000, boost: 4, fadeIn: 0.004, fadeOut: 0.08, cuts: [[795444, 1.255, 0.2]] },
+  music_close: { hp: 150, lp: 9000, boost: 4, fadeIn: 0.004, fadeOut: 0.06, cuts: [[795444, 2.775, 0.15]] },
+  /** hrací skříňka hraje začátek Brahmsovy ukolébavky (celou první větu) */
+  music_box: { loop: 0.05, hp: 350, lp: 12000, boost: 3, cuts: [[158206, 16.9, 8.2]] },
 };
 
 /** Vystřižený a ořezaný kus nahrávky, mono. Filtr se rozběhne už před střihem, ať na začátku nelupne. */

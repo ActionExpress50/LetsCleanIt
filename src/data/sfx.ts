@@ -123,6 +123,16 @@ export const SAMPLES = {
   sniff: { variants: 2, gain: 0.18 },
   neigh: { variants: 1, gain: 0.15 },
   hoof: { variants: 4, gain: 0.29 },
+  duster: { variants: 4, gain: 0.27, gap: 0.7, turnGap: 0.35 },
+  brush: { variants: 4, gain: 0.25, gap: 0.5, turnGap: 0.3 },
+  carpet: { variants: 4, gain: 0.2, gap: 0.75, turnGap: 0.42 },
+  chest_creak: { variants: 1, gain: 0.22 },
+  chest_close: { variants: 1, gain: 0.95 },
+  bed: { variants: 2, gain: 0.63 },
+  rocking: { variants: 4, gain: 0.25 },
+  music_open: { variants: 1, gain: 0.63 },
+  music_close: { variants: 1, gain: 0.5 },
+  music_box: { variants: 1, gain: 0.17, loop: 0.3 },
 } as const satisfies Record<string, SampleDef>;
 
 export type SampleId = keyof typeof SAMPLES;
