@@ -10,6 +10,7 @@ import { mountDebugPanel } from './core/debugPanel';
 import { state } from './core/state';
 import { sampleStats, voiceLog, voiceStats } from './core/audio';
 import { setupBackButton } from './core/backButton';
+import { keepFitted } from './core/fitScreen';
 
 const RENDERERS = { canvas: Phaser.CANVAS, webgl: Phaser.WEBGL, auto: Phaser.AUTO } as const;
 
@@ -28,6 +29,9 @@ const game = new Phaser.Game({
   render: { antialias: true },
   scene: [BootScene, TitleScene, MapScene, RoomScene],
 });
+
+// Otočení tabletu a změna velikosti okna: hra se vždy vejde celá (viz core/fitScreen.ts).
+keepFitted(game, document.getElementById('game')!);
 
 if (config.debug) mountDebugPanel(game);
 

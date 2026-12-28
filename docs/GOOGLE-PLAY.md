@@ -196,8 +196,13 @@ keyPassword=…
 
 - **Offline a bez oprávnění:** v `AndroidManifest.xml` není ani `INTERNET`. Hra se načítá z balíčku.
 - **Bez service workeru:** build `--mode android` vypne PWA (v aplikaci by jen překážel).
-- **Na celou obrazovku, naležato:** systémové lišty se schovají (tahem od okraje se na chvíli ukážou),
-  orientace je jen na šířku.
+- **Na celou obrazovku:** systémové lišty se schovají (tahem od okraje se na chvíli ukážou) a hra se vyhne
+  výřezu pro kameru (`env(safe-area-inset-*)` v `index.html`).
+- **Otáčení:** na telefonu se hraje jen naležato. Na tabletu a rozloženém skládacím telefonu (kratší strana
+  od 600 dp) se hra otáčí a mění velikost volně, vždy se vejde celá (`MainActivity`, `src/core/fitScreen.ts`).
+  Android 16+ tam zámek orientace stejně ignoruje a Google Play ho nedoporučuje.
+- **Bez `EdgeToEdge.enable()`:** knihovna uvnitř volá zastaralé `setStatusBarColor()` a spol., na které
+  Google Play upozorňuje. Zobrazení bez okrajů zapíná od Androidu 15 systém sám.
 - **Zpět:** na úvodu a na mapě domu hru zavře (postup zůstane uložený), při oslavě zavře oslavu.
   V místnosti nedělá nic, protože ho dítě snadno spustí tahem od okraje při přetahování věcí.
 - **Postup** se ukládá do úložiště aplikace (localStorage), odinstalováním se smaže.
