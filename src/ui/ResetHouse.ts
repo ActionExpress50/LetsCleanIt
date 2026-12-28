@@ -117,7 +117,7 @@ export class ResetHouse {
         ...this.stickers,
         text(PANEL.x, 372, 'Celý dům bude zase neuklizený.\nVšechny známky a samolepky zmizí.', 30),
         keep,
-        text(KEEP.x, KEEP.y, 'Nechat, jak to je', 42, '#ffffff').setStroke('#3f7d33', 8),
+        text(KEEP.x, KEEP.y, 'Neuklízet', 46, '#ffffff').setStroke('#3f7d33', 8),
         keepArea,
         this.ring,
         hold,
