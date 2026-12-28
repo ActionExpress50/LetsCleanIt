@@ -9,6 +9,9 @@ describe('tlačítko Zpět na Androidu', () => {
   it('při oslavě zavře jen oslavu', () => {
     expect(backAction(['Map'], true)).toBe('closeFinale');
   });
+  it('s otevřeným resetem na úvodu zavře jen okénko', () => {
+    expect(backAction(['Title'], false, true)).toBe('closeReset');
+  });
   it('v místnosti nic neudělá (dítě ho spustí omylem při přetahování)', () => {
     expect(backAction(['Room'], false)).toBe('ignore');
   });

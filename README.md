@@ -70,7 +70,7 @@ npm run test:e2e
 
 E2E testy (Playwright) proti produkčnímu buildu (build udělají samy). Projdou celou kuchyň, obývák, koupelnu, dětský pokoj, prádelnu, garáž, zahradu i podkroví jen „prstem“
 (tažení, drhnutí, vysávání), ověří vrácení špatně položeného předmětu, nápovědu po nečinnosti,
-uložení postupu po znovuotevření, offline režim a manifest.
+uložení postupu po znovuotevření, reset celého domu, offline režim a manifest.
 
 ```bash
 npm run check
