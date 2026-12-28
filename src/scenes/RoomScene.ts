@@ -56,6 +56,8 @@ export class RoomScene extends Phaser.Scene {
   /** Místnost už je hotová (má samolepku): ukáže se uklizená, bez úvodu a nápověd. */
   tidy = false;
   private tidyEnded = false;
+  /** Čeká (každý snímek), až ve skrytu douklizené místnosti doběhnou poslední tweeny. */
+  private settlePoll: (() => void) | null = null;
 
   constructor() {
     super('Room');
@@ -129,7 +131,10 @@ export class RoomScene extends Phaser.Scene {
       if (!over.includes(this.homeBtn)) this.tapCelebration(p.worldX, p.worldY);
     });
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => stopVoice());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      stopVoice();
+      this.cancelTidy();
+    });
     if (this.tidy) {
       this.hintBtn.setVisible(false).disableInteractive();
       this.restoreTidy();
@@ -192,11 +197,32 @@ export class RoomScene extends Phaser.Scene {
       const poll = () => {
         const busy = this.tweens.getTweens().some((t) => !(t as Phaser.Tweens.Tween).isInfinite);
         if (busy && ++frames < 120) return;
-        this.events.off(Phaser.Scenes.Events.UPDATE, poll);
+        this.stopSettlePoll();
         this.events.emit('tidy-settled');
       };
+      this.stopSettlePoll();
+      this.settlePoll = poll;
       this.events.on(Phaser.Scenes.Events.UPDATE, poll);
     });
+  }
+
+  private stopSettlePoll(): void {
+    if (this.settlePoll) this.events.off(Phaser.Scenes.Events.UPDATE, this.settlePoll);
+    this.settlePoll = null;
+  }
+
+  /**
+   * Dítě odešlo dřív, než se uklizená místnost ukázala. Posluchače scény odchod přežijí: starý by při
+   * dalším vstupu „odkryl“ už zničený kryt a nový by zůstal přes celou obrazovku (hra vypadá zamrzlá).
+   */
+  private cancelTidy(): void {
+    this.stopSettlePoll();
+    this.events.off('tidy-settled');
+    if (!this.tidy || this.tidyEnded) return;
+    // hodiny scény si zrychlení pamatují i pro další místnost
+    this.tweens.timeScale = 1;
+    this.time.timeScale = 1;
+    setVolumes(state.progress.settings);
   }
 
   private endTidy(cover: Phaser.GameObjects.Rectangle): void {

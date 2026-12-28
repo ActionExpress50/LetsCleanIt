@@ -602,3 +602,38 @@ test('dokončená místnost zůstane po návratu uklizená, šipka ji rozhází 
   expect(await page.evaluate(() => window.__pomocnicek!.state.progress.plays.kitchen)).toBe(plays);
   expect(errors).toEqual([]);
 });
+
+test('odchod z uklizené místnosti dřív, než se ukáže, nerozbije další vstup', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    const done = { version: 1, completedRooms: ['kitchen'], stickers: [], plays: {}, settings: {} };
+    localStorage.setItem('pomocnicek.progress.v1', JSON.stringify(done));
+  });
+  await page.goto('/?mute&seed=1');
+  await expect.poll(() => activeScenes(page)).toEqual(['Title']);
+  // místnost se douklízí jen chvilku, domeček se proto zmáčkne hned ve stejném snímku, kdy se objeví kryt
+  const early = await page.evaluate(async () => {
+    const sm = window.__pomocnicek!.game.scene;
+    const room = sm.getScene('Room') as any;
+    const left = new Promise<boolean>((resolve) => {
+      room.events.once('create', () => {
+        resolve(!room.debugInfo().tidyReady);
+        room.children.getByName('home').emit('pointerdown');
+      });
+    });
+    sm.getScene('Title').scene.start('Room', { roomId: 'kitchen' });
+    return left;
+  });
+  expect(early).toBe(true);
+  await expect.poll(() => activeScenes(page)).toEqual(['Map']);
+
+  // zrychlené hodiny nezůstanou pro další místnost
+  expect(await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Room').time.timeScale)).toBe(1);
+
+  // podruhé se kuchyň normálně odkryje, kryt nezůstane přes celou obrazovku
+  await page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Map').scene.start('Room', { roomId: 'kitchen' }));
+  await expect.poll(async () => (await roomInfo(page)).tidyReady).toBe(true);
+  const cover = () => page.evaluate(() => window.__pomocnicek!.game.scene.getScene('Room').children.getByName('tidy-cover') !== null);
+  await expect.poll(cover).toBe(false);
+  expect(errors).toEqual([]);
+});
