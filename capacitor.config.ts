@@ -13,7 +13,9 @@ const config: CapacitorConfig = {
   },
   plugins: {
     // Hra je na celou obrazovku: lišta nahoře i dole se schová (vytáhne se tahem od okraje).
-    SystemBars: { hidden: true, insetsHandling: 'disable' },
+    // Bezpečnou plochu (výřez pro kameru, lišty v rozděleném okně) hlídá Capacitor: novému WebView ji předá
+    // jako env(safe-area-inset-*) (viz index.html), starší WebView (do verze 139) odsadí sám.
+    SystemBars: { hidden: true, insetsHandling: 'native', initialViewportFitValueHint: 'cover' },
   },
 };
 
