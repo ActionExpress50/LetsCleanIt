@@ -368,6 +368,33 @@ export const UI: Record<string, ArtDef> = {
     paint(ctx, '#8fd3ff', { line: 2.5 });
   } },
 
+  /** „Začít od začátku“: domeček, kolem kterého se otáčí šipka zpátky. */
+  reset_house: { w: 104, h: 104, draw: (ctx) => {
+    roundButton(ctx, 52, 48, 43, '#fff8e6', 6);
+    // šipka dokola proti směru hodin, hrot vlevo nahoře
+    const R = 30;
+    const a0 = Math.PI * 1.2;
+    const arc = () => {
+      ctx.beginPath();
+      ctx.arc(52, 48, R, a0, Math.PI * 1.02 + Math.PI * 2 - Math.PI * 0.14);
+    };
+    ctx.lineCap = 'round';
+    arc();
+    outline(ctx, 12);
+    const tip: [number, number] = [52 + Math.cos(a0) * R, 48 + Math.sin(a0) * R];
+    poly(ctx, [[tip[0] - 13, tip[1] - 5], [tip[0] + 13, tip[1] - 1], [tip[0] - 7, tip[1] + 17]], 2);
+    paint(ctx, '#4d96ff', { line: 4 });
+    arc();
+    outline(ctx, 6, '#4d96ff');
+    // domeček uprostřed
+    poly(ctx, [[52, 28], [34, 46], [70, 46]], 3);
+    paint(ctx, vshade(ctx, '#e8574f', 28, 46, 0.3), { line: 3.5 });
+    rrect(ctx, 39, 45, 26, 19, 3);
+    paint(ctx, vshade(ctx, '#ffd23f', 45, 64, 0.2), { line: 3.5 });
+    rrect(ctx, 48, 51, 9, 13, 3);
+    paint(ctx, '#9c6435', { line: 2.5 });
+  } },
+
   /** "Hotovo": zelená fajfka – zavře velkou oslavu. */
   finale_ok: { w: 104, h: 104, draw: (ctx) => {
     roundButton(ctx, 52, 48, 43, '#fff8e6', 6);

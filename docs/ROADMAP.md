@@ -136,9 +136,10 @@ Boot ─▶ Title (▶ odemkne zvuk, celá obrazovka) ─▶ Map ─▶ Room(roo
 
 ## Fáze 5: Rodičovská část ⬜
 
+- ✅ Reset celého domu: tlačítko v rohu úvodu, smaže až podržení 3 s (`src/ui/ResetHouse.ts`)
 - Rodičovská brána (podržet 3 s + jednoduchý příklad)
 - Karty „A teď doopravdy“ + potvrzení rodičem → zlatá samolepka
-- Zapnout/vypnout reálné úkoly, reset postupu, hlasitost hudby a hlasu zvlášť
+- Zapnout/vypnout reálné úkoly, hlasitost hudby a hlasu zvlášť
   (`Progress.settings` už je připravené)
 
 ## Fáze 6: Vlastní obsah ⬜

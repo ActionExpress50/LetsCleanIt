@@ -4,6 +4,7 @@ import { iconButton } from '../ui/Button';
 import { DESIGN_H, DESIGN_W } from '../core/validate';
 import { driftingClouds, mascotIdle, outdoorBackdrop } from '../ui/scenery';
 import { COTTAGE, TitleLife } from '../ui/TitleLife';
+import { ResetHouse } from '../ui/ResetHouse';
 import { fadeIn } from '../ui/effects';
 import app from '../../app.config.json';
 
@@ -14,6 +15,8 @@ import app from '../../app.config.json';
 export class TitleScene extends Phaser.Scene {
   /** Náhodné drobné příhody v pozadí (ptáček, veverka, déšť…). */
   life?: TitleLife;
+  /** Nabídka „začít úplně od začátku“ (tlačítko v rohu, jen když je co mazat). */
+  resetHouse?: ResetHouse;
 
   constructor() {
     super('Title');
@@ -71,6 +74,17 @@ export class TitleScene extends Phaser.Scene {
     });
     play.setName('play').setDepth(10);
     this.tweens.add({ targets: play, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.resetHouse = new ResetHouse(this);
     fadeIn(this);
+  }
+
+  /** Je otevřené okénko s resetem domu? (tlačítko Zpět na Androidu ho zavře) */
+  isResetOpen(): boolean {
+    return this.resetHouse?.isOpen() ?? false;
+  }
+
+  /** Zavře okénko s resetem beze změny. */
+  closeReset(): void {
+    this.resetHouse?.close();
   }
 }

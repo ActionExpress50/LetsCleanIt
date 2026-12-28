@@ -1,6 +1,6 @@
 import { HOUSE } from '../data/rooms';
 import { setVolumes } from './audio';
-import { completeRoom, isUnlocked, loadProgress, resetProgress, saveProgress, type Progress } from './progress';
+import { completeRoom, hasProgress, isUnlocked, loadProgress, resetProgress, saveProgress, type Progress } from './progress';
 
 /** Jediné místo, které drží postup v paměti a ukládá ho do localStorage. */
 class GameState {
@@ -23,6 +23,10 @@ class GameState {
   completeRoom(roomId: string, stickerId: string): void {
     this.progress = completeRoom(this.progress, roomId, stickerId);
     saveProgress(localStorage, this.progress);
+  }
+
+  hasProgress(): boolean {
+    return hasProgress(this.progress);
   }
 
   reset(): void {

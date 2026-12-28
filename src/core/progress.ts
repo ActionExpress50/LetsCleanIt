@@ -69,6 +69,11 @@ export function saveProgress(storage: KeyValueStorage, progress: Progress): void
   }
 }
 
+/** Je co mazat? (nabídka „začít od začátku“) */
+export function hasProgress(progress: Progress): boolean {
+  return progress.completedRooms.length > 0 || progress.stickers.length > 0;
+}
+
 export function resetProgress(storage: KeyValueStorage): Progress {
   try {
     storage.removeItem(STORAGE_KEY);
