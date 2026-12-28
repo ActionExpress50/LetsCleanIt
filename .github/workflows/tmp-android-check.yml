@@ -14,7 +14,7 @@ jobs:
         ref: [before, after]
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ matrix.ref == 'before' && 'cb94597' || github.sha }}" }
+        with: { ref: "${{ matrix.ref == 'before' && 'cb94597291c38ae8255e1143f8ce7c45cf4831c1' || github.sha }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v4
@@ -45,6 +45,8 @@ jobs:
           - { api: 29, dev: pixel_4, kind: phone }
           - { api: 33, dev: pixel_4, kind: phone }
           - { api: 36, dev: pixel_7, kind: phone }
+          - { api: "37.0", dev: pixel_7, kind: phone, target: google_apis_ps16k }
+          - { api: "37.0", dev: pixel_tablet, kind: tablet, target: google_apis_ps16k }
           - { api: 33, dev: pixel_tablet, kind: tablet }
           - { api: 36, dev: pixel_tablet, kind: tablet }
           - { api: 36, dev: pixel_fold, kind: tablet }
@@ -61,7 +63,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: ${{ matrix.target || 'google_apis' }}
           arch: x86_64
           profile: ${{ matrix.dev }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
