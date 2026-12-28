@@ -12,7 +12,12 @@
     <style>
       html, body { margin: 0; height: 100%; background: #fff4dc; overflow: hidden;
         touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-      #game { width: 100vw; height: 100vh; height: 100dvh; }
+      /* Hra se vejde do bezpečné plochy: mimo výřez pro kameru, zaoblené rohy a systémové lišty.
+         Vlevo a vpravo je okraj stejný, aby hra na telefonu s výřezem zůstala uprostřed. */
+      :root { --side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+        --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px); }
+      #game { position: absolute; left: var(--side); top: var(--top); width: calc(100vw - 2 * var(--side));
+        height: calc(100vh - var(--top) - var(--bottom)); height: calc(100dvh - var(--top) - var(--bottom)); }
       #debug-panel { position: fixed; right: 8px; top: 8px; z-index: 10; font: 14px system-ui, sans-serif;
         background: rgba(0,0,0,.75); color: #fff; padding: 8px; border-radius: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 380px; opacity: .85; }
       #debug-panel button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 0; cursor: pointer; }

@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- barva pozadí hry je vidět i kolem ní (u výřezu pro kameru), i v tmavém režimu -->
+        <item name="android:windowBackground">@color/splash_background</item>
     </style>
 
 
