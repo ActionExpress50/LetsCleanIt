@@ -3,6 +3,7 @@ import { ATTIC } from '../art/attic';
 import { OUTDOOR_TREE } from '../art/backdrops';
 import { playSample } from '../core/audio';
 import { dustPuff, sparkleBurst } from './effects';
+import { onTaskDone } from './taskDone';
 
 /**
  * Živé věci v podkroví, na ťuknutí:
@@ -70,11 +71,9 @@ export class AtticWindow {
       .setInteractive({ useHandCursor: true })
       .setName('a_window')
       .on('pointerdown', () => this.visit());
-    const onDone = (id: string, quiet: boolean) => {
+    onTaskDone(scene, (id, quiet) => {
       if (id === 'spiders') this.spidersLeave(quiet);
-    };
-    scene.events.on('task-done', onDone);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('task-done', onDone));
+    });
   }
 
   /** Na parapet venku přiletí ptáček, zazpívá, poskočí a zase uletí. */

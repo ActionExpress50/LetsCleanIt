@@ -3,6 +3,7 @@ import { GARDEN, FRONT_GRASS } from '../art/garden';
 import type { DragTask } from '../tasks/DragTask';
 import { playSample, sfx } from '../core/audio';
 import { sparkleBurst } from './effects';
+import { onTaskDone } from './taskDone';
 
 /**
  * Živé věci na zahradě, na ťuknutí:
@@ -140,7 +141,7 @@ export class LeafHedgehog {
       .setName('hedgehog');
     this.zone = scene.add.zone(P.x, P.y - P.h / 2, P.w, P.h + 10).setDepth(3.6).setName('leaf_pile_zone');
     this.zone.on('pointerdown', () => this.peek());
-    scene.events.on('task-done', (id: string) => {
+    onTaskDone(scene, (id: string) => {
       if (id === 'leaves') this.zone.setInteractive({ useHandCursor: true });
     });
   }
@@ -199,7 +200,7 @@ export class FlowerButterfly {
         .setName(`flower_zone_${i}`)
         .on('pointerdown', () => this.flutter(i)),
     );
-    scene.events.on('task-done', (id: string) => {
+    onTaskDone(scene, (id: string) => {
       if (id === 'water') for (const z of this.zones) z.setInteractive({ useHandCursor: true });
     });
   }
@@ -366,7 +367,7 @@ export class CarrotMouse {
       .setVisible(false)
       .setMask(shape.createGeometryMask())
       .setName('garden_mouse');
-    scene.events.on('task-done', (id: string, quiet: boolean) => {
+    onTaskDone(scene, (id: string, quiet: boolean) => {
       if (id !== 'rabbit') return;
       const task = (scene as unknown as { tasks: { def: { id: string } }[] }).tasks.find((t) => t.def.id === 'rabbit') as
         | DragTask

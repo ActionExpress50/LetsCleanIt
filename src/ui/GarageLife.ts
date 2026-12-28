@@ -4,6 +4,7 @@ import { OUTDOOR_FRONT_Y, OUTDOOR_TREE } from '../art/backdrops';
 import { playSample } from '../core/audio';
 import { sparkleBurst } from './effects';
 import { SPOT_RISE_EVENT } from '../tasks/HoldTask';
+import { onTaskDone } from './taskDone';
 
 /**
  * Živé věci v garáži, na ťuknutí:
@@ -144,7 +145,7 @@ export class CarHorn {
     ].map(([x, y]) => scene.add.image(x, y, 'car_light').setDepth(16.4).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD));
     this.zone = scene.add.zone(C.x, C.y, C.w - 40, C.h - 40).setDepth(16.5).setName('car_horn');
     this.zone.on('pointerdown', () => this.honk());
-    scene.events.on('task-done', (id: string) => {
+    onTaskDone(scene, (id: string) => {
       if (id === 'car') this.zone.setInteractive({ useHandCursor: true });
     });
   }

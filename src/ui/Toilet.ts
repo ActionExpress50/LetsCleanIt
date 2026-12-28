@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BATHROOM, TOILET_BOWL } from '../art/bathroom';
 import { playSample } from '../core/audio';
 import { bubbles, sparkleBurst } from './effects';
+import { onTaskDone } from './taskDone';
 
 /** Úkol štětkou (vydrhnout záchod) a místo s gelem z úkolu před ním (v `bathroom.json`). */
 const BRUSH_TASK = 'toilet_brush';
@@ -39,11 +40,9 @@ export class Toilet {
       .setAlpha(0);
     const zone = scene.add.zone(x, y, T.w, T.h).setInteractive({ useHandCursor: true }).setName('toilet');
     zone.on('pointerdown', () => this.flush());
-    const onDone = (id: string, quiet: boolean) => {
+    onTaskDone(scene, (id, quiet) => {
       if (id === BRUSH_TASK) this.washAway(quiet);
-    };
-    scene.events.on('task-done', onDone);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('task-done', onDone));
+    });
   }
 
   /** Po vydrhnutí: spláchne se sám a voda odnese gel. */
