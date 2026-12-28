@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [after]
+        ref: [before, after]
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.ref == 'before' && 'cb94597291c38ae8255e1143f8ce7c45cf4831c1' || github.sha }}" }
@@ -42,11 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 36, dev: pixel_7, kind: phone }
-          - { api: "37.0", dev: pixel_tablet, kind: tablet, target: google_apis_ps16k }
           - { api: 33, dev: pixel_tablet, kind: tablet }
-          - { api: 36, dev: pixel_tablet, kind: tablet }
-          - { api: 36, dev: pixel_fold, kind: tablet }
     name: emu-${{ matrix.api }}-${{ matrix.dev }}
     steps:
       - uses: actions/checkout@v4
